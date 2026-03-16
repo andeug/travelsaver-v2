@@ -45,6 +45,9 @@ async def init_db() -> None:
             future=True,
         )
 
+        # Import all models so they register with Base.metadata
+        import app.models  # noqa: F401
+
         # Create all tables
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -61,7 +64,9 @@ async def init_db() -> None:
 async def seed_database() -> None:
     """Seed initial data into database."""
     try:
-        # Placeholder for seeding data
+        from app.seed import seed_database as run_seed
+        async with async_session_maker() as session:
+            await run_seed(session)
         logger.info("Database seeding completed")
     except Exception as e:
         logger.error(f"Error seeding database: {e}")

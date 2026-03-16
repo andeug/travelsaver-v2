@@ -17,10 +17,15 @@ export interface User {
 }
 
 export interface AuthResponse {
-  token: string;
-  refreshToken: string;
-  user: User;
-  expiresIn: number;
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+  };
 }
 
 export interface LoginRequest {
@@ -50,14 +55,25 @@ export class AuthService {
         throw new Error(response.error || 'Login failed');
       }
 
-      const { token, refreshToken, user } = response.data;
+      const data = response.data;
+
+      // Map backend response to app user format
+      const user: User = {
+        id: data.user.id,
+        email: data.user.email,
+        name: data.user.name,
+        tier: 'bronze',
+        totalSavings: 0,
+        tripsCount: 0,
+        points: 0,
+      };
 
       // Store tokens securely
-      await StorageService.setSecure('auth_token', token);
-      await StorageService.setSecure('refresh_token', refreshToken);
+      await StorageService.setSecure('auth_token', data.access_token);
+      await StorageService.setSecure('refresh_token', data.refresh_token);
       await StorageService.setSecure('user_data', JSON.stringify(user));
 
-      return response.data;
+      return { ...data, user } as any;
     } catch (error) {
       console.error('Login error:', error);
       throw error;

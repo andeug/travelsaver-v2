@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import api from '../services/api'
 
 export type UserRole = 'admin' | 'manager' | 'support' | 'analyst'
 
@@ -45,25 +46,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true)
     try {
-      // Simulated login - replace with actual API call
-      const mockUser: User = {
-        id: '1',
-        email,
-        name: email.split('@')[0],
-        role: 'admin',
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
+      const response = await api.post('/auth/login', { email, password })
+      const { access_token, refresh_token: rToken, user: userData } = response.data
+
+      const mappedUser: User = {
+        id: userData.id,
+        email: userData.email,
+        name: userData.name,
+        role: userData.role === 'super_admin' ? 'admin' : (userData.role as UserRole),
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userData.email}`,
       }
 
-      const mockToken = 'mock_jwt_token_' + Date.now()
+      localStorage.setItem('auth_token', access_token)
+      localStorage.setItem('refresh_token', rToken)
+      localStorage.setItem('auth_user', JSON.stringify(mappedUser))
 
-      localStorage.setItem('auth_token', mockToken)
-      localStorage.setItem('auth_user', JSON.stringify(mockUser))
-
-      setToken(mockToken)
-      setUser(mockUser)
-    } catch (error) {
+      setToken(access_token)
+      setUser(mappedUser)
+    } catch (error: any) {
       console.error('Login error:', error)
-      throw error
+      throw new Error(error.response?.data?.detail || 'Login failed')
     } finally {
       setIsLoading(false)
     }

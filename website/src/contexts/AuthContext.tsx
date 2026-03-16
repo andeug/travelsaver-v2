@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { authApi } from '../services/api'
 
 export interface User {
   id: string
@@ -23,23 +24,39 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('auth_user')
+    const storedToken = localStorage.getItem('authToken')
+    if (storedToken && storedUser) {
+      setUser(JSON.parse(storedUser))
+    }
+    setIsLoading(false)
+  }, [])
 
   const login = async (email: string, password: string) => {
     setIsLoading(true)
     try {
-      // Mock API call
-      await new Promise(resolve => setTimeout(resolve, 500))
+      const response = await authApi.login(email, password)
+      const { access_token, refresh_token, user: userData } = response.data
 
-      setUser({
-        id: '1',
-        email,
-        name: 'John Doe',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john',
-        tier: 'gold',
-        walletBalance: 2500,
-        savingsGoals: 3,
-      })
+      const mappedUser: User = {
+        id: userData.id,
+        email: userData.email,
+        name: userData.name,
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userData.email}`,
+        tier: 'bronze',
+        walletBalance: 0,
+        savingsGoals: 0,
+      }
+
+      localStorage.setItem('authToken', access_token)
+      localStorage.setItem('refresh_token', refresh_token)
+      localStorage.setItem('auth_user', JSON.stringify(mappedUser))
+      setUser(mappedUser)
+    } catch (error: any) {
+      throw new Error(error.response?.data?.detail || 'Login failed')
     } finally {
       setIsLoading(false)
     }
@@ -48,9 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = async (email: string, password: string, name: string) => {
     setIsLoading(true)
     try {
-      // Mock API call
+      // Signup not yet implemented in backend
       await new Promise(resolve => setTimeout(resolve, 500))
-
       setUser({
         id: '1',
         email,
@@ -66,6 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
+    localStorage.removeItem('authToken')
+    localStorage.removeItem('refresh_token')
+    localStorage.removeItem('auth_user')
     setUser(null)
   }
 

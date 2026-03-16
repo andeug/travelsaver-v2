@@ -43,11 +43,11 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://travelsaver:travelsaver@db:5432/travelsaver_v2
+      DATABASE_URL: postgresql+asyncpg://travelsaver:travelsaver@db:5432/travelsaver_v2
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-jwt-secret-change-in-production}
-      CORS_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:3001","http://localhost"]'
       DEBUG: "true"
       ENVIRONMENT: development
     depends_on:

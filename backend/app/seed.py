@@ -211,7 +211,7 @@ async def seed_database(session: AsyncSession):
             country=random.choice(countries),
             city=f"City{i}",
             address=f"{random.randint(100, 999)} Main Street, {f'City{i}'}",
-            date_of_birth=datetime(1980 + i, 1, 1, tzinfo=timezone.utc),
+            date_of_birth=datetime(1980 + i, 1, 1),
             nationality=random.choice(countries),
             tier=tier,
             total_savings=random.uniform(500, 25000),

@@ -98,7 +98,7 @@ html.theme-dark .card {
 }
 
 .input-field:focus {
-  @apply outline-none border-primary ring-2 ring-primary ring-opacity-20;
+  @apply outline-none border-primary-500 ring-2 ring-primary-500 ring-opacity-20;
 }
 
 html.theme-dark .input-field {
