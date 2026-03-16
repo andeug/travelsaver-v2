@@ -1,0 +1,287 @@
+"""Enterprise user management endpoints: CRUD, profile, activity logs."""
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel, EmailStr
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc
+
+from app.core.database import get_db
+from app.models.user import User, UserProfile, ActivityLog, UserRole
+from app.api.deps import get_current_user, require_role
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+# Request/Response Schemas
+class UserProfileUpdate(BaseModel):
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    country: Optional[str] = None
+    city: Optional[str] = None
+    address: Optional[str] = None
+    date_of_birth: Optional[datetime] = None
+    passport_number: Optional[str] = None
+    nationality: Optional[str] = None
+    travel_preferences: Optional[str] = None
+    preferred_climate: Optional[str] = None
+    budget_range: Optional[str] = None
+    preferred_languages: Optional[str] = None
+    dietary_restrictions: Optional[str] = None
+    accessibility_needs: Optional[str] = None
+    emergency_contact_name: Optional[str] = None
+    emergency_contact_phone: Optional[str] = None
+
+
+class UserProfileResponse(BaseModel):
+    id: UUID
+    user_id: UUID
+    phone: Optional[str]
+    avatar_url: Optional[str]
+    country: Optional[str]
+    city: Optional[str]
+    tier: str
+    total_savings: float
+    cashback_earned: float
+    points_balance: int
+
+    class Config:
+        from_attributes = True
+
+
+class UserDetailResponse(BaseModel):
+    id: UUID
+    email: str
+    first_name: str
+    last_name: str
+    role: str
+    is_active: bool
+    is_verified: bool
+    login_count: int
+    last_login: Optional[datetime]
+    created_at: datetime
+    profile: Optional[UserProfileResponse]
+
+    class Config:
+        from_attributes = True
+
+
+class ActivityLogResponse(BaseModel):
+    id: UUID
+    user_id: UUID
+    action: str
+    resource_type: Optional[str]
+    resource_id: Optional[str]
+    details: Optional[str]
+    ip_address: Optional[str]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    items: list
+
+
+# Endpoints
+@router.get("/me", response_model=UserDetailResponse)
+async def get_my_profile(current_user: User = Depends(get_current_user)):
+    """Get current user's profile."""
+    return current_user
+
+
+@router.put("/me", response_model=UserDetailResponse)
+async def update_my_profile(
+    update: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update current user's profile."""
+    # Update user profile
+    profile = current_user.profile
+    if not profile:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+
+    update_data = update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        if hasattr(profile, field):
+            setattr(profile, field, value)
+
+    await db.commit()
+    await db.refresh(current_user)
+
+    return current_user
+
+
+@router.get("/{user_id}", response_model=UserDetailResponse)
+async def get_user(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Get user details (admin only)."""
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    return user
+
+
+@router.get("", response_model=PaginatedResponse)
+async def list_users(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """List all users (admin only)."""
+    # Count total users
+    count_stmt = select(func.count(User.id))
+    count_result = await db.execute(count_stmt)
+    total = count_result.scalar()
+
+    # Get paginated users
+    stmt = select(User).offset(skip).limit(limit).order_by(desc(User.created_at))
+    result = await db.execute(stmt)
+    users = result.scalars().all()
+
+    return PaginatedResponse(
+        total=total,
+        skip=skip,
+        limit=limit,
+        items=users,
+    )
+
+
+@router.put("/{user_id}/activate", status_code=status.HTTP_200_OK)
+async def activate_user(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Activate a user account."""
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    user.is_active = True
+    await db.commit()
+
+    return {"message": "User activated successfully"}
+
+
+@router.put("/{user_id}/deactivate", status_code=status.HTTP_200_OK)
+async def deactivate_user(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Deactivate a user account."""
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    user.is_active = False
+    await db.commit()
+
+    return {"message": "User deactivated successfully"}
+
+
+@router.get("/{user_id}/activity", response_model=list[ActivityLogResponse])
+async def get_user_activity(
+    user_id: UUID,
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get user activity logs (users can only see their own)."""
+    # Users can only view their own activity or admins can view anyone
+    if current_user.id != user_id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot view other user's activity logs",
+        )
+
+    stmt = (
+        select(ActivityLog)
+        .where(ActivityLog.user_id == user_id)
+        .order_by(desc(ActivityLog.created_at))
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    logs = result.scalars().all()
+
+    return logs
+
+
+@router.get("/{user_id}/profile", response_model=UserProfileResponse)
+async def get_user_profile(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get user profile."""
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    if not user.profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User profile not found",
+        )
+
+    return user.profile
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
+):
+    """Delete user account (super admin only)."""
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    await db.delete(user)
+    await db.commit()
+
+    return None

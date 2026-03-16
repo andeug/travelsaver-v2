@@ -1,0 +1,205 @@
+import os
+from typing import List
+from pydantic_settings import BaseSettings
+from functools import lru_cache
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    # Application
+    APP_NAME: str = "TravelSaver V2"
+    APP_ENV: str = "development"
+    DEBUG: bool = True
+    LOG_LEVEL: str = "INFO"
+
+    # Server
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    WORKERS: int = 4
+
+    # Database
+    DATABASE_URL: str = "sqlite:///travelsaver.db"
+    DATABASE_ECHO: bool = False
+    DATABASE_POOL_SIZE: int = 5
+    DATABASE_MAX_OVERFLOW: int = 10
+    DATABASE_POOL_PRE_PING: bool = True
+
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_ENABLED: bool = False
+    REDIS_DB: int = 0
+    REDIS_PORT: int = 6379
+    REDIS_HOST: str = "localhost"
+    REDIS_PASSWORD: str = ""
+
+    # Security
+    SECRET_KEY: str = "your-secret-key-change-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # CORS
+    CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://localhost:8080",
+        "http://127.0.0.1:3000"
+    ]
+    CORS_ALLOW_CREDENTIALS: bool = True
+    CORS_ALLOW_METHODS: List[str] = ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+    CORS_ALLOW_HEADERS: List[str] = ["*"]
+
+    # Email
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = "your-email@gmail.com"
+    SMTP_PASSWORD: str = "your-app-password"
+    SMTP_FROM_EMAIL: str = "noreply@travelsaver.com"
+    SMTP_FROM_NAME: str = "TravelSaver Team"
+    SMTP_USE_TLS: bool = True
+
+    # URLs
+    FRONTEND_URL: str = "http://localhost:3000"
+    BACKEND_URL: str = "http://localhost:8000"
+
+    # Payment Gateways
+    STRIPE_SECRET_KEY: str = "sk_test_your_key_here"
+    STRIPE_PUBLIC_KEY: str = "pk_test_your_key_here"
+    STRIPE_WEBHOOK_SECRET: str = "whsec_test_your_webhook_secret"
+
+    PAYPAL_CLIENT_ID: str = "your_paypal_client_id"
+    PAYPAL_CLIENT_SECRET: str = "your_paypal_client_secret"
+    PAYPAL_MODE: str = "sandbox"
+
+    # AWS
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_REGION: str = "us-east-1"
+    AWS_S3_BUCKET: str = "travelsaver-bucket"
+
+    # Google OAuth
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
+
+    # JWT
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRATION: int = 3600
+
+    # Rate Limiting
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS: int = 100
+    RATE_LIMIT_PERIOD: int = 60
+
+    # API Keys
+    OPENAI_API_KEY: str = ""
+    WEATHER_API_KEY: str = ""
+
+    # Logging
+    LOG_FILE: str = "logs/travelsaver.log"
+    LOG_FORMAT: str = "json"
+
+    # Feature Flags
+    ENABLE_ANALYTICS: bool = True
+    ENABLE_AI_RECOMMENDATIONS: bool = True
+    ENABLE_EMAIL_NOTIFICATIONS: bool = True
+    ENABLE_SMS_NOTIFICATIONS: bool = False
+    ENABLE_PUSH_NOTIFICATIONS: bool = True
+
+    # Sentry
+    SENTRY_DSN: str = ""
+
+    # Monitoring
+    PROMETHEUS_ENABLED: bool = True
+    PROMETHEUS_PORT: int = 9090
+
+    # Backup
+    BACKUP_ENABLED: bool = True
+    BACKUP_INTERVAL_HOURS: int = 24
+
+    # Pagination
+    DEFAULT_PAGE_SIZE: int = 20
+    MAX_PAGE_SIZE: int = 100
+
+    # Elasticsearch
+    ELASTICSEARCH_ENABLED: bool = False
+    ELASTICSEARCH_HOST: str = "localhost"
+    ELASTICSEARCH_PORT: int = 9200
+
+    # Third-party
+    SENDGRID_API_KEY: str = ""
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+
+    # Feature Toggles
+    ENABLE_BOOKING_OPTIMIZATION: bool = True
+    ENABLE_PRICE_PREDICTION: bool = True
+    ENABLE_RECOMMENDATION_ENGINE: bool = True
+
+    # User Rate Limiting
+    USER_RATE_LIMIT_REQUESTS: int = 1000
+    USER_RATE_LIMIT_PERIOD: int = 3600
+
+    # Auto Migration
+    AUTO_MIGRATE: bool = True
+
+    # Cache
+    CACHE_BACKEND: str = "memory"
+    CACHE_TTL: int = 3600
+    CACHE_MAX_SIZE: int = 1000
+
+    # Webhooks
+    WEBHOOK_TIMEOUT: int = 30
+    WEBHOOK_MAX_RETRIES: int = 3
+
+    # Admin
+    ADMIN_EMAIL: str = "admin@travelsaver.com"
+    ADMIN_PASSWORD: str = "secure_admin_password_here"
+
+    # Testing
+    TESTING: bool = False
+    TEST_DATABASE_URL: str = "sqlite:///test.db"
+
+    # Security Headers
+    SECURITY_HEADERS_ENABLED: bool = True
+    X_FRAME_OPTIONS: str = "DENY"
+    X_CONTENT_TYPE_OPTIONS: str = "nosniff"
+    X_XSS_PROTECTION: str = "1; mode=block"
+
+    # HTTPS
+    HTTPS_ONLY: bool = False
+    SSL_CERT_PATH: str = ""
+    SSL_KEY_PATH: str = ""
+
+    # Session
+    SESSION_TIMEOUT_MINUTES: int = 30
+    SESSION_COOKIE_SECURE: bool = False
+    SESSION_COOKIE_HTTPONLY: bool = True
+    SESSION_COOKIE_SAMESITE: str = "lax"
+
+    # Rate Limit Strategy
+    RATE_LIMIT_STRATEGY: str = "memory"
+
+    # Timezone
+    TIMEZONE: str = "UTC"
+
+    # API Version
+    API_VERSION: str = "v1"
+
+    # Documentation
+    DOCS_ENABLED: bool = True
+    REDOC_ENABLED: bool = True
+    OPENAPI_ENABLED: bool = True
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    """Get cached settings instance."""
+    return Settings()
+
+
+# Export singleton instance
+settings = get_settings()

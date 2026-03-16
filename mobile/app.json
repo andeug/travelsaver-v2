@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "TravelSaver",
+    "slug": "travelsaver-v2",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTabletMode": true,
+      "bundleIdentifier": "com.domventures.travelsaver"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.domventures.travelsaver"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "travelsaver",
+    "plugins": [
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow TravelSaver to access Face ID"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "travelsaver-v2"
+      }
+    }
+  }
+}

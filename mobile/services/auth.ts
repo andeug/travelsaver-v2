@@ -1,0 +1,222 @@
+import { ApiClient } from './api';
+import { StorageService } from './storage';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  avatar?: string;
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  totalSavings: number;
+  tripsCount: number;
+  points: number;
+  preferences?: {
+    travelTypes: string[];
+    budgetRange: [number, number];
+  };
+}
+
+export interface AuthResponse {
+  token: string;
+  refreshToken: string;
+  user: User;
+  expiresIn: number;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+  preferences?: {
+    travelTypes: string[];
+    budgetRange: [number, number];
+  };
+}
+
+export class AuthService {
+  /**
+   * Login user
+   */
+  static async login(credentials: LoginRequest): Promise<AuthResponse | null> {
+    try {
+      const response = await ApiClient.post<AuthResponse>('/auth/login', credentials);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Login failed');
+      }
+
+      const { token, refreshToken, user } = response.data;
+
+      // Store tokens securely
+      await StorageService.setSecure('auth_token', token);
+      await StorageService.setSecure('refresh_token', refreshToken);
+      await StorageService.setSecure('user_data', JSON.stringify(user));
+
+      return response.data;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Register new user
+   */
+  static async register(data: RegisterRequest): Promise<AuthResponse | null> {
+    try {
+      const response = await ApiClient.post<AuthResponse>('/auth/register', data);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Registration failed');
+      }
+
+      const { token, refreshToken, user } = response.data;
+
+      // Store tokens securely
+      await StorageService.setSecure('auth_token', token);
+      await StorageService.setSecure('refresh_token', refreshToken);
+      await StorageService.setSecure('user_data', JSON.stringify(user));
+
+      return response.data;
+    } catch (error) {
+      console.error('Registration error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Refresh authentication token
+   */
+  static async refreshAuthToken(): Promise<boolean> {
+    try {
+      const refreshToken = await StorageService.getSecure('refresh_token');
+
+      if (!refreshToken) {
+        return false;
+      }
+
+      const response = await ApiClient.post<{ token: string; expiresIn: number }>(
+        '/auth/refresh',
+        { refreshToken }
+      );
+
+      if (!response.success || !response.data) {
+        await this.logout();
+        return false;
+      }
+
+      await StorageService.setSecure('auth_token', response.data.token);
+      return true;
+    } catch (error) {
+      console.error('Token refresh error:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Logout user
+   */
+  static async logout(): Promise<void> {
+    try {
+      // Optionally notify backend of logout
+      await ApiClient.post('/auth/logout', {});
+    } catch (error) {
+      console.error('Logout API error:', error);
+    } finally {
+      // Clear local storage
+      await StorageService.clearAll();
+    }
+  }
+
+  /**
+   * Get current user from storage
+   */
+  static async getCurrentUser(): Promise<User | null> {
+    try {
+      const userData = await StorageService.getSecure('user_data');
+      if (!userData) {
+        return null;
+      }
+      return JSON.parse(userData);
+    } catch (error) {
+      console.error('Error retrieving user:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  static async isAuthenticated(): Promise<boolean> {
+    try {
+      const token = await StorageService.getSecure('auth_token');
+      return !!token;
+    } catch (error) {
+      console.error('Error checking authentication:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Password reset request
+   */
+  static async requestPasswordReset(email: string): Promise<boolean> {
+    try {
+      const response = await ApiClient.post('/auth/reset-password-request', {
+        email,
+      });
+      return response.success;
+    } catch (error) {
+      console.error('Password reset request error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update profile
+   */
+  static async updateProfile(data: Partial<User>): Promise<User | null> {
+    try {
+      const response = await ApiClient.put<User>('/auth/profile', data);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Profile update failed');
+      }
+
+      // Update cached user data
+      await StorageService.setSecure(
+        'user_data',
+        JSON.stringify(response.data)
+      );
+
+      return response.data;
+    } catch (error) {
+      console.error('Profile update error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Change password
+   */
+  static async changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<boolean> {
+    try {
+      const response = await ApiClient.post('/auth/change-password', {
+        currentPassword,
+        newPassword,
+      });
+      return response.success;
+    } catch (error) {
+      console.error('Change password error:', error);
+      throw error;
+    }
+  }
+}

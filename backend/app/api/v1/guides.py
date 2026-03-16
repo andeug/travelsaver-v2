@@ -1,0 +1,434 @@
+"""Enterprise tourism guide endpoints: CRUD, booking, reviews."""
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc, and_, or_
+
+from app.core.database import get_db
+from app.models.guide import TourismGuide, GuideBooking, GuideReview, GuideStatus
+from app.models.user import User, UserRole
+from app.api.deps import get_current_user, require_role
+
+router = APIRouter(prefix="/guides", tags=["guides"])
+
+
+# Request/Response Schemas
+class GuideCreate(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    bio: Optional[str] = None
+    specializations: Optional[str] = None
+    languages: str
+    certifications: Optional[str] = None
+    experience_years: int = 0
+    country: str
+    city: str
+    destinations_covered: Optional[str] = None
+    hourly_rate: float
+    daily_rate: float
+    currency: str = "USD"
+    max_group_size: int = 10
+    provides_transport: bool = False
+
+
+class GuideUpdate(BaseModel):
+    bio: Optional[str] = None
+    specializations: Optional[str] = None
+    languages: Optional[str] = None
+    hourly_rate: Optional[float] = None
+    daily_rate: Optional[float] = None
+    max_group_size: Optional[int] = None
+    provides_transport: Optional[bool] = None
+    status: Optional[str] = None
+
+
+class GuideBookingCreate(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    total_cost: float
+    notes: Optional[str] = None
+
+
+class GuideReviewCreate(BaseModel):
+    rating: float
+    title: Optional[str] = None
+    content: Optional[str] = None
+
+
+class GuideReviewResponse(BaseModel):
+    id: UUID
+    guide_id: UUID
+    user_id: UUID
+    rating: float
+    title: Optional[str]
+    content: Optional[str]
+    is_approved: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class GuideBookingResponse(BaseModel):
+    id: UUID
+    guide_id: UUID
+    booking_id: UUID
+    user_id: UUID
+    start_date: datetime
+    end_date: datetime
+    total_cost: float
+    notes: Optional[str]
+    status: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class GuideResponse(BaseModel):
+    id: UUID
+    first_name: str
+    last_name: str
+    email: str
+    phone: Optional[str]
+    avatar_url: Optional[str]
+    bio: Optional[str]
+    languages: str
+    experience_years: int
+    country: str
+    city: str
+    hourly_rate: float
+    daily_rate: float
+    currency: str
+    status: str
+    rating: float
+    review_count: int
+    total_tours: int
+    is_verified: bool
+    is_featured: bool
+    max_group_size: int
+    provides_transport: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    items: list
+
+
+# Endpoints
+@router.get("", response_model=PaginatedResponse)
+async def list_guides(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    search: Optional[str] = None,
+    country: Optional[str] = None,
+    city: Optional[str] = None,
+    languages: Optional[str] = None,
+    verified_only: bool = False,
+    featured_only: bool = False,
+    available_only: bool = False,
+    sort_by: str = "rating",
+    db: AsyncSession = Depends(get_db),
+):
+    """List tourism guides with filtering."""
+    stmt = select(TourismGuide)
+
+    if search:
+        stmt = stmt.where(
+            or_(
+                TourismGuide.first_name.ilike(f"%{search}%"),
+                TourismGuide.last_name.ilike(f"%{search}%"),
+                TourismGuide.bio.ilike(f"%{search}%"),
+            )
+        )
+
+    if country:
+        stmt = stmt.where(TourismGuide.country.ilike(f"%{country}%"))
+
+    if city:
+        stmt = stmt.where(TourismGuide.city.ilike(f"%{city}%"))
+
+    if languages:
+        stmt = stmt.where(TourismGuide.languages.ilike(f"%{languages}%"))
+
+    if verified_only:
+        stmt = stmt.where(TourismGuide.is_verified == True)
+
+    if featured_only:
+        stmt = stmt.where(TourismGuide.is_featured == True)
+
+    if available_only:
+        stmt = stmt.where(TourismGuide.status == GuideStatus.AVAILABLE)
+
+    # Count total
+    count_result = await db.execute(
+        select(func.count(TourismGuide.id))
+    )
+    total = count_result.scalar()
+
+    # Sort
+    if sort_by == "rating":
+        stmt = stmt.order_by(desc(TourismGuide.rating))
+    elif sort_by == "experience":
+        stmt = stmt.order_by(desc(TourismGuide.experience_years))
+    elif sort_by == "hourly_rate":
+        stmt = stmt.order_by(TourismGuide.hourly_rate)
+    else:
+        stmt = stmt.order_by(desc(TourismGuide.created_at))
+
+    stmt = stmt.offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    guides = result.scalars().all()
+
+    return PaginatedResponse(
+        total=total,
+        skip=skip,
+        limit=limit,
+        items=guides,
+    )
+
+
+@router.get("/{guide_id}", response_model=GuideResponse)
+async def get_guide(
+    guide_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get guide details."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    return guide
+
+
+@router.post("", response_model=GuideResponse, status_code=status.HTTP_201_CREATED)
+async def create_guide(
+    guide_data: GuideCreate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.GUIDE_MANAGER, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Create new guide."""
+    # Check if email exists
+    stmt = select(TourismGuide).where(TourismGuide.email == guide_data.email)
+    result = await db.execute(stmt)
+    if result.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Guide with this email already exists",
+        )
+
+    guide = TourismGuide(**guide_data.model_dump())
+    db.add(guide)
+    await db.commit()
+    await db.refresh(guide)
+
+    return guide
+
+
+@router.put("/{guide_id}", response_model=GuideResponse)
+async def update_guide(
+    guide_id: UUID,
+    update: GuideUpdate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.GUIDE_MANAGER, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Update guide information."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    update_data = update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(guide, field, value)
+
+    await db.commit()
+    await db.refresh(guide)
+
+    return guide
+
+
+@router.delete("/{guide_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_guide(
+    guide_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
+):
+    """Delete guide."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    await db.delete(guide)
+    await db.commit()
+
+    return None
+
+
+@router.post("/{guide_id}/book", response_model=GuideBookingResponse, status_code=status.HTTP_201_CREATED)
+async def book_guide(
+    guide_id: UUID,
+    booking_data: GuideBookingCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Book a guide."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    if guide.status not in (GuideStatus.AVAILABLE, GuideStatus.BOOKED):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Guide is not available for booking",
+        )
+
+    # For now, create a simple guide booking without a booking reference
+    # In production, this would be linked to a main booking
+    booking = GuideBooking(
+        guide_id=guide_id,
+        user_id=current_user.id,
+        booking_id=UUID(int=0),  # Placeholder, would be linked to real booking
+        start_date=booking_data.start_date,
+        end_date=booking_data.end_date,
+        total_cost=booking_data.total_cost,
+        notes=booking_data.notes,
+        status="pending",
+    )
+    db.add(booking)
+
+    # Update guide stats
+    guide.total_tours = (guide.total_tours or 0) + 1
+
+    await db.commit()
+    await db.refresh(booking)
+
+    return booking
+
+
+@router.get("/{guide_id}/reviews", response_model=list[GuideReviewResponse])
+async def get_guide_reviews(
+    guide_id: UUID,
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get reviews for a guide."""
+    stmt = (
+        select(GuideReview)
+        .where(
+            and_(
+                GuideReview.guide_id == guide_id,
+                GuideReview.is_approved == True,
+            )
+        )
+        .order_by(desc(GuideReview.created_at))
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    reviews = result.scalars().all()
+
+    return reviews
+
+
+@router.post("/{guide_id}/reviews", response_model=GuideReviewResponse, status_code=status.HTTP_201_CREATED)
+async def add_guide_review(
+    guide_id: UUID,
+    review_data: GuideReviewCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Add review for a guide."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    review = GuideReview(
+        guide_id=guide_id,
+        user_id=current_user.id,
+        rating=review_data.rating,
+        title=review_data.title,
+        content=review_data.content,
+        is_approved=False,
+    )
+    db.add(review)
+
+    # Update guide rating
+    await db.flush()
+    rating_stmt = select(func.avg(GuideReview.rating)).where(
+        GuideReview.guide_id == guide_id
+    )
+    rating_result = await db.execute(rating_stmt)
+    avg_rating = rating_result.scalar()
+    guide.rating = float(avg_rating) if avg_rating else 0.0
+    guide.review_count = (guide.review_count or 0) + 1
+
+    await db.commit()
+    await db.refresh(review)
+
+    return review
+
+
+@router.get("/{guide_id}/availability", response_model=dict)
+async def check_guide_availability(
+    guide_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Check guide availability status."""
+    stmt = select(TourismGuide).where(TourismGuide.id == guide_id)
+    result = await db.execute(stmt)
+    guide = result.scalars().first()
+
+    if not guide:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Guide not found",
+        )
+
+    return {
+        "guide_id": guide.id,
+        "status": guide.status,
+        "is_available": guide.status == GuideStatus.AVAILABLE,
+        "last_updated": guide.updated_at,
+    }

@@ -1,0 +1,577 @@
+"""Enterprise support endpoints: tickets, FAQs, live chat."""
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc, and_
+
+from app.core.database import get_db
+from app.models.support import (
+    Ticket,
+    TicketMessage,
+    TicketStatus,
+    TicketPriority,
+    TicketCategory,
+    FAQ,
+    LiveChatSession,
+    ChatMessage,
+)
+from app.models.user import User, UserRole
+from app.api.deps import get_current_user, require_role
+
+router = APIRouter(prefix="/support", tags=["support"])
+
+
+# Request/Response Schemas
+class TicketCreate(BaseModel):
+    subject: str
+    description: str
+    priority: str = "medium"
+    category: str = "general"
+
+
+class TicketUpdate(BaseModel):
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    assigned_to: Optional[UUID] = None
+
+
+class TicketMessageCreate(BaseModel):
+    content: str
+    is_internal_note: bool = False
+    attachment_url: Optional[str] = None
+
+
+class TicketMessageResponse(BaseModel):
+    id: UUID
+    ticket_id: UUID
+    sender_id: UUID
+    content: str
+    is_internal_note: bool
+    attachment_url: Optional[str]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TicketResponse(BaseModel):
+    id: UUID
+    user_id: UUID
+    assigned_to: Optional[UUID]
+    subject: str
+    description: str
+    status: str
+    priority: str
+    category: str
+    ticket_number: str
+    resolved_at: Optional[datetime]
+    closed_at: Optional[datetime]
+    satisfaction_rating: Optional[int]
+    created_at: datetime
+    messages: Optional[list[TicketMessageResponse]]
+
+    class Config:
+        from_attributes = True
+
+
+class FAQResponse(BaseModel):
+    id: UUID
+    question: str
+    answer: str
+    category: str
+    sort_order: int
+    is_published: bool
+    view_count: int
+    helpful_count: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class LiveChatMessageCreate(BaseModel):
+    content: str
+    message_type: str = "text"
+
+
+class ChatMessageResponse(BaseModel):
+    id: UUID
+    session_id: UUID
+    sender_id: UUID
+    content: str
+    message_type: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class LiveChatSessionResponse(BaseModel):
+    id: UUID
+    user_id: UUID
+    agent_id: Optional[UUID]
+    status: str
+    started_at: datetime
+    ended_at: Optional[datetime]
+    satisfaction_rating: Optional[int]
+    messages: Optional[list[ChatMessageResponse]]
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    items: list
+
+
+# Endpoints - Tickets
+@router.post("/tickets", response_model=TicketResponse, status_code=status.HTTP_201_CREATED)
+async def create_ticket(
+    ticket_data: TicketCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a support ticket."""
+    # Generate ticket number
+    ticket_num = f"TK{datetime.now().strftime('%Y%m%d')}{current_user.id.hex[:6].upper()}"
+
+    ticket = Ticket(
+        user_id=current_user.id,
+        subject=ticket_data.subject,
+        description=ticket_data.description,
+        priority=ticket_data.priority,
+        category=ticket_data.category,
+        ticket_number=ticket_num,
+        status=TicketStatus.OPEN,
+    )
+    db.add(ticket)
+    await db.commit()
+    await db.refresh(ticket)
+
+    return ticket
+
+
+@router.get("/tickets", response_model=PaginatedResponse)
+async def list_tickets(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List support tickets."""
+    stmt = select(Ticket)
+
+    # Users can only see their own tickets unless they're staff
+    if not current_user.is_staff:
+        stmt = stmt.where(Ticket.user_id == current_user.id)
+
+    if status:
+        stmt = stmt.where(Ticket.status == status)
+
+    if priority:
+        stmt = stmt.where(Ticket.priority == priority)
+
+    if category:
+        stmt = stmt.where(Ticket.category == category)
+
+    # Count total
+    count_result = await db.execute(select(func.count(Ticket.id)))
+    total = count_result.scalar()
+
+    stmt = stmt.order_by(desc(Ticket.created_at)).offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    tickets = result.scalars().all()
+
+    return PaginatedResponse(
+        total=total,
+        skip=skip,
+        limit=limit,
+        items=tickets,
+    )
+
+
+@router.get("/tickets/{ticket_id}", response_model=TicketResponse)
+async def get_ticket(
+    ticket_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get ticket details."""
+    stmt = select(Ticket).where(Ticket.id == ticket_id)
+    result = await db.execute(stmt)
+    ticket = result.scalars().first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    # Check permissions
+    if ticket.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this ticket",
+        )
+
+    return ticket
+
+
+@router.put("/tickets/{ticket_id}", response_model=TicketResponse)
+async def update_ticket(
+    ticket_id: UUID,
+    update: TicketUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update ticket (staff only)."""
+    stmt = select(Ticket).where(Ticket.id == ticket_id)
+    result = await db.execute(stmt)
+    ticket = result.scalars().first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    # Only staff can update
+    if not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only support staff can update tickets",
+        )
+
+    update_data = update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(ticket, field, value)
+
+    await db.commit()
+    await db.refresh(ticket)
+
+    return ticket
+
+
+@router.post("/tickets/{ticket_id}/messages", response_model=TicketMessageResponse, status_code=status.HTTP_201_CREATED)
+async def add_ticket_message(
+    ticket_id: UUID,
+    message_data: TicketMessageCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Add message to ticket."""
+    stmt = select(Ticket).where(Ticket.id == ticket_id)
+    result = await db.execute(stmt)
+    ticket = result.scalars().first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    # Check permissions
+    if ticket.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this ticket",
+        )
+
+    message = TicketMessage(
+        ticket_id=ticket_id,
+        sender_id=current_user.id,
+        content=message_data.content,
+        is_internal_note=message_data.is_internal_note,
+        attachment_url=message_data.attachment_url,
+    )
+    db.add(message)
+    await db.commit()
+    await db.refresh(message)
+
+    return message
+
+
+@router.get("/tickets/{ticket_id}/messages", response_model=list[TicketMessageResponse])
+async def get_ticket_messages(
+    ticket_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get messages for a ticket."""
+    stmt = select(Ticket).where(Ticket.id == ticket_id)
+    result = await db.execute(stmt)
+    ticket = result.scalars().first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    # Check permissions
+    if ticket.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this ticket",
+        )
+
+    msg_stmt = (
+        select(TicketMessage)
+        .where(TicketMessage.ticket_id == ticket_id)
+        .order_by(TicketMessage.created_at)
+    )
+    msg_result = await db.execute(msg_stmt)
+    messages = msg_result.scalars().all()
+
+    return messages
+
+
+# Endpoints - FAQs
+@router.get("/faqs", response_model=PaginatedResponse)
+async def list_faqs(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    """List FAQs."""
+    stmt = select(FAQ).where(FAQ.is_published == True)
+
+    if category:
+        stmt = stmt.where(FAQ.category.ilike(f"%{category}%"))
+
+    if search:
+        stmt = stmt.where(
+            or_(
+                FAQ.question.ilike(f"%{search}%"),
+                FAQ.answer.ilike(f"%{search}%"),
+            )
+        )
+
+    # Count total
+    count_result = await db.execute(select(func.count(FAQ.id)))
+    total = count_result.scalar()
+
+    stmt = (
+        stmt
+        .order_by(FAQ.sort_order, desc(FAQ.created_at))
+        .offset(skip)
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    faqs = result.scalars().all()
+
+    return PaginatedResponse(
+        total=total,
+        skip=skip,
+        limit=limit,
+        items=faqs,
+    )
+
+
+@router.get("/faqs/{faq_id}", response_model=FAQResponse)
+async def get_faq(
+    faq_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get FAQ details."""
+    stmt = select(FAQ).where(FAQ.id == faq_id)
+    result = await db.execute(stmt)
+    faq = result.scalars().first()
+
+    if not faq:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="FAQ not found",
+        )
+
+    faq.view_count = (faq.view_count or 0) + 1
+    await db.commit()
+
+    return faq
+
+
+@router.post("/faqs", response_model=FAQResponse, status_code=status.HTTP_201_CREATED)
+async def create_faq(
+    question: str = Query(...),
+    answer: str = Query(...),
+    category: str = "general",
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPPORT_AGENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Create FAQ (staff only)."""
+    faq = FAQ(
+        question=question,
+        answer=answer,
+        category=category,
+        is_published=False,
+    )
+    db.add(faq)
+    await db.commit()
+    await db.refresh(faq)
+
+    return faq
+
+
+# Endpoints - Live Chat
+@router.post("/chat/sessions", response_model=LiveChatSessionResponse, status_code=status.HTTP_201_CREATED)
+async def create_chat_session(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a new live chat session."""
+    session = LiveChatSession(
+        user_id=current_user.id,
+        status="waiting",
+    )
+    db.add(session)
+    await db.commit()
+    await db.refresh(session)
+
+    return session
+
+
+@router.get("/chat/sessions/{session_id}", response_model=LiveChatSessionResponse)
+async def get_chat_session(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get live chat session details."""
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Chat session not found",
+        )
+
+    # Check permissions
+    if session.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this chat session",
+        )
+
+    return session
+
+
+@router.post("/chat/sessions/{session_id}/messages", response_model=ChatMessageResponse, status_code=status.HTTP_201_CREATED)
+async def send_chat_message(
+    session_id: UUID,
+    message_data: LiveChatMessageCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Send message in chat session."""
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Chat session not found",
+        )
+
+    # Check permissions
+    if session.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this chat session",
+        )
+
+    message = ChatMessage(
+        session_id=session_id,
+        sender_id=current_user.id,
+        content=message_data.content,
+        message_type=message_data.message_type,
+    )
+    db.add(message)
+    await db.commit()
+    await db.refresh(message)
+
+    return message
+
+
+@router.get("/chat/sessions/{session_id}/messages", response_model=list[ChatMessageResponse])
+async def get_chat_messages(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get messages from chat session."""
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Chat session not found",
+        )
+
+    # Check permissions
+    if session.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this chat session",
+        )
+
+    msg_stmt = (
+        select(ChatMessage)
+        .where(ChatMessage.session_id == session_id)
+        .order_by(ChatMessage.created_at)
+    )
+    msg_result = await db.execute(msg_stmt)
+    messages = msg_result.scalars().all()
+
+    return messages
+
+
+@router.put("/chat/sessions/{session_id}/close", status_code=status.HTTP_200_OK)
+async def close_chat_session(
+    session_id: UUID,
+    satisfaction_rating: Optional[int] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Close a chat session."""
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Chat session not found",
+        )
+
+    # Check permissions
+    if session.user_id != current_user.id and not current_user.is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this chat session",
+        )
+
+    session.status = "closed"
+    session.ended_at = datetime.now()
+    if satisfaction_rating:
+        session.satisfaction_rating = satisfaction_rating
+
+    await db.commit()
+
+    return {"message": "Chat session closed successfully"}

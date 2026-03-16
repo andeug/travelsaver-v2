@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+  @apply antialiased;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 font-sans;
+}
+
+/* Custom animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Utility classes */
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.5s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.5s ease-out;
+}
+
+/* Gradient backgrounds */
+.bg-gradient-brand {
+  @apply bg-gradient-to-r from-teal-600 to-emerald-500;
+}
+
+.bg-gradient-brand-light {
+  @apply bg-gradient-to-br from-teal-50 to-emerald-50;
+}
+
+.text-gradient-brand {
+  @apply bg-gradient-to-r from-teal-600 to-emerald-500 bg-clip-text text-transparent;
+}
+
+/* Card styles */
+.card {
+  @apply rounded-xl shadow-card bg-white;
+}
+
+.card-hover {
+  @apply transition-all duration-300 hover:shadow-card-lg hover:scale-105;
+}
+
+/* Button utilities */
+.btn-primary {
+  @apply px-6 py-3 rounded-lg font-semibold bg-gradient-brand text-white transition-all duration-300 hover:shadow-lg hover:scale-105 active:scale-95;
+}
+
+.btn-secondary {
+  @apply px-6 py-3 rounded-lg font-semibold bg-white border-2 border-teal-600 text-teal-600 transition-all duration-300 hover:bg-teal-50 active:scale-95;
+}
+
+.btn-outline {
+  @apply px-6 py-3 rounded-lg font-semibold border-2 border-teal-600 text-teal-600 transition-all duration-300 hover:bg-teal-50;
+}
+
+/* Input styles */
+.input-field {
+  @apply w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-teal-600 focus:outline-none transition-colors duration-300 text-slate-800;
+}
+
+.input-field::placeholder {
+  @apply text-gray-400;
+}
+
+/* Badge */
+.badge {
+  @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+}
+
+.badge-primary {
+  @apply badge bg-teal-100 text-teal-700;
+}
+
+.badge-amber {
+  @apply badge bg-amber-100 text-amber-700;
+}
+
+.badge-success {
+  @apply badge bg-emerald-100 text-emerald-700;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-100;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-teal-600 rounded-full hover:bg-teal-700;
+}
+
+/* Responsive utilities */
+@media (max-width: 768px) {
+  .hidden-mobile {
+    @apply hidden;
+  }
+}
+
+@media (min-width: 769px) {
+  .hidden-desktop {
+    @apply hidden;
+  }
+}

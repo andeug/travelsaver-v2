@@ -1,0 +1,364 @@
+"""Enterprise destination management endpoints: CRUD with search/filter."""
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc, or_, and_
+
+from app.core.database import get_db
+from app.models.destination import Destination, DestinationImage, Review
+from app.models.user import User, UserRole
+from app.api.deps import get_current_user, require_role
+
+router = APIRouter(prefix="/destinations", tags=["destinations"])
+
+
+# Request/Response Schemas
+class DestinationImageResponse(BaseModel):
+    id: UUID
+    url: str
+    alt_text: Optional[str]
+    is_primary: bool
+
+    class Config:
+        from_attributes = True
+
+
+class DestinationCreate(BaseModel):
+    name: str
+    slug: str
+    country: str
+    continent: str
+    description: str
+    short_description: Optional[str] = None
+    price_from: float
+    currency: str = "USD"
+    min_tier: str = "bronze"
+    climate: Optional[str] = None
+    best_season: Optional[str] = None
+    safety_score: float = 0.0
+    visa_required: bool = False
+    visa_info: Optional[str] = None
+    activities: Optional[str] = None
+    tags: Optional[str] = None
+    is_featured: bool = False
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    timezone_name: Optional[str] = None
+    local_currency: Optional[str] = None
+    language: Optional[str] = None
+    avg_daily_cost: Optional[float] = None
+    health_advisory: Optional[str] = None
+    local_emergency_number: Optional[str] = None
+    airport_code: Optional[str] = None
+
+
+class DestinationUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    short_description: Optional[str] = None
+    price_from: Optional[float] = None
+    safety_score: Optional[float] = None
+    climate: Optional[str] = None
+    best_season: Optional[str] = None
+    is_featured: Optional[bool] = None
+    is_active: Optional[bool] = None
+
+
+class DestinationResponse(BaseModel):
+    id: UUID
+    name: str
+    slug: str
+    country: str
+    continent: str
+    description: str
+    price_from: float
+    currency: str
+    rating: float
+    review_count: int
+    safety_score: float
+    is_featured: bool
+    is_active: bool
+    climate: Optional[str]
+    best_season: Optional[str]
+    images: list[DestinationImageResponse]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    items: list
+
+
+# Endpoints
+@router.get("", response_model=PaginatedResponse)
+async def list_destinations(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    search: Optional[str] = None,
+    continent: Optional[str] = None,
+    country: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    featured_only: bool = False,
+    sort_by: str = "created_at",
+    db: AsyncSession = Depends(get_db),
+):
+    """List destinations with filtering and search."""
+    # Build query
+    stmt = select(Destination).where(Destination.is_active == True)
+
+    # Apply filters
+    if search:
+        stmt = stmt.where(
+            or_(
+                Destination.name.ilike(f"%{search}%"),
+                Destination.description.ilike(f"%{search}%"),
+                Destination.country.ilike(f"%{search}%"),
+            )
+        )
+
+    if continent:
+        stmt = stmt.where(Destination.continent.ilike(f"%{continent}%"))
+
+    if country:
+        stmt = stmt.where(Destination.country.ilike(f"%{country}%"))
+
+    if min_price is not None:
+        stmt = stmt.where(Destination.price_from >= min_price)
+
+    if max_price is not None:
+        stmt = stmt.where(Destination.price_from <= max_price)
+
+    if featured_only:
+        stmt = stmt.where(Destination.is_featured == True)
+
+    # Count total
+    count_result = await db.execute(select(func.count(Destination.id)).select_from(Destination))
+    total = count_result.scalar()
+
+    # Sort and paginate
+    if sort_by == "rating":
+        stmt = stmt.order_by(desc(Destination.rating))
+    elif sort_by == "price":
+        stmt = stmt.order_by(Destination.price_from)
+    elif sort_by == "popularity":
+        stmt = stmt.order_by(desc(Destination.popularity_score))
+    else:
+        stmt = stmt.order_by(desc(Destination.created_at))
+
+    stmt = stmt.offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    destinations = result.scalars().all()
+
+    return PaginatedResponse(
+        total=total,
+        skip=skip,
+        limit=limit,
+        items=destinations,
+    )
+
+
+@router.get("/{destination_id}", response_model=DestinationResponse)
+async def get_destination(
+    destination_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get destination details."""
+    stmt = select(Destination).where(Destination.id == destination_id)
+    result = await db.execute(stmt)
+    destination = result.scalars().first()
+
+    if not destination:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Destination not found",
+        )
+
+    return destination
+
+
+@router.post("", response_model=DestinationResponse, status_code=status.HTTP_201_CREATED)
+async def create_destination(
+    destination: DestinationCreate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Create new destination (admin only)."""
+    # Check if slug already exists
+    stmt = select(Destination).where(Destination.slug == destination.slug)
+    result = await db.execute(stmt)
+    if result.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Destination with this slug already exists",
+        )
+
+    new_destination = Destination(**destination.model_dump())
+    db.add(new_destination)
+    await db.commit()
+    await db.refresh(new_destination)
+
+    return new_destination
+
+
+@router.put("/{destination_id}", response_model=DestinationResponse)
+async def update_destination(
+    destination_id: UUID,
+    update: DestinationUpdate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Update destination (admin only)."""
+    stmt = select(Destination).where(Destination.id == destination_id)
+    result = await db.execute(stmt)
+    destination = result.scalars().first()
+
+    if not destination:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Destination not found",
+        )
+
+    update_data = update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(destination, field, value)
+
+    await db.commit()
+    await db.refresh(destination)
+
+    return destination
+
+
+@router.delete("/{destination_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_destination(
+    destination_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
+):
+    """Delete destination (super admin only)."""
+    stmt = select(Destination).where(Destination.id == destination_id)
+    result = await db.execute(stmt)
+    destination = result.scalars().first()
+
+    if not destination:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Destination not found",
+        )
+
+    await db.delete(destination)
+    await db.commit()
+
+    return None
+
+
+@router.post("/{destination_id}/images", status_code=status.HTTP_201_CREATED)
+async def add_destination_image(
+    destination_id: UUID,
+    url: str = Query(...),
+    alt_text: Optional[str] = None,
+    is_primary: bool = False,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Add image to destination."""
+    stmt = select(Destination).where(Destination.id == destination_id)
+    result = await db.execute(stmt)
+    destination = result.scalars().first()
+
+    if not destination:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Destination not found",
+        )
+
+    image = DestinationImage(
+        destination_id=destination_id,
+        url=url,
+        alt_text=alt_text,
+        is_primary=is_primary,
+    )
+    db.add(image)
+    await db.commit()
+    await db.refresh(image)
+
+    return image
+
+
+@router.get("/{destination_id}/reviews", response_model=list)
+async def get_destination_reviews(
+    destination_id: UUID,
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get reviews for a destination."""
+    stmt = (
+        select(Review)
+        .where(
+            and_(
+                Review.destination_id == destination_id,
+                Review.is_approved == True,
+            )
+        )
+        .order_by(desc(Review.created_at))
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    reviews = result.scalars().all()
+
+    return reviews
+
+
+@router.post("/{destination_id}/reviews", status_code=status.HTTP_201_CREATED)
+async def add_review(
+    destination_id: UUID,
+    rating: float = Query(..., ge=1, le=5),
+    title: Optional[str] = None,
+    content: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Add review to destination."""
+    stmt = select(Destination).where(Destination.id == destination_id)
+    result = await db.execute(stmt)
+    destination = result.scalars().first()
+
+    if not destination:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Destination not found",
+        )
+
+    review = Review(
+        destination_id=destination_id,
+        user_id=current_user.id,
+        rating=rating,
+        title=title,
+        content=content,
+        is_approved=False,  # Require moderation
+    )
+    db.add(review)
+
+    # Update destination rating
+    await db.flush()
+    rating_stmt = select(func.avg(Review.rating)).where(
+        Review.destination_id == destination_id
+    )
+    rating_result = await db.execute(rating_stmt)
+    avg_rating = rating_result.scalar()
+    destination.rating = float(avg_rating) if avg_rating else 0.0
+    destination.review_count = (destination.review_count or 0) + 1
+
+    await db.commit()
+    await db.refresh(review)
+
+    return review

@@ -1,0 +1,55 @@
+{
+  "name": "travelsaver-v2",
+  "version": "1.0.0",
+  "description": "TravelSaver V2 - Customer Mobile App",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "build:android": "eas build --platform android",
+    "build:ios": "eas build --platform ios",
+    "preview": "eas build --auto-submit",
+    "test": "jest",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "react": "18.2.0",
+    "react-native": "0.73.2",
+    "expo": "~51.0.0",
+    "expo-router": "^3.4.8",
+    "expo-font": "~12.0.0",
+    "expo-splash-screen": "~0.27.4",
+    "expo-status-bar": "~1.12.1",
+    "expo-secure-store": "~13.0.0",
+    "expo-linear-gradient": "~12.9.2",
+    "expo-av": "~14.0.4",
+    "@react-navigation/native": "^6.1.11",
+    "@react-navigation/bottom-tabs": "^6.5.12",
+    "react-native-screens": "~3.27.0",
+    "react-native-safe-area-context": "4.8.2",
+    "react-native-gesture-handler": "~2.14.0",
+    "react-native-reanimated": "~3.6.0",
+    "@expo/vector-icons": "^13.0.0",
+    "react-native-chart-kit": "^6.12.0",
+    "axios": "^1.6.5",
+    "zustand": "^4.4.7"
+  },
+  "devDependencies": {
+    "@types/react": "~18.2.45",
+    "@types/react-native": "~0.73.0",
+    "typescript": "~5.3.3",
+    "@babel/core": "^7.23.0",
+    "jest": "^29.7.0",
+    "@testing-library/react-native": "^12.4.0"
+  },
+  "private": true,
+  "expo": {
+    "plugins": [
+      [
+        "expo-secure-store"
+      ]
+    ]
+  }
+}
