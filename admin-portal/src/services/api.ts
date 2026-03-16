@@ -4,57 +4,199 @@ const baseURL = '/api/v1'
 
 const api: AxiosInstance = axios.create({
   baseURL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 })
 
-api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = localStorage.getItem('auth_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
   }
-)
+  return config
+})
 
 api.interceptors.response.use(
-  (response) => {
-    return response
-  },
+  (response) => response,
   async (error) => {
     const originalRequest = error.config
-
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true
-
       try {
         const refreshToken = localStorage.getItem('refresh_token')
         if (refreshToken) {
-          const response = await axios.post(`${baseURL}/auth/refresh`, {
-            refresh_token: refreshToken,
-          })
-
-          const { token } = response.data
-          localStorage.setItem('auth_token', token)
-
-          originalRequest.headers.Authorization = `Bearer ${token}`
+          const response = await axios.post(`${baseURL}/auth/refresh`, { refresh_token: refreshToken })
+          const { access_token, refresh_token: newRefresh } = response.data
+          localStorage.setItem('auth_token', access_token)
+          localStorage.setItem('refresh_token', newRefresh)
+          originalRequest.headers.Authorization = `Bearer ${access_token}`
           return api(originalRequest)
         }
-      } catch (refreshError) {
+      } catch {
         localStorage.removeItem('auth_token')
         localStorage.removeItem('refresh_token')
         localStorage.removeItem('auth_user')
         window.location.href = '/login'
       }
     }
-
     return Promise.reject(error)
   }
 )
+
+// Auth
+export const authApi = {
+  login: (email: string, password: string) => api.post('/auth/login', { email, password }),
+  getMe: () => api.get('/auth/me'),
+  refresh: (token: string) => api.post('/auth/refresh', { refresh_token: token }),
+}
+
+// Users
+export const usersApi = {
+  list: (params?: Record<string, any>) => api.get('/users', { params }),
+  get: (id: string) => api.get(`/users/${id}`),
+  getMe: () => api.get('/users/me'),
+  update: (id: string, data: any) => api.put(`/users/${id}`, data),
+  changeRole: (id: string, role: string) => api.patch(`/users/${id}/role`, { role }),
+  changeStatus: (id: string, is_active: boolean) => api.put(`/users/${id}/${is_active ? 'activate' : 'deactivate'}`),
+  getActivity: (id: string, params?: any) => api.get(`/users/${id}/activity`, { params }),
+  delete: (id: string) => api.delete(`/users/${id}`),
+}
+
+// Destinations
+export const destinationsApi = {
+  list: (params?: Record<string, any>) => api.get('/destinations', { params }),
+  get: (id: string) => api.get(`/destinations/${id}`),
+  create: (data: any) => api.post('/destinations', data),
+  update: (id: string, data: any) => api.put(`/destinations/${id}`, data),
+  delete: (id: string) => api.delete(`/destinations/${id}`),
+  reviews: (id: string, params?: any) => api.get(`/destinations/${id}/reviews`, { params }),
+}
+
+// Bookings
+export const bookingsApi = {
+  list: (params?: Record<string, any>) => api.get('/bookings', { params }),
+  get: (id: string) => api.get(`/bookings/${id}`),
+  confirm: (id: string) => api.put(`/bookings/${id}/confirm`),
+  cancel: (id: string) => api.put(`/bookings/${id}/cancel`),
+  hotel: (id: string) => api.get(`/bookings/${id}/hotel`),
+  flight: (id: string) => api.get(`/bookings/${id}/flight`),
+}
+
+// Wallet
+export const walletApi = {
+  get: () => api.get('/wallet'),
+  balance: () => api.get('/wallet/balance'),
+  topUp: (data: any) => api.post('/wallet/top-up', data),
+  transactions: (params?: any) => api.get('/wallet/history', { params }),
+}
+
+// Savings
+export const savingsApi = {
+  list: (params?: any) => api.get('/savings', { params }),
+  get: (id: string) => api.get(`/savings/${id}`),
+  create: (data: any) => api.post('/savings', data),
+}
+
+// Guides
+export const guidesApi = {
+  list: (params?: Record<string, any>) => api.get('/guides', { params }),
+  get: (id: string) => api.get(`/guides/${id}`),
+  create: (data: any) => api.post('/guides', data),
+  update: (id: string, data: any) => api.put(`/guides/${id}`, data),
+  reviews: (id: string, params?: any) => api.get(`/guides/${id}/reviews`, { params }),
+}
+
+// Support
+export const supportApi = {
+  tickets: (params?: Record<string, any>) => api.get('/support/tickets', { params }),
+  getTicket: (id: string) => api.get(`/support/tickets/${id}`),
+  updateTicket: (id: string, data: any) => api.put(`/support/tickets/${id}`, data),
+  addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
+  getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
+  faqs: (params?: any) => api.get('/support/faqs', { params }),
+  createFaq: (data: any) => api.post('/support/faqs', data),
+}
+
+// CMS
+export const cmsApi = {
+  pages: (params?: any) => api.get('/cms/pages', { params }),
+  getPage: (id: string) => api.get(`/cms/pages/${id}`),
+  createPage: (data: any) => api.post('/cms/pages', data),
+  updatePage: (id: string, data: any) => api.put(`/cms/pages/${id}`, data),
+  themes: () => api.get('/cms/themes'),
+  activateTheme: (id: string) => api.post(`/cms/themes/${id}/activate`),
+  media: (params?: any) => api.get('/cms/media', { params }),
+}
+
+// Analytics
+export const analyticsApi = {
+  dashboard: () => api.get('/analytics/dashboard/stats'),
+  trends: (params?: any) => api.get('/analytics/dashboard/trends', { params }),
+  insights: () => api.get('/analytics/insights'),
+  events: (params?: any) => api.get('/analytics/events', { params }),
+  reports: (params?: any) => api.get('/analytics/reports', { params }),
+}
+
+// Admin
+export const adminApi = {
+  dashboard: () => api.get('/admin/dashboard'),
+  users: (params?: any) => api.get('/admin/users', { params }),
+  staff: () => api.get('/admin/staff'),
+  settings: () => api.get('/admin/settings'),
+  updateSettings: (data: any) => api.put('/admin/settings', data),
+  status: () => api.get('/admin/status'),
+}
+
+// Rewards
+export const rewardsApi = {
+  tiers: () => api.get('/rewards/tiers'),
+  list: (params?: any) => api.get('/rewards', { params }),
+  get: (id: string) => api.get(`/rewards/${id}`),
+  create: (data: any) => api.post('/rewards', data),
+  update: (id: string, data: any) => api.put(`/rewards/${id}`, data),
+}
+
+// Community
+export const communityApi = {
+  posts: (params?: any) => api.get('/community/posts', { params }),
+  getPost: (id: string) => api.get(`/community/posts/${id}`),
+  approvePost: (id: string) => api.put(`/community/posts/${id}/approve`),
+  featurePost: (id: string) => api.put(`/community/posts/${id}/feature`),
+}
+
+// Notifications
+export const notificationsApi = {
+  list: (params?: any) => api.get('/notifications', { params }),
+  stats: () => api.get('/notifications/stats'),
+  broadcast: (data: any) => api.post('/notifications/broadcast', data),
+}
+
+// AI
+export const aiApi = {
+  insights: () => api.get('/analytics/insights'),
+  tripPlan: (data: any) => api.post('/ai/trip-plan', data),
+  recommendations: (data: any) => api.post('/ai/recommendations', data),
+}
+
+// Payments
+export const paymentsApi = {
+  adminTransactions: (params?: any) => api.get('/payments/admin/transactions', { params }),
+  adminRefund: (data: any) => api.post('/payments/admin/refund', data),
+  adminInitiate: (data: any) => api.post('/payments/admin/initiate', data),
+  adminAdjust: (data: any) => api.post('/payments/admin/adjust', data),
+  reconciliation: () => api.get('/payments/admin/reconciliation'),
+}
+
+// Communications
+export const communicationsApi = {
+  adminLogs: (params?: any) => api.get('/communications/admin/logs', { params }),
+  adminStats: () => api.get('/communications/admin/stats'),
+  adminSend: (data: any) => api.post('/communications/admin/send', data),
+  adminBroadcast: (data: any) => api.post('/communications/admin/broadcast', data),
+}
+
+// Search
+export const searchApi = {
+  search: (q: string, type?: string) => api.get('/search', { params: { q, type } }),
+}
 
 export default api

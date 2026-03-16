@@ -1,59 +1,86 @@
 import React, { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Mail, Phone, MapPin, Calendar } from 'lucide-react'
-
-const mockUserData = {
-  id: '1',
-  name: 'John Smith',
-  email: 'john.smith@example.com',
-  phone: '+1 (555) 123-4567',
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=1',
-  status: 'active',
-  tier: 'premium',
-  joinDate: '2023-01-15',
-  lastLogin: '2024-03-10 14:32:00',
-  profileCompletion: 85,
-  bio: 'Passionate traveler and adventure seeker',
-  location: 'San Francisco, CA, USA',
-  preferences: {
-    emailNotifications: true,
-    pushNotifications: true,
-    marketing: true,
-  },
-  stats: {
-    totalBookings: 12,
-    upcomingBookings: 2,
-    totalSpent: '$2,450',
-    averageSpent: '$204.17',
-    savingsGoals: 3,
-    savingsBalance: '$1,240',
-  },
-  recentBookings: [
-    {
-      id: 'BK001',
-      destination: 'Paris, France',
-      startDate: '2024-04-15',
-      endDate: '2024-04-22',
-      amount: '$1,850',
-      status: 'confirmed',
-    },
-    {
-      id: 'BK002',
-      destination: 'Tokyo, Japan',
-      startDate: '2024-05-10',
-      endDate: '2024-05-24',
-      amount: '$3,200',
-      status: 'pending',
-    },
-  ],
-}
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Mail, Calendar, Shield, Loader2 } from 'lucide-react'
+import { usersApi, bookingsApi } from '../../services/api'
 
 const tabs = ['Overview', 'Bookings', 'Savings', 'Wallet', 'Activity']
 
 export default function UserDetailPage() {
   const { id } = useParams()
   const [activeTab, setActiveTab] = useState('Overview')
-  const user = mockUserData
+  const queryClient = useQueryClient()
+
+  const {
+    data: userData,
+    isLoading: userLoading,
+    isError: userError,
+  } = useQuery({
+    queryKey: ['user', id],
+    queryFn: () => usersApi.get(id!),
+    enabled: !!id,
+  })
+
+  const {
+    data: bookingsData,
+    isLoading: bookingsLoading,
+  } = useQuery({
+    queryKey: ['user-bookings', id],
+    queryFn: () => bookingsApi.list({ user_id: id, limit: 10 }),
+    enabled: !!id,
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: (is_active: boolean) => usersApi.changeStatus(id!, is_active),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user', id] })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+
+  const user = userData?.data
+  const bookingsResponse = bookingsData?.data
+  const bookings: any[] = Array.isArray(bookingsResponse)
+    ? bookingsResponse
+    : bookingsResponse?.items ?? bookingsResponse?.data ?? []
+
+  const formatRole = (role: string) =>
+    role
+      .split('_')
+      .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+
+  if (userLoading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 size={40} className="animate-spin text-primary-700" />
+        <span className="ml-3 text-lg text-secondary-600 dark:text-gray-400">Loading user...</span>
+      </div>
+    )
+  }
+
+  if (userError || !user) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/users"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+          <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">User Profile</h1>
+        </div>
+        <div className="card">
+          <p className="text-red-500">Failed to load user data. The user may not exist or the server is unavailable.</p>
+        </div>
+      </div>
+    )
+  }
+
+  const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.email
+  const status = user.is_active ? 'active' : 'inactive'
+  const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`
 
   return (
     <div className="space-y-6">
@@ -72,8 +99,8 @@ export default function UserDetailPage() {
       <div className="card">
         <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
           <img
-            src={user.avatar}
-            alt={user.name}
+            src={avatarUrl}
+            alt={name}
             className="w-24 h-24 rounded-full border-4 border-primary-700"
           />
 
@@ -81,33 +108,48 @@ export default function UserDetailPage() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-secondary-900 dark:text-white">
-                  {user.name}
+                  {name}
                 </h2>
                 <div className="flex items-center gap-4 mt-2 text-sm text-secondary-600 dark:text-gray-400">
                   <div className="flex items-center gap-1">
                     <Mail size={16} />
                     {user.email}
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Phone size={16} />
-                    {user.phone}
-                  </div>
+                  {user.role && (
+                    <div className="flex items-center gap-1">
+                      <Shield size={16} />
+                      {formatRole(user.role)}
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <span
                   className={`badge ${
-                    user.status === 'active'
-                      ? 'badge-success'
-                      : user.status === 'inactive'
-                        ? 'badge-info'
-                        : 'badge-danger'
+                    status === 'active' ? 'badge-success' : 'badge-info'
                   }`}
                 >
-                  {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
+                  {status.charAt(0).toUpperCase() + status.slice(1)}
                 </span>
-                <span className="badge badge-info capitalize">{user.tier}</span>
+                {user.role && (
+                  <span className="badge badge-info">{formatRole(user.role)}</span>
+                )}
+                <button
+                  onClick={() => statusMutation.mutate(!user.is_active)}
+                  disabled={statusMutation.isPending}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    user.is_active
+                      ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400'
+                      : 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
+                  } disabled:opacity-50`}
+                >
+                  {statusMutation.isPending
+                    ? 'Updating...'
+                    : user.is_active
+                      ? 'Deactivate'
+                      : 'Activate'}
+                </button>
               </div>
             </div>
 
@@ -117,31 +159,33 @@ export default function UserDetailPage() {
                   Member Since
                 </p>
                 <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1">
-                  {user.joinDate}
+                  {user.created_at
+                    ? new Date(user.created_at).toLocaleDateString()
+                    : '-'}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">
-                  Last Login
+                  Role
                 </p>
                 <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1">
-                  {user.lastLogin}
+                  {user.role ? formatRole(user.role) : '-'}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">
-                  Bookings
+                  Status
                 </p>
-                <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1">
-                  {user.stats.totalBookings}
+                <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1 capitalize">
+                  {status}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">
-                  Total Spent
+                  User ID
                 </p>
-                <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1">
-                  {user.stats.totalSpent}
+                <p className="text-sm font-semibold text-secondary-900 dark:text-white mt-1 truncate" title={user.id}>
+                  {user.id}
                 </p>
               </div>
             </div>
@@ -187,18 +231,23 @@ export default function UserDetailPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
-                    Phone
+                    First Name
                   </label>
-                  <p className="text-secondary-900 dark:text-white">{user.phone}</p>
+                  <p className="text-secondary-900 dark:text-white">{user.first_name || '-'}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
-                    Location
+                    Last Name
                   </label>
-                  <div className="flex items-center gap-2 text-secondary-900 dark:text-white">
-                    <MapPin size={16} />
-                    {user.location}
-                  </div>
+                  <p className="text-secondary-900 dark:text-white">{user.last_name || '-'}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
+                    Role
+                  </label>
+                  <p className="text-secondary-900 dark:text-white">
+                    {user.role ? formatRole(user.role) : '-'}
+                  </p>
                 </div>
               </div>
             </div>
@@ -208,93 +257,115 @@ export default function UserDetailPage() {
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
                 Recent Bookings
               </h3>
-              <div className="space-y-4">
-                {user.recentBookings.map((booking) => (
-                  <div
-                    key={booking.id}
-                    className="p-4 border border-gray-200 dark:border-secondary-700 rounded-lg"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <h4 className="font-semibold text-secondary-900 dark:text-white">
-                        {booking.destination}
-                      </h4>
-                      <span
-                        className={`badge text-xs ${
-                          booking.status === 'confirmed'
-                            ? 'badge-success'
-                            : 'badge-warning'
-                        }`}
+              {bookingsLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 size={24} className="animate-spin text-primary-700" />
+                  <span className="ml-2 text-secondary-600 dark:text-gray-400">Loading bookings...</span>
+                </div>
+              ) : bookings.length === 0 ? (
+                <p className="text-secondary-500 dark:text-gray-400 py-4">No bookings found for this user.</p>
+              ) : (
+                <div className="space-y-4">
+                  {bookings.map((booking: any) => {
+                    const bookingStatus = booking.status ?? 'unknown'
+                    return (
+                      <div
+                        key={booking.id}
+                        className="p-4 border border-gray-200 dark:border-secondary-700 rounded-lg"
                       >
-                        {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-secondary-600 dark:text-gray-400">
-                      <div className="flex items-center gap-1">
-                        <Calendar size={16} />
-                        {booking.startDate} to {booking.endDate}
+                        <div className="flex items-start justify-between mb-2">
+                          <h4 className="font-semibold text-secondary-900 dark:text-white">
+                            {booking.destination_name ?? booking.destination ?? `Booking #${booking.id}`}
+                          </h4>
+                          <span
+                            className={`badge text-xs ${
+                              bookingStatus === 'confirmed'
+                                ? 'badge-success'
+                                : bookingStatus === 'cancelled'
+                                  ? 'badge-danger'
+                                  : 'badge-warning'
+                            }`}
+                          >
+                            {bookingStatus.charAt(0).toUpperCase() + bookingStatus.slice(1)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-secondary-600 dark:text-gray-400">
+                          {(booking.start_date || booking.check_in) && (
+                            <div className="flex items-center gap-1">
+                              <Calendar size={16} />
+                              {new Date(booking.start_date ?? booking.check_in).toLocaleDateString()}
+                              {(booking.end_date || booking.check_out) &&
+                                ` to ${new Date(booking.end_date ?? booking.check_out).toLocaleDateString()}`}
+                            </div>
+                          )}
+                          {(booking.total_amount != null || booking.amount != null) && (
+                            <p className="font-semibold text-secondary-900 dark:text-white">
+                              ${(booking.total_amount ?? booking.amount)?.toLocaleString?.() ?? booking.total_amount ?? booking.amount}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <p className="font-semibold text-secondary-900 dark:text-white">
-                        {booking.amount}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Right Column */}
           <div className="space-y-6">
-            {/* Stats */}
+            {/* Account Details */}
             <div className="card">
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-                Statistics
+                Account Details
               </h3>
               <div className="space-y-4">
                 <div>
                   <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">
-                    Upcoming Bookings
+                    Account Status
                   </p>
-                  <p className="text-2xl font-bold text-secondary-900 dark:text-white">
-                    {user.stats.upcomingBookings}
+                  <p className="text-2xl font-bold text-secondary-900 dark:text-white capitalize">
+                    {status}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Average Spent</p>
+                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Role</p>
                   <p className="text-2xl font-bold text-secondary-900 dark:text-white">
-                    {user.stats.averageSpent}
+                    {user.role ? formatRole(user.role) : '-'}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">
-                    Savings Balance
+                    Bookings
                   </p>
                   <p className="text-2xl font-bold text-primary-700">
-                    {user.stats.savingsBalance}
+                    {bookings.length}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Preferences */}
+            {/* Actions */}
             <div className="card">
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-                Preferences
+                Actions
               </h3>
               <div className="space-y-3">
-                {Object.entries(user.preferences).map(([key, value]) => (
-                  <label key={key} className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={value}
-                      readOnly
-                      className="w-4 h-4 rounded border-gray-300 text-primary-700"
-                    />
-                    <span className="text-sm text-secondary-700 dark:text-gray-300 capitalize">
-                      {key.replace(/([A-Z])/g, ' $1').trim()}
-                    </span>
-                  </label>
-                ))}
+                <button
+                  onClick={() => statusMutation.mutate(!user.is_active)}
+                  disabled={statusMutation.isPending}
+                  className={`w-full px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                    user.is_active
+                      ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400'
+                      : 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
+                  } disabled:opacity-50`}
+                >
+                  {statusMutation.isPending
+                    ? 'Updating...'
+                    : user.is_active
+                      ? 'Deactivate User'
+                      : 'Activate User'}
+                </button>
               </div>
             </div>
           </div>
@@ -303,7 +374,72 @@ export default function UserDetailPage() {
 
       {activeTab === 'Bookings' && (
         <div className="card">
-          <p className="text-secondary-600 dark:text-gray-400">Bookings tab content</p>
+          {bookingsLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 size={24} className="animate-spin text-primary-700" />
+              <span className="ml-2 text-secondary-600 dark:text-gray-400">Loading bookings...</span>
+            </div>
+          ) : bookings.length === 0 ? (
+            <p className="text-secondary-600 dark:text-gray-400">No bookings found for this user.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 dark:bg-secondary-700 border-b border-gray-200 dark:border-secondary-600">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                      Booking
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                      Date
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                      Amount
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-secondary-700">
+                  {bookings.map((booking: any) => {
+                    const bStatus = booking.status ?? 'unknown'
+                    return (
+                      <tr key={booking.id} className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all">
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-secondary-900 dark:text-white">
+                            {booking.destination_name ?? booking.destination ?? `Booking #${booking.id}`}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`badge text-xs ${
+                              bStatus === 'confirmed'
+                                ? 'badge-success'
+                                : bStatus === 'cancelled'
+                                  ? 'badge-danger'
+                                  : 'badge-warning'
+                            }`}
+                          >
+                            {bStatus.charAt(0).toUpperCase() + bStatus.slice(1)}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-secondary-600 dark:text-gray-400">
+                          {(booking.start_date || booking.check_in || booking.created_at)
+                            ? new Date(booking.start_date ?? booking.check_in ?? booking.created_at).toLocaleDateString()
+                            : '-'}
+                        </td>
+                        <td className="px-6 py-4 text-sm font-medium text-secondary-900 dark:text-white">
+                          {(booking.total_amount != null || booking.amount != null)
+                            ? `$${(booking.total_amount ?? booking.amount)?.toLocaleString?.() ?? booking.total_amount ?? booking.amount}`
+                            : '-'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

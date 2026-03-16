@@ -9,7 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-from app.core.database import init_db, get_async_session
+from app.core.database import init_db
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -129,31 +129,48 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
             pass
 
 
-# API v1 routers - placeholder imports
-# These will be implemented in separate router modules
-try:
-    from app.routers.v1 import auth, users, destinations, bookings, savings, wallet, guides, support, cms, analytics, admin, rewards, community, notifications, ai
+# API v1 routers - real implementations
+from app.api.v1 import (
+    auth, users, destinations, bookings, savings, wallet,
+    guides, support, cms, analytics, admin, rewards,
+    community, notifications, ai,
+    payments, communications, buddies, weather, gamification,
+    group_savings, price_alerts, insurance, carbon, search,
+    wishlist, currency,
+)
 
-    # Include routers
-    app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
-    app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
-    app.include_router(destinations.router, prefix="/api/v1/destinations", tags=["destinations"])
-    app.include_router(bookings.router, prefix="/api/v1/bookings", tags=["bookings"])
-    app.include_router(savings.router, prefix="/api/v1/savings", tags=["savings"])
-    app.include_router(wallet.router, prefix="/api/v1/wallet", tags=["wallet"])
-    app.include_router(guides.router, prefix="/api/v1/guides", tags=["guides"])
-    app.include_router(support.router, prefix="/api/v1/support", tags=["support"])
-    app.include_router(cms.router, prefix="/api/v1/cms", tags=["cms"])
-    app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
-    app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
-    app.include_router(rewards.router, prefix="/api/v1/rewards", tags=["rewards"])
-    app.include_router(community.router, prefix="/api/v1/community", tags=["community"])
-    app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["notifications"])
-    app.include_router(ai.router, prefix="/api/v1/ai", tags=["ai"])
+# Core routers
+app.include_router(auth.router, prefix="/api/v1", tags=["Authentication"])
+app.include_router(users.router, prefix="/api/v1", tags=["Users"])
+app.include_router(destinations.router, prefix="/api/v1", tags=["Destinations"])
+app.include_router(bookings.router, prefix="/api/v1", tags=["Bookings"])
+app.include_router(savings.router, prefix="/api/v1", tags=["Savings"])
+app.include_router(wallet.router, prefix="/api/v1", tags=["Wallet"])
+app.include_router(guides.router, prefix="/api/v1", tags=["Guides"])
+app.include_router(support.router, prefix="/api/v1", tags=["Support"])
+app.include_router(cms.router, prefix="/api/v1", tags=["CMS"])
+app.include_router(analytics.router, prefix="/api/v1", tags=["Analytics"])
+app.include_router(admin.router, prefix="/api/v1", tags=["Admin"])
+app.include_router(rewards.router, prefix="/api/v1", tags=["Rewards"])
+app.include_router(community.router, prefix="/api/v1", tags=["Community"])
+app.include_router(notifications.router, prefix="/api/v1", tags=["Notifications"])
+app.include_router(ai.router, prefix="/api/v1", tags=["AI"])
 
-    logger.info("All API v1 routers included successfully")
-except ImportError as e:
-    logger.warning(f"Some routers not yet implemented: {e}")
+# Enterprise routers
+app.include_router(payments.router, prefix="/api/v1", tags=["Payments"])
+app.include_router(communications.router, prefix="/api/v1", tags=["Communications"])
+app.include_router(buddies.router, prefix="/api/v1", tags=["Travel Buddies"])
+app.include_router(weather.router, prefix="/api/v1", tags=["Weather"])
+app.include_router(gamification.router, prefix="/api/v1", tags=["Gamification"])
+app.include_router(group_savings.router, prefix="/api/v1", tags=["Group Savings"])
+app.include_router(price_alerts.router, prefix="/api/v1", tags=["Price Alerts"])
+app.include_router(insurance.router, prefix="/api/v1", tags=["Insurance"])
+app.include_router(carbon.router, prefix="/api/v1", tags=["Carbon Footprint"])
+app.include_router(search.router, prefix="/api/v1", tags=["Search"])
+app.include_router(wishlist.router, prefix="/api/v1", tags=["Wishlist"])
+app.include_router(currency.router, prefix="/api/v1", tags=["Currency"])
+
+logger.info("All API v1 routers included successfully")
 
 
 if __name__ == "__main__":

@@ -1,63 +1,23 @@
 import React, { useState } from 'react'
-import { Upload, Trash2, Download, Search } from 'lucide-react'
-
-const mockMedia = [
-  {
-    id: 1,
-    name: 'Paris Hero Banner',
-    type: 'image',
-    size: '2.4 MB',
-    url: 'https://images.unsplash.com/photo-1502632928485-3c6ce0f3e149?w=200',
-    uploaded: '2024-03-10',
-  },
-  {
-    id: 2,
-    name: 'Tokyo Guide Video',
-    type: 'video',
-    size: '45.2 MB',
-    url: 'video-thumbnail.jpg',
-    uploaded: '2024-03-08',
-  },
-  {
-    id: 3,
-    name: 'Barcelona Collection',
-    type: 'image',
-    size: '1.8 MB',
-    url: 'https://images.unsplash.com/photo-1583422409516-2895a77efded?w=200',
-    uploaded: '2024-03-05',
-  },
-  {
-    id: 4,
-    name: 'Travel Guide PDF',
-    type: 'document',
-    size: '3.1 MB',
-    url: 'guide.pdf',
-    uploaded: '2024-03-01',
-  },
-  {
-    id: 5,
-    name: 'New York Skyline',
-    type: 'image',
-    size: '1.5 MB',
-    url: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=200',
-    uploaded: '2024-02-28',
-  },
-  {
-    id: 6,
-    name: 'Dubai Desert Tour',
-    type: 'video',
-    size: '52.8 MB',
-    url: 'video-thumbnail.jpg',
-    uploaded: '2024-02-25',
-  },
-]
+import { useQuery } from '@tanstack/react-query'
+import { Upload, Trash2, Download, Search, Loader2 } from 'lucide-react'
+import { cmsApi } from '../../services/api'
 
 export default function MediaLibraryPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterType, setFilterType] = useState('all')
 
-  const filteredMedia = mockMedia.filter((item) => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['cms-media'],
+    queryFn: () => cmsApi.media(),
+  })
+
+  const mediaItems = data?.data ?? []
+
+  const filteredMedia = mediaItems.filter((item: any) => {
+    const matchesSearch = (item.name || item.filename || '')
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
     const matchesType = filterType === 'all' || item.type === filterType
     return matchesSearch && matchesType
   })
@@ -65,14 +25,42 @@ export default function MediaLibraryPage() {
   const getMediaIcon = (type: string) => {
     switch (type) {
       case 'image':
-        return '🖼️'
+        return 'IMG'
       case 'video':
-        return '🎬'
+        return 'VID'
       case 'document':
-        return '📄'
+        return 'DOC'
       default:
-        return '📁'
+        return 'FILE'
     }
+  }
+
+  const totalSize = mediaItems.reduce((sum: number, item: any) => sum + (item.size || 0), 0)
+  const formatSize = (bytes: number) => {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="animate-spin text-primary-700" size={48} />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card text-center py-12">
+        <p className="text-red-600 text-lg mb-2">Failed to load media</p>
+        <p className="text-secondary-500 dark:text-gray-400 text-sm">
+          {(error as Error).message}
+        </p>
+      </div>
+    )
   }
 
   return (
@@ -124,44 +112,49 @@ export default function MediaLibraryPage() {
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">Total Files</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
-            {mockMedia.length}
+            {mediaItems.length}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Storage Used</p>
-          <p className="text-3xl font-bold text-primary-700">110.8 MB</p>
+          <p className="text-secondary-500 text-sm mb-2">Images</p>
+          <p className="text-3xl font-bold text-primary-700">
+            {mediaItems.filter((m: any) => m.type === 'image').length}
+          </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Storage Limit</p>
-          <p className="text-3xl font-bold text-secondary-900 dark:text-white">500 MB</p>
+          <p className="text-secondary-500 text-sm mb-2">Videos</p>
+          <p className="text-3xl font-bold text-secondary-900 dark:text-white">
+            {mediaItems.filter((m: any) => m.type === 'video').length}
+          </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Usage</p>
-          <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-2 mt-2">
-            <div className="bg-primary-700 h-2 rounded-full" style={{ width: '22.16%' }}></div>
-          </div>
-          <p className="text-sm text-secondary-600 dark:text-gray-400 mt-2">22.16%</p>
+          <p className="text-secondary-500 text-sm mb-2">Total Size</p>
+          <p className="text-3xl font-bold text-secondary-900 dark:text-white">
+            {formatSize(totalSize)}
+          </p>
         </div>
       </div>
 
       {/* Media Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredMedia.map((media) => (
+        {filteredMedia.map((media: any) => (
           <div
             key={media.id}
             className="card overflow-hidden group hover:shadow-lg transition-all"
           >
             {/* Preview */}
             <div className="relative mb-4 overflow-hidden rounded-lg h-40 bg-gray-200 dark:bg-secondary-700">
-              {media.type === 'image' ? (
+              {media.type === 'image' && media.url ? (
                 <img
                   src={media.url}
-                  alt={media.name}
+                  alt={media.name || media.filename}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-6xl">
-                  {getMediaIcon(media.type)}
+                <div className="w-full h-full flex items-center justify-center">
+                  <span className="text-2xl font-bold text-secondary-500 dark:text-gray-400">
+                    {getMediaIcon(media.type)}
+                  </span>
                 </div>
               )}
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
@@ -178,14 +171,18 @@ export default function MediaLibraryPage() {
 
             {/* Info */}
             <h3 className="font-semibold text-secondary-900 dark:text-white truncate">
-              {media.name}
+              {media.name || media.filename || 'Untitled'}
             </h3>
             <div className="flex items-center justify-between text-sm text-secondary-600 dark:text-gray-400 mt-2">
-              <span className="capitalize">{media.type}</span>
-              <span>{media.size}</span>
+              <span className="capitalize">{media.type || 'file'}</span>
+              <span>{media.size ? formatSize(media.size) : '-'}</span>
             </div>
             <p className="text-xs text-secondary-500 dark:text-gray-500 mt-2">
-              Uploaded {media.uploaded}
+              {media.created_at
+                ? `Uploaded ${new Date(media.created_at).toLocaleDateString()}`
+                : media.uploaded
+                  ? `Uploaded ${media.uploaded}`
+                  : ''}
             </p>
           </div>
         ))}

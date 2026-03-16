@@ -1,24 +1,47 @@
-import React, { useState } from 'react'
-import { Settings, Save, Bell, Shield, Palette, Database } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Settings, Save, Bell, Shield, Palette, Database, Loader2 } from 'lucide-react'
+import { adminApi } from '../../services/api'
+
+const defaultSettings = {
+  appName: 'TravelSaver V2',
+  contactEmail: 'support@travelsaver.com',
+  maintenanceMode: false,
+  requireEmailVerification: true,
+  enableTwoFactor: true,
+  enableSocialLogin: true,
+  maxLoginAttempts: 5,
+  sessionTimeout: 30,
+  enableNotifications: true,
+  emailNotifications: true,
+  pushNotifications: true,
+  smsNotifications: false,
+  dataBackupFrequency: 'daily',
+  retentionPolicy: 90,
+}
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('general')
-  const [settings, setSettings] = useState({
-    appName: 'TravelSaver V2',
-    contactEmail: 'support@travelsaver.com',
-    maintenanceMode: false,
-    requireEmailVerification: true,
-    enableTwoFactor: true,
-    enableSocialLogin: true,
-    maxLoginAttempts: 5,
-    sessionTimeout: 30,
-    enableNotifications: true,
-    emailNotifications: true,
-    pushNotifications: true,
-    smsNotifications: false,
-    dataBackupFrequency: 'daily',
-    retentionPolicy: 90,
+  const [settings, setSettings] = useState(defaultSettings)
+  const queryClient = useQueryClient()
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['admin-settings'],
+    queryFn: () => adminApi.settings(),
   })
+
+  const saveMutation = useMutation({
+    mutationFn: (data: typeof settings) => adminApi.updateSettings(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-settings'] })
+    },
+  })
+
+  useEffect(() => {
+    if (data?.data) {
+      setSettings({ ...defaultSettings, ...data.data })
+    }
+  }, [data])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target
@@ -28,6 +51,10 @@ export default function SettingsPage() {
     })
   }
 
+  const handleSave = () => {
+    saveMutation.mutate(settings)
+  }
+
   const tabs = [
     { id: 'general', label: 'General', icon: Settings },
     { id: 'security', label: 'Security', icon: Shield },
@@ -35,6 +62,25 @@ export default function SettingsPage() {
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'data', label: 'Data & Backup', icon: Database },
   ]
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="animate-spin text-primary-700" size={48} />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card text-center py-12">
+        <p className="text-red-600 text-lg mb-2">Failed to load settings</p>
+        <p className="text-secondary-500 dark:text-gray-400 text-sm">
+          {(error as Error).message}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -358,12 +404,29 @@ export default function SettingsPage() {
 
       {/* Save Button */}
       <div className="flex gap-3">
-        <button className="btn-primary flex items-center gap-2">
-          <Save size={18} />
-          Save Settings
+        <button
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+          className="btn-primary flex items-center gap-2"
+        >
+          {saveMutation.isPending ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <Save size={18} />
+          )}
+          {saveMutation.isPending ? 'Saving...' : 'Save Settings'}
         </button>
         <button className="btn-secondary">Cancel</button>
       </div>
+
+      {saveMutation.isSuccess && (
+        <p className="text-green-600 text-sm">Settings saved successfully.</p>
+      )}
+      {saveMutation.isError && (
+        <p className="text-red-600 text-sm">
+          Failed to save settings: {(saveMutation.error as Error).message}
+        </p>
+      )}
     </div>
   )
 }

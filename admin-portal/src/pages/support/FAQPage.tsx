@@ -1,59 +1,65 @@
 import React, { useState } from 'react'
-import { Plus, ChevronDown } from 'lucide-react'
-
-const mockFAQs = [
-  {
-    id: 1,
-    category: 'Bookings',
-    question: 'How do I modify my booking?',
-    answer:
-      'You can modify your booking by logging into your account, going to My Bookings, and clicking the Edit button on your booking. Some modifications may have additional charges.',
-    views: 1234,
-  },
-  {
-    id: 2,
-    category: 'Bookings',
-    question: 'What is your cancellation policy?',
-    answer:
-      'Cancellations made 7 days or more before your booking receive a full refund. Cancellations made within 7 days receive a 50% refund. No refunds for cancellations made within 24 hours.',
-    views: 2156,
-  },
-  {
-    id: 3,
-    category: 'Payments',
-    question: 'What payment methods do you accept?',
-    answer:
-      'We accept all major credit cards (Visa, Mastercard, American Express), PayPal, Google Pay, Apple Pay, and bank transfers for corporate clients.',
-    views: 1876,
-  },
-  {
-    id: 4,
-    category: 'Payments',
-    question: 'Why was my payment declined?',
-    answer:
-      'Payment declines can be due to insufficient funds, incorrect details, or fraud detection. Please verify your card details and contact your bank if the problem persists.',
-    views: 945,
-  },
-  {
-    id: 5,
-    category: 'Account',
-    question: 'How do I reset my password?',
-    answer:
-      'Click on "Forgot Password" on the login page, enter your email, and follow the instructions sent to your inbox to reset your password.',
-    views: 1654,
-  },
-]
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Plus, ChevronDown, Loader2, X } from 'lucide-react'
+import { supportApi } from '../../services/api'
 
 export default function FAQPage() {
-  const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newFaq, setNewFaq] = useState({ question: '', answer: '', category: '', order: 0 })
+  const queryClient = useQueryClient()
 
-  const filteredFAQs = mockFAQs.filter((faq) =>
-    faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    faq.answer.toLowerCase().includes(searchTerm.toLowerCase())
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['faqs'],
+    queryFn: () => supportApi.faqs(),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (faqData: { question: string; answer: string; category: string; order: number }) =>
+      supportApi.createFaq(faqData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      setShowAddForm(false)
+      setNewFaq({ question: '', answer: '', category: '', order: 0 })
+    },
+  })
+
+  const faqs = data?.data ?? []
+
+  const filteredFAQs = faqs.filter(
+    (faq: any) =>
+      faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      faq.answer.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const categories = Array.from(new Set(mockFAQs.map((faq) => faq.category)))
+  const categories = Array.from(new Set(faqs.map((faq: any) => faq.category).filter(Boolean))) as string[]
+
+  const handleSubmitFaq = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newFaq.question && newFaq.answer) {
+      createMutation.mutate(newFaq)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="animate-spin text-primary-700" size={48} />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card text-center py-12">
+        <p className="text-red-600 text-lg mb-2">Failed to load FAQs</p>
+        <p className="text-secondary-500 dark:text-gray-400 text-sm">
+          {(error as Error).message}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -65,11 +71,97 @@ export default function FAQPage() {
             Manage frequently asked questions
           </p>
         </div>
-        <button className="btn-primary flex items-center gap-2">
-          <Plus size={18} />
-          Add FAQ
+        <button
+          onClick={() => setShowAddForm(!showAddForm)}
+          className="btn-primary flex items-center gap-2"
+        >
+          {showAddForm ? <X size={18} /> : <Plus size={18} />}
+          {showAddForm ? 'Cancel' : 'Add FAQ'}
         </button>
       </div>
+
+      {/* Add FAQ Form */}
+      {showAddForm && (
+        <div className="card">
+          <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
+            Add New FAQ
+          </h3>
+          <form onSubmit={handleSubmitFaq} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                Question
+              </label>
+              <input
+                type="text"
+                value={newFaq.question}
+                onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
+                className="input-field w-full"
+                placeholder="Enter the question..."
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                Answer
+              </label>
+              <textarea
+                value={newFaq.answer}
+                onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
+                className="input-field w-full"
+                rows={4}
+                placeholder="Enter the answer..."
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                  Category
+                </label>
+                <input
+                  type="text"
+                  value={newFaq.category}
+                  onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })}
+                  className="input-field w-full"
+                  placeholder="e.g., Bookings, Payments"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                  Order
+                </label>
+                <input
+                  type="number"
+                  value={newFaq.order}
+                  onChange={(e) => setNewFaq({ ...newFaq, order: parseInt(e.target.value) || 0 })}
+                  className="input-field w-full"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="btn-primary"
+              >
+                {createMutation.isPending ? 'Creating...' : 'Create FAQ'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+            </div>
+            {createMutation.isError && (
+              <p className="text-red-600 text-sm">
+                Failed to create FAQ: {(createMutation.error as Error).message}
+              </p>
+            )}
+          </form>
+        </div>
+      )}
 
       {/* Search */}
       <div className="card">
@@ -87,36 +179,92 @@ export default function FAQPage() {
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">Total FAQs</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
-            {mockFAQs.length}
+            {faqs.length}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Views</p>
-          <p className="text-3xl font-bold text-primary-700">7,865</p>
+          <p className="text-secondary-500 text-sm mb-2">Categories</p>
+          <p className="text-3xl font-bold text-primary-700">
+            {categories.length}
+          </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Categories</p>
+          <p className="text-secondary-500 text-sm mb-2">Matching Search</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
-            {categories.length}
+            {filteredFAQs.length}
           </p>
         </div>
       </div>
 
       {/* FAQs by Category */}
       <div className="space-y-6">
-        {categories.map((category) => {
-          const categoryFAQs = filteredFAQs.filter((faq) => faq.category === category)
+        {categories.length > 0 ? (
+          categories.map((category) => {
+            const categoryFAQs = filteredFAQs.filter((faq: any) => faq.category === category)
 
-          if (categoryFAQs.length === 0) return null
+            if (categoryFAQs.length === 0) return null
 
-          return (
-            <div key={category} className="card">
+            return (
+              <div key={category} className="card">
+                <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
+                  {category}
+                </h3>
+
+                <div className="space-y-2">
+                  {categoryFAQs.map((faq: any) => (
+                    <div
+                      key={faq.id}
+                      className="border border-gray-200 dark:border-secondary-700 rounded-lg overflow-hidden"
+                    >
+                      <button
+                        onClick={() => setExpandedId(expandedId === faq.id ? null : faq.id)}
+                        className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all"
+                      >
+                        <div className="text-left flex-1">
+                          <p className="font-semibold text-secondary-900 dark:text-white">
+                            {faq.question}
+                          </p>
+                          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
+                            Order: {faq.order ?? '-'}
+                          </p>
+                        </div>
+                        <ChevronDown
+                          size={20}
+                          className={`text-secondary-500 transition-transform ${
+                            expandedId === faq.id ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {expandedId === faq.id && (
+                        <div className="px-6 py-4 bg-gray-50 dark:bg-secondary-700/50 border-t border-gray-200 dark:border-secondary-700">
+                          <p className="text-secondary-700 dark:text-gray-300 mb-4">{faq.answer}</p>
+                          <div className="flex items-center gap-2">
+                            <button className="text-sm text-primary-700 hover:text-primary-800 font-medium">
+                              Edit
+                            </button>
+                            <span className="text-gray-300">|</span>
+                            <button className="text-sm text-red-600 hover:text-red-700 font-medium">
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })
+        ) : (
+          // If no categories, show all FAQs in a flat list
+          filteredFAQs.length > 0 && (
+            <div className="card">
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-                {category}
+                All FAQs
               </h3>
-
               <div className="space-y-2">
-                {categoryFAQs.map((faq) => (
+                {filteredFAQs.map((faq: any) => (
                   <div
                     key={faq.id}
                     className="border border-gray-200 dark:border-secondary-700 rounded-lg overflow-hidden"
@@ -130,7 +278,7 @@ export default function FAQPage() {
                           {faq.question}
                         </p>
                         <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
-                          {faq.views} views
+                          Order: {faq.order ?? '-'}
                         </p>
                       </div>
                       <ChevronDown
@@ -160,8 +308,20 @@ export default function FAQPage() {
               </div>
             </div>
           )
-        })}
+        )}
       </div>
+
+      {/* Empty state when no FAQs match */}
+      {filteredFAQs.length === 0 && (
+        <div className="card text-center py-12">
+          <p className="text-secondary-600 dark:text-gray-400 text-lg mb-2">
+            No FAQs found
+          </p>
+          <p className="text-secondary-500 dark:text-gray-500 text-sm">
+            {searchTerm ? 'Try adjusting your search.' : 'Click "Add FAQ" to create one.'}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

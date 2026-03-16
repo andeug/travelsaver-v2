@@ -47,6 +47,8 @@ class User(Base):
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="user", foreign_keys="[Ticket.user_id]", cascade="all, delete-orphan")
     notifications: Mapped[list["Notification"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     activity_logs: Mapped[list["ActivityLog"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    payment_transactions: Mapped[list["PaymentTransaction"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    payment_methods: Mapped[list["PaymentMethod"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     @property
     def full_name(self) -> str:

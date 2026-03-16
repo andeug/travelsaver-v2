@@ -1,14 +1,14 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { authApi } from '../services/api'
 
 export interface User {
   id: string
   email: string
-  name: string
+  first_name: string
+  last_name: string
+  role: string
+  is_active: boolean
   avatar?: string
-  tier: 'bronze' | 'silver' | 'gold' | 'platinum'
-  walletBalance: number
-  savingsGoals: number
 }
 
 interface AuthContextType {
@@ -16,7 +16,7 @@ interface AuthContextType {
   isAuthenticated: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
-  signup: (email: string, password: string, name: string) => Promise<void>
+  signup: (email: string, password: string, firstName: string, lastName: string) => Promise<void>
   logout: () => void
 }
 
@@ -26,35 +26,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem('auth_user')
-    const storedToken = localStorage.getItem('authToken')
-    if (storedToken && storedUser) {
-      setUser(JSON.parse(storedUser))
+  const fetchMe = useCallback(async (token: string) => {
+    try {
+      const response = await authApi.me()
+      const data = response.data
+      const u: User = {
+        id: data.id,
+        email: data.email,
+        first_name: data.first_name,
+        last_name: data.last_name,
+        role: data.role,
+        is_active: data.is_active,
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.email}`,
+      }
+      setUser(u)
+      localStorage.setItem('auth_user', JSON.stringify(u))
+      return u
+    } catch {
+      localStorage.removeItem('authToken')
+      localStorage.removeItem('refresh_token')
+      localStorage.removeItem('auth_user')
+      setUser(null)
+      return null
     }
-    setIsLoading(false)
   }, [])
+
+  useEffect(() => {
+    const init = async () => {
+      const token = localStorage.getItem('authToken')
+      if (token) {
+        await fetchMe(token)
+      }
+      setIsLoading(false)
+    }
+    init()
+  }, [fetchMe])
 
   const login = async (email: string, password: string) => {
     setIsLoading(true)
     try {
       const response = await authApi.login(email, password)
-      const { access_token, refresh_token, user: userData } = response.data
-
-      const mappedUser: User = {
-        id: userData.id,
-        email: userData.email,
-        name: userData.name,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userData.email}`,
-        tier: 'bronze',
-        walletBalance: 0,
-        savingsGoals: 0,
-      }
-
+      const { access_token, refresh_token } = response.data
       localStorage.setItem('authToken', access_token)
       localStorage.setItem('refresh_token', refresh_token)
-      localStorage.setItem('auth_user', JSON.stringify(mappedUser))
-      setUser(mappedUser)
+      await fetchMe(access_token)
     } catch (error: any) {
       throw new Error(error.response?.data?.detail || 'Login failed')
     } finally {
@@ -62,20 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const signup = async (email: string, password: string, name: string) => {
+  const signup = async (email: string, password: string, firstName: string, lastName: string) => {
     setIsLoading(true)
     try {
-      // Signup not yet implemented in backend
-      await new Promise(resolve => setTimeout(resolve, 500))
-      setUser({
-        id: '1',
-        email,
-        name,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`,
-        tier: 'bronze',
-        walletBalance: 0,
-        savingsGoals: 0,
-      })
+      const response = await authApi.register({ email, password, first_name: firstName, last_name: lastName })
+      const { access_token, refresh_token } = response.data
+      localStorage.setItem('authToken', access_token)
+      localStorage.setItem('refresh_token', refresh_token)
+      await fetchMe(access_token)
+    } catch (error: any) {
+      throw new Error(error.response?.data?.detail || 'Registration failed')
     } finally {
       setIsLoading(false)
     }

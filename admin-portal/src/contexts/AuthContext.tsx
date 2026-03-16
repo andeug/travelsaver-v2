@@ -1,13 +1,15 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import api from '../services/api'
 
-export type UserRole = 'admin' | 'manager' | 'support' | 'analyst'
+export type UserRole = 'super_admin' | 'admin' | 'support_agent' | 'content_manager' | 'data_analyst' | 'guide_manager' | 'finance_manager' | 'user'
 
 export interface User {
   id: string
   email: string
-  name: string
+  first_name: string
+  last_name: string
   role: UserRole
+  is_active: boolean
   avatar?: string
 }
 
@@ -16,79 +18,100 @@ export interface AuthContextType {
   token: string | null
   isLoading: boolean
   isAuthenticated: boolean
+  isStaff: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
-  refreshToken: () => Promise<void>
 }
+
+const STAFF_ROLES: UserRole[] = ['super_admin', 'admin', 'support_agent', 'content_manager', 'data_analyst', 'guide_manager', 'finance_manager']
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem('auth_token')
-  })
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('auth_token'))
   const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => {
-    // Initialize auth state from localStorage
-    const storedToken = localStorage.getItem('auth_token')
-    const storedUser = localStorage.getItem('auth_user')
-
-    if (storedToken && storedUser) {
-      setToken(storedToken)
-      setUser(JSON.parse(storedUser))
+  const fetchMe = useCallback(async (accessToken: string) => {
+    try {
+      const response = await api.get('/auth/me', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      const data = response.data
+      const u: User = {
+        id: data.id,
+        email: data.email,
+        first_name: data.first_name,
+        last_name: data.last_name,
+        role: data.role as UserRole,
+        is_active: data.is_active,
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.email}`,
+      }
+      setUser(u)
+      localStorage.setItem('auth_user', JSON.stringify(u))
+      return u
+    } catch {
+      localStorage.removeItem('auth_token')
+      localStorage.removeItem('refresh_token')
+      localStorage.removeItem('auth_user')
+      setToken(null)
+      setUser(null)
+      return null
     }
-
-    setIsLoading(false)
   }, [])
+
+  useEffect(() => {
+    const init = async () => {
+      const storedToken = localStorage.getItem('auth_token')
+      if (storedToken) {
+        setToken(storedToken)
+        await fetchMe(storedToken)
+      }
+      setIsLoading(false)
+    }
+    init()
+  }, [fetchMe])
 
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true)
     try {
       const response = await api.post('/auth/login', { email, password })
-      const { access_token, refresh_token: rToken, user: userData } = response.data
-
-      const mappedUser: User = {
-        id: userData.id,
-        email: userData.email,
-        name: userData.name,
-        role: userData.role === 'super_admin' ? 'admin' : (userData.role as UserRole),
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userData.email}`,
-      }
+      const { access_token, refresh_token: rToken } = response.data
 
       localStorage.setItem('auth_token', access_token)
       localStorage.setItem('refresh_token', rToken)
-      localStorage.setItem('auth_user', JSON.stringify(mappedUser))
-
       setToken(access_token)
-      setUser(mappedUser)
+
+      const u = await fetchMe(access_token)
+      if (!u) throw new Error('Failed to fetch user profile')
+      if (!STAFF_ROLES.includes(u.role)) {
+        localStorage.removeItem('auth_token')
+        localStorage.removeItem('refresh_token')
+        localStorage.removeItem('auth_user')
+        setToken(null)
+        setUser(null)
+        throw new Error('Access denied. Staff account required.')
+      }
     } catch (error: any) {
-      console.error('Login error:', error)
-      throw new Error(error.response?.data?.detail || 'Login failed')
+      setIsLoading(false)
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail)
+      }
+      throw error
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [fetchMe])
 
   const logout = useCallback(() => {
     localStorage.removeItem('auth_token')
+    localStorage.removeItem('refresh_token')
     localStorage.removeItem('auth_user')
     setToken(null)
     setUser(null)
   }, [])
 
-  const refreshToken = useCallback(async () => {
-    try {
-      // Simulated token refresh - replace with actual API call
-      const newToken = 'mock_jwt_token_' + Date.now()
-      localStorage.setItem('auth_token', newToken)
-      setToken(newToken)
-    } catch (error) {
-      console.error('Token refresh error:', error)
-      logout()
-    }
-  }, [logout])
+  const isStaff = user ? STAFF_ROLES.includes(user.role) : false
 
   return (
     <AuthContext.Provider
@@ -97,9 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         isLoading,
         isAuthenticated: !!token && !!user,
+        isStaff,
         login,
         logout,
-        refreshToken,
       }}
     >
       {children}

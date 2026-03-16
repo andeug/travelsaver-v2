@@ -1,12 +1,21 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Zap, Target, DollarSign, MapPin, Star, TrendingUp, Users, Smartphone, ChevronRight } from 'lucide-react'
+import { destinationsApi } from '../services/api'
 
 export function HomePage() {
   const [budgetAmount, setBudgetAmount] = useState(3000)
   const [savingsRate, setSavingsRate] = useState(300)
   const monthsToReach = Math.ceil(budgetAmount / savingsRate)
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['featured-destinations'],
+    queryFn: () => destinationsApi.featured(),
+  })
+
+  const destinations = data?.data ?? []
 
   const features = [
     {
@@ -40,15 +49,6 @@ export function HomePage() {
     { number: 2, title: 'Set Goals', description: 'Choose your dream destinations and budgets' },
     { number: 3, title: 'Save & Earn', description: 'Start saving with automated contributions' },
     { number: 4, title: 'Book & Travel', description: 'Transform your savings into memories' },
-  ]
-
-  const destinations = [
-    { id: 1, name: 'Paris, France', image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=500&h=300&fit=crop', price: 2200, rating: 4.9 },
-    { id: 2, name: 'Bali, Indonesia', image: 'https://images.unsplash.com/photo-1560693676-04071c5f467b?w=500&h=300&fit=crop', price: 1200, rating: 4.8 },
-    { id: 3, name: 'Tokyo, Japan', image: 'https://images.unsplash.com/photo-1536431311719-398e3eca07e7?w=500&h=300&fit=crop', price: 2800, rating: 4.9 },
-    { id: 4, name: 'Barcelona, Spain', image: 'https://images.unsplash.com/photo-1562883676-8c6fbdf495c0?w=500&h=300&fit=crop', price: 1800, rating: 4.7 },
-    { id: 5, name: 'Dubai, UAE', image: 'https://images.unsplash.com/photo-1512453475888-a82a3814e7d6?w=500&h=300&fit=crop', price: 2500, rating: 4.6 },
-    { id: 6, name: 'New York, USA', image: 'https://images.unsplash.com/photo-1530732222592-5b9e9b4f17f5?w=500&h=300&fit=crop', price: 2100, rating: 4.8 },
   ]
 
   const testimonials = [
@@ -117,11 +117,11 @@ export function HomePage() {
               <div className="text-gray-600">Active Travelers</div>
             </div>
             <div>
-              <div className="text-4xl font-bold text-teal-600">$25M+</div>
+              <div className="text-4xl font-bold text-teal-600">KES 250M+</div>
               <div className="text-gray-600">Saved Together</div>
             </div>
             <div>
-              <div className="text-4xl font-bold text-teal-600">150+</div>
+              <div className="text-4xl font-bold text-teal-600">30+</div>
               <div className="text-gray-600">Destinations</div>
             </div>
           </motion.div>
@@ -225,7 +225,7 @@ export function HomePage() {
             <div className="space-y-8">
               <div>
                 <label className="block text-sm font-semibold mb-4">
-                  Trip Budget: ${budgetAmount.toLocaleString()}
+                  Trip Budget: KES {budgetAmount.toLocaleString()}
                 </label>
                 <input
                   type="range"
@@ -240,7 +240,7 @@ export function HomePage() {
 
               <div>
                 <label className="block text-sm font-semibold mb-4">
-                  Monthly Savings: ${savingsRate.toLocaleString()}
+                  Monthly Savings: KES {savingsRate.toLocaleString()}
                 </label>
                 <input
                   type="range"
@@ -275,38 +275,64 @@ export function HomePage() {
             <p className="text-xl text-gray-600">Explore trending places our travelers love</p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {destinations.map((destination, index) => (
-              <motion.div
-                key={destination.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="card card-hover overflow-hidden group"
-              >
-                <div className="relative h-48 overflow-hidden">
-                  <img
-                    src={destination.image}
-                    alt={destination.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                  />
-                  <div className="absolute top-4 right-4 bg-white rounded-full px-3 py-1 flex items-center gap-1">
-                    <Star className="w-4 h-4 text-amber-400 fill-current" />
-                    <span className="font-semibold text-sm">{destination.rating}</span>
+          {isLoading ? (
+            <div className="grid md:grid-cols-3 gap-8">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="card overflow-hidden animate-pulse">
+                  <div className="h-48 bg-gray-200" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-5 bg-gray-200 rounded w-3/4" />
+                    <div className="flex justify-between items-center">
+                      <div className="h-8 bg-gray-200 rounded w-1/3" />
+                      <div className="h-8 bg-gray-200 rounded w-1/4" />
+                    </div>
                   </div>
                 </div>
-                <div className="p-4">
-                  <h3 className="text-lg font-semibold mb-2">{destination.name}</h3>
-                  <div className="flex justify-between items-center">
-                    <div className="text-2xl font-bold text-teal-600">${destination.price}</div>
-                    <Link to={`/destinations/${destination.id}`} className="btn-outline text-sm py-2 px-3">
-                      Learn More
-                    </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-8">
+              {destinations.map((dest: any, index: number) => (
+                <motion.div
+                  key={dest.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: index * 0.1 }}
+                  className="card card-hover overflow-hidden group"
+                >
+                  <div className="relative h-48 overflow-hidden">
+                    {dest.images?.[0] ? (
+                      <img
+                        src={dest.images[0]}
+                        alt={dest.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
+                        <MapPin className="w-12 h-12 text-white opacity-50" />
+                      </div>
+                    )}
+                    <div className="absolute top-4 right-4 bg-white rounded-full px-3 py-1 flex items-center gap-1">
+                      <Star className="w-4 h-4 text-amber-400 fill-current" />
+                      <span className="font-semibold text-sm">{dest.rating}</span>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                  <div className="p-4">
+                    <h3 className="text-lg font-semibold mb-1">{dest.name}</h3>
+                    <p className="text-sm text-gray-500 mb-2">{dest.country}</p>
+                    <div className="flex justify-between items-center">
+                      <div className="text-2xl font-bold text-teal-600">
+                        KES {dest.price_per_night?.toLocaleString()}
+                      </div>
+                      <Link to={`/destinations/${dest.id}`} className="btn-outline text-sm py-2 px-3">
+                        Learn More
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
 
           <div className="text-center mt-12">
             <Link to="/destinations" className="btn-primary">

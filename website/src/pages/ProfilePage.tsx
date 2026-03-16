@@ -1,27 +1,69 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { User, Lock, Bell, Shield, LogOut, Edit2, Check, X } from 'lucide-react'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { User, Lock, Bell, Shield, LogOut, Edit2, Check, X, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { authApi, rewardsApi } from '../services/api'
 
 export function ProfilePage() {
   const { user, logout } = useAuth()
   const [activeTab, setActiveTab] = useState('info')
   const [editing, setEditing] = useState(false)
   const [formData, setFormData] = useState({
-    name: user?.name || '',
+    name: `${user?.first_name || ''} ${user?.last_name || ''}`.trim(),
     email: user?.email || '',
-    phone: '+1 (555) 000-0000',
-    country: 'United States',
+    phone: '',
+    country: '',
   })
 
-  const tierProgress = {
-    bronze: { current: 0, next: 50, nextTier: 'Silver' },
-    silver: { current: 50, next: 150, nextTier: 'Gold' },
-    gold: { current: 150, next: 300, nextTier: 'Platinum' },
-    platinum: { current: 300, next: 300, nextTier: 'Platinum' },
+  const [passwordForm, setPasswordForm] = useState({
+    old_password: '',
+    new_password: '',
+    confirm_password: '',
+  })
+  const [passwordSuccess, setPasswordSuccess] = useState(false)
+
+  const { data: rewardsData, isLoading: rewardsLoading } = useQuery({
+    queryKey: ['my-rewards'],
+    queryFn: () => rewardsApi.myRewards(),
+  })
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (data: { old_password: string; new_password: string }) =>
+      authApi.changePassword(data),
+    onSuccess: () => {
+      setPasswordSuccess(true)
+      setPasswordForm({ old_password: '', new_password: '', confirm_password: '' })
+      setTimeout(() => setPasswordSuccess(false), 3000)
+    },
+  })
+
+  const rewards = rewardsData?.data
+  const currentTier = rewards?.tier || rewards?.current_tier || 'Bronze'
+  const currentPoints = rewards?.points || rewards?.total_points || 0
+
+  const tierProgress: Record<string, { current: number; next: number; nextTier: string }> = {
+    bronze: { current: currentPoints, next: 50, nextTier: 'Silver' },
+    silver: { current: currentPoints, next: 150, nextTier: 'Gold' },
+    gold: { current: currentPoints, next: 300, nextTier: 'Platinum' },
+    platinum: { current: currentPoints, next: 300, nextTier: 'Platinum' },
   }
 
-  const currentProgress = tierProgress[user?.tier || 'bronze']
+  const tierKey = typeof currentTier === 'string' ? currentTier.toLowerCase() : 'bronze'
+  const currentProgress = tierProgress[tierKey] || tierProgress.bronze
+
+  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'User'
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      return
+    }
+    changePasswordMutation.mutate({
+      old_password: passwordForm.old_password,
+      new_password: passwordForm.new_password,
+    })
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">
@@ -47,7 +89,15 @@ export function ProfilePage() {
           <div className="grid md:grid-cols-3 gap-8">
             <div>
               <p className="text-teal-50 mb-2">Current Tier</p>
-              <p className="text-4xl font-bold capitalize">{user?.tier}</p>
+              <p className="text-4xl font-bold capitalize">
+                {rewardsLoading ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                  </span>
+                ) : (
+                  currentTier
+                )}
+              </p>
               <p className="text-teal-50 text-sm mt-1">Based on travel spending</p>
             </div>
             <div>
@@ -55,7 +105,7 @@ export function ProfilePage() {
               <div className="bg-white/20 rounded-full h-3 mb-2">
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${(currentProgress.current / currentProgress.next) * 100}%` }}
+                  animate={{ width: `${Math.min((currentProgress.current / currentProgress.next) * 100, 100)}%` }}
                   transition={{ duration: 1 }}
                   className="h-full bg-white rounded-full"
                 />
@@ -131,13 +181,14 @@ export function ProfilePage() {
               <div className="space-y-6">
                 <div className="flex items-center gap-6 mb-8">
                   <img
-                    src={user?.avatar}
-                    alt={user?.name}
+                    src={user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email}`}
+                    alt={displayName}
                     className="w-24 h-24 rounded-full"
                   />
                   <div>
-                    <h3 className="text-xl font-bold mb-2">{user?.name}</h3>
+                    <h3 className="text-xl font-bold mb-2">{displayName}</h3>
                     <p className="text-gray-600">{user?.email}</p>
+                    <p className="text-sm text-gray-500 mt-1 capitalize">Role: {user?.role || 'Member'}</p>
                     {editing && (
                       <button className="mt-3 text-teal-600 hover:text-teal-700 font-semibold text-sm">
                         Change Avatar
@@ -173,6 +224,7 @@ export function ProfilePage() {
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="input-field"
+                        placeholder="Enter your phone number"
                       />
                     </div>
                     <div>
@@ -182,6 +234,7 @@ export function ProfilePage() {
                         value={formData.country}
                         onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                         className="input-field"
+                        placeholder="Enter your country"
                       />
                     </div>
                     <button
@@ -197,11 +250,21 @@ export function ProfilePage() {
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
                       <p className="text-sm text-gray-600 mb-1">Phone Number</p>
-                      <p className="font-semibold">{formData.phone}</p>
+                      <p className="font-semibold">{formData.phone || 'Not set'}</p>
                     </div>
                     <div>
                       <p className="text-sm text-gray-600 mb-1">Country</p>
-                      <p className="font-semibold">{formData.country}</p>
+                      <p className="font-semibold">{formData.country || 'Not set'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600 mb-1">Account Status</p>
+                      <p className="font-semibold text-emerald-600">
+                        {user?.is_active ? 'Active' : 'Inactive'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600 mb-1">Member Since</p>
+                      <p className="font-semibold">TravelSaver Member</p>
                     </div>
                   </div>
                 )}
@@ -217,21 +280,71 @@ export function ProfilePage() {
                   <Lock className="w-6 h-6 text-teal-600" />
                   Change Password
                 </h2>
-                <form className="space-y-4">
+
+                {passwordSuccess && (
+                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700">
+                    Password updated successfully.
+                  </div>
+                )}
+
+                {changePasswordMutation.isError && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+                    {(changePasswordMutation.error as any)?.response?.data?.detail || 'Failed to change password. Please try again.'}
+                  </div>
+                )}
+
+                <form onSubmit={handlePasswordSubmit} className="space-y-4">
                   <div>
                     <label className="block text-sm font-semibold mb-2">Current Password</label>
-                    <input type="password" className="input-field" />
+                    <input
+                      type="password"
+                      className="input-field"
+                      required
+                      value={passwordForm.old_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">New Password</label>
-                    <input type="password" className="input-field" />
+                    <input
+                      type="password"
+                      className="input-field"
+                      required
+                      value={passwordForm.new_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">Confirm Password</label>
-                    <input type="password" className="input-field" />
+                    <input
+                      type="password"
+                      className="input-field"
+                      required
+                      value={passwordForm.confirm_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                    />
+                    {passwordForm.confirm_password && passwordForm.new_password !== passwordForm.confirm_password && (
+                      <p className="text-red-500 text-sm mt-1">Passwords do not match</p>
+                    )}
                   </div>
-                  <button type="button" className="btn-primary">
-                    Update Password
+                  <button
+                    type="submit"
+                    disabled={
+                      changePasswordMutation.isPending ||
+                      !passwordForm.old_password ||
+                      !passwordForm.new_password ||
+                      passwordForm.new_password !== passwordForm.confirm_password
+                    }
+                    className="btn-primary flex items-center justify-center gap-2"
+                  >
+                    {changePasswordMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      'Update Password'
+                    )}
                   </button>
                 </form>
               </div>

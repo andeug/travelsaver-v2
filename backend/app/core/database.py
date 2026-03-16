@@ -72,7 +72,7 @@ async def seed_database() -> None:
         logger.error(f"Error seeding database: {e}")
 
 
-async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """
     Get async database session.
     Use as dependency in FastAPI endpoints.
@@ -83,12 +83,14 @@ async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         try:
             yield session
-        except Exception as e:
+            await session.commit()
+        except Exception:
             await session.rollback()
-            logger.error(f"Session error: {e}")
             raise
-        finally:
-            await session.close()
+
+
+# Alias for backward compatibility
+get_async_session = get_db
 
 
 async def close_db() -> None:

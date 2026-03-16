@@ -91,12 +91,12 @@ export default function TopBar({ onMenuClick }: TopBarProps) {
           >
             <img
               src={user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=admin`}
-              alt={user?.name}
+              alt={`${user?.first_name} ${user?.last_name}`}
               className="w-8 h-8 rounded-full"
             />
             <div className="hidden sm:block text-left">
               <div className="text-sm font-semibold text-secondary-900 dark:text-gray-100">
-                {user?.name}
+                {user?.first_name} {user?.last_name}
               </div>
               <div className="text-xs text-secondary-500 dark:text-gray-400 capitalize">
                 {user?.role}

@@ -1,9 +1,17 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Send, MapPin, DollarSign, Calendar, Users, Sparkles } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { aiApi } from '../services/api'
+
+interface Message {
+  id: number
+  type: 'user' | 'bot'
+  text: string
+}
 
 export function AIPlannerPage() {
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
       type: 'bot',
@@ -11,7 +19,6 @@ export function AIPlannerPage() {
     }
   ])
   const [input, setInput] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
   const [tripData, setTripData] = useState({
     destination: '',
     budget: 3000,
@@ -21,27 +28,87 @@ export function AIPlannerPage() {
     interests: ['Culture', 'Food', 'Adventure'],
   })
 
+  const planTripMutation = useMutation({
+    mutationFn: (data: any) => aiApi.planTrip(data),
+    onSuccess: (response) => {
+      const result = response.data
+      const parts: string[] = []
+
+      if (result.itinerary) {
+        if (typeof result.itinerary === 'string') {
+          parts.push(result.itinerary)
+        } else if (Array.isArray(result.itinerary)) {
+          parts.push('Here is your suggested itinerary:\n')
+          result.itinerary.forEach((day: any, index: number) => {
+            if (typeof day === 'string') {
+              parts.push(`Day ${index + 1}: ${day}`)
+            } else if (day.title || day.description) {
+              parts.push(`Day ${index + 1}: ${day.title || ''} - ${day.description || ''}`)
+            }
+          })
+        }
+      }
+
+      if (result.recommendations) {
+        if (typeof result.recommendations === 'string') {
+          parts.push(`\nRecommendations: ${result.recommendations}`)
+        } else if (Array.isArray(result.recommendations)) {
+          parts.push('\nRecommendations:')
+          result.recommendations.forEach((rec: any) => {
+            if (typeof rec === 'string') {
+              parts.push(`- ${rec}`)
+            } else if (rec.name || rec.title) {
+              parts.push(`- ${rec.name || rec.title}: ${rec.description || ''}`)
+            }
+          })
+        }
+      }
+
+      if (result.budget_breakdown) {
+        if (typeof result.budget_breakdown === 'string') {
+          parts.push(`\nBudget Breakdown: ${result.budget_breakdown}`)
+        } else if (typeof result.budget_breakdown === 'object') {
+          parts.push('\nBudget Breakdown:')
+          Object.entries(result.budget_breakdown).forEach(([key, value]) => {
+            parts.push(`- ${key}: ${value}`)
+          })
+        }
+      }
+
+      if (result.message) {
+        parts.push(result.message)
+      }
+
+      const botText = parts.length > 0
+        ? parts.join('\n')
+        : 'I\'ve analyzed your trip details. Check out our destinations page for more options!'
+
+      setMessages(prev => [...prev, { id: Date.now() + 1, type: 'bot', text: botText }])
+    },
+    onError: (error: any) => {
+      const errorMsg = error.response?.data?.detail || error.message || ''
+      const fallbackText = errorMsg
+        ? `Sorry, something went wrong: ${errorMsg}\n\nI'm still learning! Try exploring our destinations page for inspiration.`
+        : "I'm still learning! Try exploring our destinations page for inspiration."
+      setMessages(prev => [...prev, { id: Date.now() + 1, type: 'bot', text: fallbackText }])
+    },
+  })
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!input.trim()) return
 
-    const userMessage = { id: Date.now(), type: 'user', text: input }
-    setMessages([...messages, userMessage])
+    const userMessage: Message = { id: Date.now(), type: 'user', text: input }
+    setMessages(prev => [...prev, userMessage])
+    const currentInput = input
     setInput('')
-    setIsLoading(true)
 
-    // Simulate AI response
-    setTimeout(() => {
-      const botResponses = [
-        'That sounds amazing! Let me help you plan the perfect trip to that destination.',
-        'Great choice! Based on your preferences, I\'ve generated some recommendations.',
-        'With your budget, I suggest checking out these amazing deals.',
-        'Perfect! Here\'s a tailored itinerary for your trip.',
-      ]
-      const randomResponse = botResponses[Math.floor(Math.random() * botResponses.length)]
-      setMessages(prev => [...prev, { id: Date.now() + 1, type: 'bot', text: randomResponse }])
-      setIsLoading(false)
-    }, 1000)
+    planTripMutation.mutate({
+      destination: tripData.destination || currentInput,
+      budget: tripData.budget,
+      travelers: tripData.travelers,
+      preferences: tripData.interests,
+    })
   }
 
   const suggestedPrompts = [
@@ -157,12 +224,12 @@ export function AIPlannerPage() {
                     : 'card bg-white rounded-bl-none'
                 }`}
               >
-                <p className="text-sm">{message.text}</p>
+                <p className="text-sm whitespace-pre-line">{message.text}</p>
               </div>
             </motion.div>
           ))}
 
-          {isLoading && (
+          {planTripMutation.isPending && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -198,7 +265,7 @@ export function AIPlannerPage() {
             />
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={planTripMutation.isPending}
               className="btn-primary flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
             >
               <Send className="w-5 h-5" />

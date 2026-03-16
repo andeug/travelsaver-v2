@@ -1,56 +1,65 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, MapPin, Calendar, Users, CreditCard, Phone } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  Calendar,
+  Users,
+  CreditCard,
+  Loader2,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Hash,
+  Plane,
+} from 'lucide-react'
+import { bookingsApi } from '../../services/api'
 
-const mockBookingDetails = {
-  id: 'BK001',
-  status: 'confirmed',
-  user: {
-    name: 'John Smith',
-    email: 'john.smith@example.com',
-    phone: '+1 (555) 123-4567',
-  },
-  destination: 'Paris, France',
-  startDate: '2024-04-15',
-  endDate: '2024-04-22',
-  nights: 7,
-  checkInTime: '15:00',
-  checkOutTime: '11:00',
-  hotelInfo: {
-    name: 'Le Marais Boutique Hotel',
-    address: '15 Rue de Turenne, Paris 75004',
-    roomType: 'Deluxe Double Room',
-    roomNumber: 'D-512',
-    amenities: ['WiFi', 'Air Conditioning', 'Mini Bar', 'Spa Access', 'Breakfast Included'],
-  },
-  pricing: {
-    roomRate: '$350/night',
-    subtotal: '$2,450',
-    taxes: '$147',
-    fees: '$0',
-    discount: '-$0',
-    total: '$2,597',
-  },
-  paymentInfo: {
-    method: 'Credit Card',
-    card: '•••• •••• •••• 4242',
-    transactionId: 'TXN-2024-001234',
-    paidDate: '2024-03-10',
-    status: 'Paid',
-  },
-  specialRequests: 'High floor room preferred. Honeymoon trip - late checkout appreciated.',
-  timeline: [
-    { date: '2024-03-01', event: 'Booking created' },
-    { date: '2024-03-02', event: 'Confirmation email sent' },
-    { date: '2024-03-10', event: 'Payment received' },
-    { date: '2024-04-15', event: 'Check-in date' },
-  ],
+interface Booking {
+  id: string
+  user_id: string
+  destination_id: string
+  booking_type: string
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+  total_amount: number
+  currency: string
+  check_in_date: string
+  check_out_date: string
+  created_at: string
+  num_guests: number
 }
 
 export default function BookingDetailPage() {
-  const { id } = useParams()
-  const [statusUpdate, setStatusUpdate] = useState(mockBookingDetails.status)
-  const booking = mockBookingDetails
+  const { id } = useParams<{ id: string }>()
+  const queryClient = useQueryClient()
+
+  const {
+    data,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['booking', id],
+    queryFn: () => bookingsApi.get(id!),
+    enabled: !!id,
+  })
+
+  const booking: Booking | null = data?.data ?? null
+
+  const confirmMutation = useMutation({
+    mutationFn: () => bookingsApi.confirm(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booking', id] })
+      queryClient.invalidateQueries({ queryKey: ['bookings'] })
+    },
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: () => bookingsApi.cancel(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booking', id] })
+      queryClient.invalidateQueries({ queryKey: ['bookings'] })
+    },
+  })
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -60,10 +69,97 @@ export default function BookingDetailPage() {
         return 'badge-warning'
       case 'cancelled':
         return 'badge-danger'
+      case 'completed':
+        return 'badge-success'
       default:
         return 'badge-info'
     }
   }
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'confirmed':
+        return <CheckCircle size={20} className="text-green-600" />
+      case 'pending':
+        return <Clock size={20} className="text-amber-600" />
+      case 'cancelled':
+        return <XCircle size={20} className="text-red-600" />
+      case 'completed':
+        return <CheckCircle size={20} className="text-green-600" />
+      default:
+        return <Clock size={20} className="text-gray-500" />
+    }
+  }
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '-'
+    return new Date(dateStr).toLocaleDateString('en-KE', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  const formatDateTime = (dateStr: string) => {
+    if (!dateStr) return '-'
+    return new Date(dateStr).toLocaleString('en-KE', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const calculateNights = (checkIn: string, checkOut: string) => {
+    if (!checkIn || !checkOut) return 0
+    const start = new Date(checkIn)
+    const end = new Date(checkOut)
+    const diff = end.getTime() - start.getTime()
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)))
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 size={40} className="animate-spin text-primary-700" />
+        <span className="ml-3 text-lg text-secondary-600 dark:text-gray-400">
+          Loading booking details...
+        </span>
+      </div>
+    )
+  }
+
+  if (isError || !booking) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/bookings"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+          <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">
+            Booking Not Found
+          </h1>
+        </div>
+        <div className="card">
+          <p className="text-red-500 text-center py-8">
+            Failed to load booking details. The booking may not exist or there was a network error.
+          </p>
+          <div className="flex justify-center">
+            <Link to="/bookings" className="btn-primary">
+              Back to Bookings
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const nights = calculateNights(booking.check_in_date, booking.check_out_date)
 
   return (
     <div className="space-y-6">
@@ -78,250 +174,232 @@ export default function BookingDetailPage() {
           </Link>
           <div>
             <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">
-              Booking {booking.id}
+              Booking Details
             </h1>
-            <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">
-              Trip to {booking.destination}
+            <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1 font-mono">
+              {booking.id}
             </p>
           </div>
         </div>
-        <span className={`badge text-lg px-4 py-2 ${getStatusColor(booking.status)}`}>
-          {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-        </span>
+        <div className="flex items-center gap-3">
+          {getStatusIcon(booking.status)}
+          <span className={`badge text-lg px-4 py-2 ${getStatusColor(booking.status)}`}>
+            {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Trip Details */}
+          {/* Booking Overview */}
           <div className="card">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Trip Details
+              Booking Overview
             </h3>
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Destination</p>
+                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Booking Type</p>
                 <div className="flex items-center gap-2">
-                  <MapPin size={16} className="text-primary-700" />
-                  <p className="font-semibold text-secondary-900 dark:text-white">
-                    {booking.destination}
+                  <Plane size={16} className="text-primary-700" />
+                  <p className="font-semibold text-secondary-900 dark:text-white capitalize">
+                    {booking.booking_type || '-'}
                   </p>
                 </div>
               </div>
               <div>
-                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Duration</p>
+                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Guests</p>
                 <div className="flex items-center gap-2">
-                  <Calendar size={16} className="text-primary-700" />
+                  <Users size={16} className="text-primary-700" />
                   <p className="font-semibold text-secondary-900 dark:text-white">
-                    {booking.nights} nights
+                    {booking.num_guests || '-'} guest{booking.num_guests !== 1 ? 's' : ''}
                   </p>
                 </div>
               </div>
               <div>
                 <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Check-in</p>
-                <p className="font-semibold text-secondary-900 dark:text-white">
-                  {booking.startDate} at {booking.checkInTime}
-                </p>
+                <div className="flex items-center gap-2">
+                  <Calendar size={16} className="text-primary-700" />
+                  <p className="font-semibold text-secondary-900 dark:text-white">
+                    {formatDate(booking.check_in_date)}
+                  </p>
+                </div>
               </div>
               <div>
                 <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Check-out</p>
+                <div className="flex items-center gap-2">
+                  <Calendar size={16} className="text-primary-700" />
+                  <p className="font-semibold text-secondary-900 dark:text-white">
+                    {formatDate(booking.check_out_date)}
+                  </p>
+                </div>
+              </div>
+              {nights > 0 && (
+                <div>
+                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Duration</p>
+                  <p className="font-semibold text-secondary-900 dark:text-white">
+                    {nights} night{nights !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              )}
+              <div>
+                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Created</p>
                 <p className="font-semibold text-secondary-900 dark:text-white">
-                  {booking.endDate} at {booking.checkOutTime}
+                  {formatDateTime(booking.created_at)}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Hotel Information */}
+          {/* Reference IDs */}
           <div className="card">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Accommodation
+              Reference Information
             </h3>
             <div className="space-y-4">
               <div>
-                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Hotel Name</p>
-                <p className="font-semibold text-secondary-900 dark:text-white">
-                  {booking.hotelInfo.name}
+                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Booking ID</p>
+                <div className="flex items-center gap-2">
+                  <Hash size={16} className="text-primary-700" />
+                  <p className="font-mono text-sm text-secondary-900 dark:text-white">
+                    {booking.id}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">User ID</p>
+                <p className="font-mono text-sm text-secondary-700 dark:text-gray-300">
+                  {booking.user_id}
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Address</p>
-                <p className="text-secondary-700 dark:text-gray-300">{booking.hotelInfo.address}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-secondary-700">
+              {booking.destination_id && (
                 <div>
-                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Room Type</p>
-                  <p className="font-semibold text-secondary-900 dark:text-white">
-                    {booking.hotelInfo.roomType}
+                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">
+                    Destination ID
+                  </p>
+                  <p className="font-mono text-sm text-secondary-700 dark:text-gray-300">
+                    {booking.destination_id}
                   </p>
                 </div>
-                <div>
-                  <p className="text-sm text-secondary-600 dark:text-gray-400 mb-1">Room Number</p>
-                  <p className="font-semibold text-secondary-900 dark:text-white">
-                    {booking.hotelInfo.roomNumber}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm text-secondary-600 dark:text-gray-400 mb-2">Amenities</p>
-                <div className="flex flex-wrap gap-2">
-                  {booking.hotelInfo.amenities.map((amenity) => (
-                    <span
-                      key={amenity}
-                      className="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-xs font-medium"
-                    >
-                      {amenity}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Special Requests */}
-          <div className="card">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Special Requests
-            </h3>
-            <p className="text-secondary-700 dark:text-gray-300 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-              {booking.specialRequests}
-            </p>
-          </div>
-
-          {/* Timeline */}
-          <div className="card">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Booking Timeline
-            </h3>
-            <div className="space-y-4">
-              {booking.timeline.map((event, i) => (
-                <div key={i} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="w-3 h-3 bg-primary-700 rounded-full border-2 border-white dark:border-secondary-800"></div>
-                    {i !== booking.timeline.length - 1 && (
-                      <div className="w-0.5 h-12 bg-gray-200 dark:bg-secondary-700 mt-1"></div>
-                    )}
-                  </div>
-                  <div className="pb-4">
-                    <p className="font-semibold text-secondary-900 dark:text-white">
-                      {event.event}
-                    </p>
-                    <p className="text-sm text-secondary-600 dark:text-gray-400">{event.date}</p>
-                  </div>
-                </div>
-              ))}
+              )}
             </div>
           </div>
         </div>
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Guest Information */}
+          {/* Payment Summary */}
           <div className="card">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Guest Information
+              Payment Summary
             </h3>
             <div className="space-y-3">
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Name
+                  Currency
                 </p>
                 <p className="font-semibold text-secondary-900 dark:text-white mt-1">
-                  {booking.user.name}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Email
-                </p>
-                <p className="text-secondary-700 dark:text-gray-300 mt-1">{booking.user.email}</p>
-              </div>
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Phone
-                </p>
-                <p className="text-secondary-700 dark:text-gray-300 mt-1">{booking.user.phone}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Information */}
-          <div className="card">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Payment Details
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Payment Method
-                </p>
-                <p className="font-semibold text-secondary-900 dark:text-white mt-1">
-                  {booking.paymentInfo.method}
-                </p>
-                <p className="text-sm text-secondary-600 dark:text-gray-400">
-                  {booking.paymentInfo.card}
+                  {booking.currency || 'KES'}
                 </p>
               </div>
               <div className="pt-3 border-t border-gray-200 dark:border-secondary-700">
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Transaction ID
+                  Total Amount
                 </p>
-                <p className="font-mono text-sm text-secondary-900 dark:text-white mt-1">
-                  {booking.paymentInfo.transactionId}
-                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <CreditCard size={16} className="text-primary-700" />
+                  <p className="text-2xl font-bold text-primary-700">
+                    KES {booking.total_amount?.toLocaleString() ?? '0'}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Paid Date
-                </p>
-                <p className="font-semibold text-secondary-900 dark:text-white mt-1">
-                  {booking.paymentInfo.paidDate}
-                </p>
-              </div>
-              <div>
-                <span className="badge badge-success text-xs">
-                  {booking.paymentInfo.status}
-                </span>
-              </div>
+              {nights > 0 && booking.total_amount > 0 && (
+                <div>
+                  <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
+                    Per Night
+                  </p>
+                  <p className="font-semibold text-secondary-900 dark:text-white mt-1">
+                    KES {Math.round(booking.total_amount / nights).toLocaleString()}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Price Summary */}
+          {/* Status Card */}
           <div className="card">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Price Summary
+              Current Status
             </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-secondary-600 dark:text-gray-400">
-                  {booking.pricing.roomRate} × {booking.nights} nights
-                </span>
-                <span className="font-semibold text-secondary-900 dark:text-white">
-                  {booking.pricing.subtotal}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-secondary-600 dark:text-gray-400">Taxes</span>
-                <span className="font-semibold text-secondary-900 dark:text-white">
-                  {booking.pricing.taxes}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-gray-200 dark:border-secondary-700">
-                <span className="font-semibold text-secondary-900 dark:text-white">Total</span>
-                <span className="text-xl font-bold text-primary-700">
-                  {booking.pricing.total}
-                </span>
-              </div>
+            <div className="flex items-center gap-3 mb-4">
+              {getStatusIcon(booking.status)}
+              <span className={`badge text-sm px-3 py-1 ${getStatusColor(booking.status)}`}>
+                {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+              </span>
             </div>
+            <p className="text-sm text-secondary-600 dark:text-gray-400">
+              {booking.status === 'pending' &&
+                'This booking is awaiting confirmation. Use the buttons below to confirm or cancel.'}
+              {booking.status === 'confirmed' &&
+                'This booking has been confirmed. You can cancel it if needed.'}
+              {booking.status === 'cancelled' && 'This booking has been cancelled.'}
+              {booking.status === 'completed' && 'This booking has been completed.'}
+            </p>
           </div>
 
           {/* Actions */}
           <div className="space-y-2">
-            <button className="btn-primary w-full">Send Confirmation Email</button>
-            <button className="btn-secondary w-full">Request Review</button>
-            <button className="btn-ghost w-full border border-gray-300 dark:border-secondary-600">
-              Cancel Booking
-            </button>
+            {(booking.status === 'pending') && (
+              <button
+                onClick={() => confirmMutation.mutate()}
+                disabled={confirmMutation.isPending}
+                className="btn-primary w-full flex items-center justify-center gap-2"
+              >
+                {confirmMutation.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <CheckCircle size={18} />
+                )}
+                {confirmMutation.isPending ? 'Confirming...' : 'Confirm Booking'}
+              </button>
+            )}
+
+            {(booking.status === 'pending' || booking.status === 'confirmed') && (
+              <button
+                onClick={() => cancelMutation.mutate()}
+                disabled={cancelMutation.isPending}
+                className="btn-ghost w-full border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-2"
+              >
+                {cancelMutation.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <XCircle size={18} />
+                )}
+                {cancelMutation.isPending ? 'Cancelling...' : 'Cancel Booking'}
+              </button>
+            )}
+
+            {confirmMutation.isError && (
+              <p className="text-sm text-red-500 text-center mt-2">
+                Failed to confirm booking. Please try again.
+              </p>
+            )}
+
+            {cancelMutation.isError && (
+              <p className="text-sm text-red-500 text-center mt-2">
+                Failed to cancel booking. Please try again.
+              </p>
+            )}
+
+            {(confirmMutation.isSuccess || cancelMutation.isSuccess) && (
+              <p className="text-sm text-green-600 text-center mt-2">
+                Booking status updated successfully.
+              </p>
+            )}
+
+            <Link to="/bookings" className="btn-secondary w-full block text-center">
+              Back to Bookings
+            </Link>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import React from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   LineChart,
   Line,
@@ -14,33 +15,84 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { TrendingUp, Users, Zap } from 'lucide-react'
+import { TrendingUp, Users, Zap, Loader2, AlertCircle } from 'lucide-react'
+import { analyticsApi } from '../../services/api'
 
-const lineData = [
-  { date: 'Mar 1', users: 4200, bookings: 240, revenue: 24000 },
-  { date: 'Mar 5', users: 5200, bookings: 320, revenue: 28000 },
-  { date: 'Mar 10', users: 6800, bookings: 450, revenue: 35000 },
-  { date: 'Mar 15', users: 7200, bookings: 380, revenue: 32000 },
-  { date: 'Mar 20', users: 8100, bookings: 520, revenue: 42000 },
-  { date: 'Mar 25', users: 9200, bookings: 650, revenue: 48000 },
+const defaultLineData = [
+  { date: 'Day 1', users: 0, bookings: 0, revenue: 0 },
 ]
 
-const bookingTypeData = [
+const defaultPieData = [
   { name: 'Hotel', value: 45, color: '#0f766e' },
   { name: 'Flight', value: 30, color: '#14b8a6' },
   { name: 'Car Rental', value: 15, color: '#99f6e4' },
   { name: 'Package', value: 10, color: '#5ee7d9' },
 ]
 
-const userSourceData = [
-  { source: 'Direct', users: 2400 },
-  { source: 'Google', users: 2210 },
-  { source: 'Social Media', users: 2290 },
-  { source: 'Referral', users: 2000 },
-  { source: 'Other', users: 1100 },
+const defaultBarData = [
+  { source: 'Direct', users: 0 },
 ]
 
+const PIE_COLORS = ['#0f766e', '#14b8a6', '#99f6e4', '#5ee7d9', '#a7f3d0', '#6ee7b7']
+
 export default function AnalyticsPage() {
+  const {
+    data: dashboardData,
+    isLoading: dashboardLoading,
+  } = useQuery({
+    queryKey: ['analytics-dashboard'],
+    queryFn: () => analyticsApi.dashboard(),
+  })
+
+  const {
+    data: trendsData,
+    isLoading: trendsLoading,
+  } = useQuery({
+    queryKey: ['analytics-trends'],
+    queryFn: () => analyticsApi.trends(),
+  })
+
+  const isLoading = dashboardLoading || trendsLoading
+
+  const dashboard = dashboardData?.data?.data ?? dashboardData?.data ?? {}
+  const trends = trendsData?.data?.data ?? trendsData?.data ?? {}
+
+  const lineData = trends?.line_data ?? trends?.metrics ?? trends?.trend_data ?? defaultLineData
+  const bookingTypeData = trends?.booking_types ?? trends?.booking_distribution ?? defaultPieData
+  const userSourceData = trends?.user_sources ?? trends?.acquisition_sources ?? defaultBarData
+
+  const pageViews = dashboard?.page_views ?? dashboard?.pageViews ?? '0'
+  const pageViewsTrend = dashboard?.page_views_trend ?? dashboard?.pageViewsTrend ?? '+0%'
+  const conversionRate = dashboard?.conversion_rate ?? dashboard?.conversionRate ?? '0%'
+  const conversionTrend = dashboard?.conversion_trend ?? dashboard?.conversionTrend ?? '+0%'
+  const engagement = dashboard?.engagement ?? dashboard?.user_engagement ?? '0%'
+  const engagementTrend = dashboard?.engagement_trend ?? dashboard?.engagementTrend ?? '+0%'
+
+  const bottomStats = dashboard?.bottom_stats ?? [
+    { label: 'Bounce Rate', value: dashboard?.bounce_rate ?? '0%', trend: dashboard?.bounce_rate_trend ?? '0%' },
+    { label: 'Avg Session', value: dashboard?.avg_session ?? '0s', trend: dashboard?.avg_session_trend ?? '0s' },
+    { label: 'Mobile Traffic', value: dashboard?.mobile_traffic ?? '0%', trend: dashboard?.mobile_traffic_trend ?? '0%' },
+    { label: 'Desktop Traffic', value: dashboard?.desktop_traffic ?? '0%', trend: dashboard?.desktop_traffic_trend ?? '0%' },
+  ]
+
+  const formatNumber = (val: any) => {
+    if (typeof val === 'number') {
+      if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
+      if (val >= 1000) return `${(val / 1000).toFixed(1)}K`
+      return val.toString()
+    }
+    return String(val)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
+        <span className="ml-3 text-secondary-600 dark:text-gray-400">Loading analytics...</span>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -57,8 +109,12 @@ export default function AnalyticsPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-secondary-500 text-sm font-medium mb-2">Page Views</p>
-              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">524.2K</h3>
-              <p className="text-xs text-green-600 mt-2">+12.5% from last week</p>
+              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+                {formatNumber(pageViews)}
+              </h3>
+              <p className={`text-xs mt-2 ${String(pageViewsTrend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
+                {pageViewsTrend} from last week
+              </p>
             </div>
             <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
               <TrendingUp size={24} className="text-blue-600" />
@@ -70,8 +126,12 @@ export default function AnalyticsPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-secondary-500 text-sm font-medium mb-2">Conversion Rate</p>
-              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">3.24%</h3>
-              <p className="text-xs text-red-600 mt-2">-0.8% from last week</p>
+              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+                {conversionRate}
+              </h3>
+              <p className={`text-xs mt-2 ${String(conversionTrend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
+                {conversionTrend} from last week
+              </p>
             </div>
             <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
               <Users size={24} className="text-green-600" />
@@ -83,8 +143,12 @@ export default function AnalyticsPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-secondary-500 text-sm font-medium mb-2">User Engagement</p>
-              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">67.8%</h3>
-              <p className="text-xs text-green-600 mt-2">+4.2% from last week</p>
+              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+                {engagement}
+              </h3>
+              <p className={`text-xs mt-2 ${String(engagementTrend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
+                {engagementTrend} from last week
+              </p>
             </div>
             <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
               <Zap size={24} className="text-primary-700" />
@@ -142,8 +206,8 @@ export default function AnalyticsPage() {
                 fill="#8884d8"
                 dataKey="value"
               >
-                {bookingTypeData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
+                {bookingTypeData.map((entry: any, index: number) => (
+                  <Cell key={`cell-${index}`} fill={entry.color || PIE_COLORS[index % PIE_COLORS.length]} />
                 ))}
               </Pie>
               <Tooltip />
@@ -170,18 +234,15 @@ export default function AnalyticsPage() {
 
       {/* Bottom Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[
-          { label: 'Bounce Rate', value: '32.5%', trend: '-2.3%' },
-          { label: 'Avg Session', value: '4m 23s', trend: '+0.5s' },
-          { label: 'Mobile Traffic', value: '72%', trend: '+5.2%' },
-          { label: 'Desktop Traffic', value: '28%', trend: '-5.2%' },
-        ].map((stat, i) => (
+        {bottomStats.map((stat: any, i: number) => (
           <div key={i} className="card">
             <p className="text-secondary-500 text-sm mb-2">{stat.label}</p>
             <p className="text-2xl font-bold text-secondary-900 dark:text-white">
               {stat.value}
             </p>
-            <p className="text-xs text-green-600 mt-2">{stat.trend}</p>
+            <p className={`text-xs mt-2 ${String(stat.trend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
+              {stat.trend}
+            </p>
           </div>
         ))}
       </div>

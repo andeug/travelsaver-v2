@@ -1,59 +1,8 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, AlertCircle, Clock } from 'lucide-react'
-
-const mockTickets = [
-  {
-    id: 'TK001',
-    user: 'Alice Brown',
-    subject: 'Payment failed on booking',
-    priority: 'high',
-    status: 'open',
-    category: 'Billing',
-    created: '2024-03-10',
-    lastUpdated: '2 hours ago',
-  },
-  {
-    id: 'TK002',
-    user: 'Bob Martinez',
-    subject: 'Unable to modify booking',
-    priority: 'medium',
-    status: 'in-progress',
-    category: 'Technical',
-    created: '2024-03-09',
-    lastUpdated: '4 hours ago',
-  },
-  {
-    id: 'TK003',
-    user: 'Carol White',
-    subject: 'Refund request for cancelled trip',
-    priority: 'high',
-    status: 'open',
-    category: 'Refund',
-    created: '2024-03-09',
-    lastUpdated: '6 hours ago',
-  },
-  {
-    id: 'TK004',
-    user: 'Dan Kim',
-    subject: 'Account password reset',
-    priority: 'low',
-    status: 'resolved',
-    category: 'Account',
-    created: '2024-03-08',
-    lastUpdated: '1 day ago',
-  },
-  {
-    id: 'TK005',
-    user: 'Eve Taylor',
-    subject: 'Question about travel guide',
-    priority: 'low',
-    status: 'open',
-    category: 'General',
-    created: '2024-03-08',
-    lastUpdated: '2 days ago',
-  },
-]
+import { useQuery } from '@tanstack/react-query'
+import { Search, AlertCircle, Clock, Loader2 } from 'lucide-react'
+import { supportApi } from '../../services/api'
 
 export default function TicketsListPage() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -61,20 +10,38 @@ export default function TicketsListPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const navigate = useNavigate()
 
-  const filteredTickets = mockTickets.filter((ticket) => {
-    const matchesSearch =
-      ticket.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.user.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter
-    const matchesStatus = statusFilter === 'all' || ticket.status === statusFilter
-
-    return matchesSearch && matchesPriority && matchesStatus
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['tickets', priorityFilter, statusFilter, searchTerm],
+    queryFn: () =>
+      supportApi.tickets({
+        priority: priorityFilter !== 'all' ? priorityFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        search: searchTerm || undefined,
+        limit: 20,
+      }),
   })
+
+  const tickets = data?.data?.data ?? data?.data ?? []
+
+  const filteredTickets = tickets.filter((ticket: any) => {
+    if (!searchTerm) return true
+    const term = searchTerm.toLowerCase()
+    return (
+      ticket.id?.toString().toLowerCase().includes(term) ||
+      ticket.subject?.toLowerCase().includes(term) ||
+      ticket.user_id?.toString().toLowerCase().includes(term)
+    )
+  })
+
+  const totalCount = tickets.length
+  const openCount = tickets.filter((t: any) => t.status === 'open').length
+  const inProgressCount = tickets.filter((t: any) => t.status === 'in_progress').length
+  const resolvedCount = tickets.filter((t: any) => t.status === 'resolved').length
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'high':
+      case 'urgent':
         return 'badge-danger'
       case 'medium':
         return 'badge-warning'
@@ -87,11 +54,52 @@ export default function TicketsListPage() {
     switch (status) {
       case 'open':
         return 'badge-danger'
-      case 'in-progress':
+      case 'in_progress':
         return 'badge-warning'
-      default:
+      case 'resolved':
+      case 'closed':
         return 'badge-success'
+      default:
+        return 'badge-info'
     }
+  }
+
+  const formatStatus = (status: string) => {
+    return status
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+  }
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return ''
+    const date = new Date(dateStr)
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+    if (diffHours < 1) return 'Just now'
+    if (diffHours < 24) return `${diffHours} hours ago`
+    const diffDays = Math.floor(diffHours / 24)
+    if (diffDays === 1) return '1 day ago'
+    return `${diffDays} days ago`
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
+        <span className="ml-3 text-secondary-600 dark:text-gray-400">Loading tickets...</span>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <AlertCircle className="w-8 h-8 text-red-500" />
+        <span className="ml-3 text-red-600">Failed to load tickets. Please try again.</span>
+      </div>
+    )
   }
 
   return (
@@ -133,6 +141,7 @@ export default function TicketsListPage() {
               className="input-field"
             >
               <option value="all">All Priorities</option>
+              <option value="urgent">Urgent</option>
               <option value="high">High</option>
               <option value="medium">Medium</option>
               <option value="low">Low</option>
@@ -150,8 +159,9 @@ export default function TicketsListPage() {
             >
               <option value="all">All Status</option>
               <option value="open">Open</option>
-              <option value="in-progress">In Progress</option>
+              <option value="in_progress">In Progress</option>
               <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
             </select>
           </div>
         </div>
@@ -162,25 +172,25 @@ export default function TicketsListPage() {
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">Total Tickets</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
-            {mockTickets.length}
+            {totalCount}
           </p>
         </div>
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">Open</p>
           <p className="text-3xl font-bold text-red-600">
-            {mockTickets.filter((t) => t.status === 'open').length}
+            {openCount}
           </p>
         </div>
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">In Progress</p>
           <p className="text-3xl font-bold text-amber-600">
-            {mockTickets.filter((t) => t.status === 'in-progress').length}
+            {inProgressCount}
           </p>
         </div>
         <div className="card">
           <p className="text-secondary-500 text-sm mb-2">Resolved</p>
           <p className="text-3xl font-bold text-green-600">
-            {mockTickets.filter((t) => t.status === 'resolved').length}
+            {resolvedCount}
           </p>
         </div>
       </div>
@@ -198,7 +208,7 @@ export default function TicketsListPage() {
                   Subject
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
-                  User
+                  Category
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
                   Priority
@@ -212,42 +222,52 @@ export default function TicketsListPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-secondary-700">
-              {filteredTickets.map((ticket) => (
-                <tr
-                  key={ticket.id}
-                  className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all cursor-pointer"
-                  onClick={() => navigate(`/support/tickets/${ticket.id}`)}
-                >
-                  <td className="px-6 py-4">
-                    <span className="font-semibold text-secondary-900 dark:text-white text-sm">
-                      {ticket.id}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                      {ticket.subject}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4">
-                    <p className="text-secondary-700 dark:text-gray-300 text-sm">{ticket.user}</p>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`badge text-xs ${getPriorityColor(ticket.priority)}`}>
-                      {ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`badge text-xs ${getStatusColor(ticket.status)}`}>
-                      {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-sm text-secondary-600 dark:text-gray-400">
-                      {ticket.lastUpdated}
-                    </span>
+              {filteredTickets.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-secondary-500 dark:text-gray-400">
+                    No tickets found matching your criteria.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredTickets.map((ticket: any) => (
+                  <tr
+                    key={ticket.id}
+                    className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all cursor-pointer"
+                    onClick={() => navigate(`/support/tickets/${ticket.id}`)}
+                  >
+                    <td className="px-6 py-4">
+                      <span className="font-semibold text-secondary-900 dark:text-white text-sm">
+                        {ticket.id}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                        {ticket.subject}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="text-secondary-700 dark:text-gray-300 text-sm">
+                        {ticket.category || '-'}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`badge text-xs ${getPriorityColor(ticket.priority)}`}>
+                        {ticket.priority?.charAt(0).toUpperCase() + ticket.priority?.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`badge text-xs ${getStatusColor(ticket.status)}`}>
+                        {formatStatus(ticket.status)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-sm text-secondary-600 dark:text-gray-400">
+                        {formatDate(ticket.updated_at || ticket.created_at)}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

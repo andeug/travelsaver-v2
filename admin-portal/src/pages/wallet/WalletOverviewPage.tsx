@@ -1,57 +1,54 @@
 import React from 'react'
-import { CreditCard, TrendingDown, Send, Plus } from 'lucide-react'
-import { formatDate } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
+import { CreditCard, TrendingDown, Send, Plus, Loader2 } from 'lucide-react'
+import { walletApi } from '../../services/api'
 
-const mockWallets = [
-  { id: 1, name: 'Main Wallet', balance: '$2,450.50', currency: 'USD' },
-  { id: 2, name: 'Travel Fund', balance: '$1,250.00', currency: 'USD' },
-  { id: 3, name: 'Rewards', balance: '$450.75', currency: 'Points' },
-]
-
-const mockTransactions = [
-  {
-    id: 'TXN001',
-    description: 'Booking: Paris Hotel',
-    amount: '-$1,850.00',
-    date: '2024-03-10',
-    status: 'completed',
-    type: 'expense',
-  },
-  {
-    id: 'TXN002',
-    description: 'Referral Bonus',
-    amount: '+$50.00',
-    date: '2024-03-09',
-    status: 'completed',
-    type: 'income',
-  },
-  {
-    id: 'TXN003',
-    description: 'Refund: Cancelled Flight',
-    amount: '+$320.00',
-    date: '2024-03-08',
-    status: 'completed',
-    type: 'income',
-  },
-  {
-    id: 'TXN004',
-    description: 'Top-up via Credit Card',
-    amount: '+$1,000.00',
-    date: '2024-03-07',
-    status: 'completed',
-    type: 'income',
-  },
-  {
-    id: 'TXN005',
-    description: 'Premium Upgrade',
-    amount: '-$99.99',
-    date: '2024-03-06',
-    status: 'completed',
-    type: 'expense',
-  },
-]
+function formatKES(amount: number): string {
+  return `KES ${Math.abs(amount).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
 
 export default function WalletOverviewPage() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['wallet-transactions'],
+    queryFn: () => walletApi.transactions({ limit: 20 }),
+  })
+
+  const transactions = data?.data ?? []
+
+  const totalIncome = transactions
+    .filter((t: any) => t.type === 'credit' || t.type === 'deposit' || t.type === 'refund')
+    .reduce((sum: number, t: any) => sum + Math.abs(t.amount), 0)
+
+  const totalExpense = transactions
+    .filter((t: any) => t.type === 'debit' || t.type === 'withdrawal' || t.type === 'payment')
+    .reduce((sum: number, t: any) => sum + Math.abs(t.amount), 0)
+
+  const avgTransaction = transactions.length > 0
+    ? transactions.reduce((sum: number, t: any) => sum + Math.abs(t.amount), 0) / transactions.length
+    : 0
+
+  const isIncome = (type: string) =>
+    ['credit', 'deposit', 'refund', 'top-up', 'topup'].includes(type)
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="animate-spin text-primary-700" size={48} />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card text-center py-12">
+        <p className="text-red-600 text-lg mb-2">Failed to load wallet data</p>
+        <p className="text-secondary-500 dark:text-gray-400 text-sm">
+          {(error as Error).message}
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -68,49 +65,32 @@ export default function WalletOverviewPage() {
         </button>
       </div>
 
-      {/* Wallet Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {mockWallets.map((wallet) => (
-          <div key={wallet.id} className="card relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary-700/10 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform"></div>
-
-            <div className="relative z-10">
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <p className="text-secondary-500 text-sm font-medium mb-1">{wallet.name}</p>
-                  <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
-                    {wallet.balance}
-                  </h3>
-                </div>
-                <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
-                  <CreditCard size={24} className="text-primary-700" />
-                </div>
-              </div>
-
-              <p className="text-xs text-secondary-500 dark:text-gray-400">{wallet.currency}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="card">
-          <p className="text-secondary-500 text-sm font-medium mb-2">Total Wallet Balance</p>
-          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">$4,151.25</h3>
-          <p className="text-xs text-green-600 mt-2">+5.2% from last month</p>
+          <p className="text-secondary-500 text-sm font-medium mb-2">Total Credits</p>
+          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+            {formatKES(totalIncome)}
+          </h3>
+          <p className="text-xs text-green-600 mt-2">From recent transactions</p>
         </div>
 
         <div className="card">
-          <p className="text-secondary-500 text-sm font-medium mb-2">Total Top-ups</p>
-          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">$12.5K</h3>
-          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-2">This month</p>
+          <p className="text-secondary-500 text-sm font-medium mb-2">Total Debits</p>
+          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+            {formatKES(totalExpense)}
+          </h3>
+          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-2">From recent transactions</p>
         </div>
 
         <div className="card">
           <p className="text-secondary-500 text-sm font-medium mb-2">Avg Transaction</p>
-          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">$524</h3>
-          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-2">Across all users</p>
+          <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
+            {formatKES(avgTransaction)}
+          </h3>
+          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-2">
+            Across {transactions.length} transactions
+          </p>
         </div>
       </div>
 
@@ -120,100 +100,107 @@ export default function WalletOverviewPage() {
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
             Recent Transactions
           </h3>
-          <a href="#" className="text-primary-700 hover:text-primary-800 text-sm font-medium">
-            View All
-          </a>
+          <span className="text-sm text-secondary-500 dark:text-gray-400">
+            {transactions.length} transactions
+          </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-secondary-700 border-b border-gray-200 dark:border-secondary-600">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
-                  Transaction
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
-                  Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
-                  Amount
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-secondary-700">
-              {mockTransactions.map((txn) => (
-                <tr
-                  key={txn.id}
-                  className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all"
-                >
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`p-2 rounded-lg ${
-                          txn.type === 'income'
-                            ? 'bg-green-100 dark:bg-green-900'
-                            : 'bg-red-100 dark:bg-red-900'
-                        }`}
-                      >
-                        {txn.type === 'income' ? (
-                          <Plus
-                            size={16}
-                            className={
-                              txn.type === 'income'
-                                ? 'text-green-600'
-                                : 'text-red-600'
-                            }
-                          />
-                        ) : (
-                          <TrendingDown
-                            size={16}
-                            className={
-                              txn.type === 'income'
-                                ? 'text-green-600'
-                                : 'text-red-600'
-                            }
-                          />
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                          {txn.description}
-                        </p>
-                        <p className="text-xs text-secondary-500 dark:text-gray-400">
-                          {txn.id}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-sm text-secondary-600 dark:text-gray-400">
-                      {txn.date}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="badge badge-success text-xs">
-                      {txn.status.charAt(0).toUpperCase() + txn.status.slice(1)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <span
-                      className={`font-semibold ${
-                        txn.type === 'income'
-                          ? 'text-green-600'
-                          : 'text-secondary-900 dark:text-white'
-                      }`}
-                    >
-                      {txn.amount}
-                    </span>
-                  </td>
+        {transactions.length === 0 ? (
+          <p className="text-secondary-500 dark:text-gray-400 text-center py-8">
+            No transactions found.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-secondary-700 border-b border-gray-200 dark:border-secondary-600">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                    Transaction
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-700 dark:text-gray-300 uppercase">
+                    Amount
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gray-200 dark:divide-secondary-700">
+                {transactions.map((txn: any) => {
+                  const income = isIncome(txn.type)
+                  return (
+                    <tr
+                      key={txn.id}
+                      className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`p-2 rounded-lg ${
+                              income
+                                ? 'bg-green-100 dark:bg-green-900'
+                                : 'bg-red-100 dark:bg-red-900'
+                            }`}
+                          >
+                            {income ? (
+                              <Plus size={16} className="text-green-600" />
+                            ) : (
+                              <TrendingDown size={16} className="text-red-600" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                              {txn.description || txn.type}
+                            </p>
+                            <p className="text-xs text-secondary-500 dark:text-gray-400">
+                              {txn.id}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-secondary-600 dark:text-gray-400">
+                          {txn.created_at
+                            ? new Date(txn.created_at).toLocaleDateString()
+                            : '-'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`badge text-xs ${
+                            txn.status === 'completed'
+                              ? 'badge-success'
+                              : txn.status === 'pending'
+                                ? 'badge-warning'
+                                : 'badge-danger'
+                          }`}
+                        >
+                          {txn.status
+                            ? txn.status.charAt(0).toUpperCase() + txn.status.slice(1)
+                            : '-'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span
+                          className={`font-semibold ${
+                            income
+                              ? 'text-green-600'
+                              : 'text-secondary-900 dark:text-white'
+                          }`}
+                        >
+                          {income ? '+' : '-'}{formatKES(txn.amount)}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Quick Actions */}

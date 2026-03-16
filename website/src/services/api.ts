@@ -2,15 +2,12 @@ import axios from 'axios'
 
 const API_BASE_URL = '/api/v1'
 
-const apiClient = axios.create({
+const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 })
 
-// Add request interceptor for authentication token
-apiClient.interceptors.request.use((config) => {
+api.interceptors.request.use((config) => {
   const token = localStorage.getItem('authToken')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -18,86 +15,220 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-// Add response interceptor for error handling
-apiClient.interceptors.response.use(
+api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('authToken')
-      window.location.href = '/login'
+  async (error) => {
+    const originalRequest = error.config
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true
+      try {
+        const refreshToken = localStorage.getItem('refresh_token')
+        if (refreshToken) {
+          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: refreshToken })
+          const { access_token, refresh_token: newRefresh } = response.data
+          localStorage.setItem('authToken', access_token)
+          localStorage.setItem('refresh_token', newRefresh)
+          originalRequest.headers.Authorization = `Bearer ${access_token}`
+          return api(originalRequest)
+        }
+      } catch {
+        localStorage.removeItem('authToken')
+        localStorage.removeItem('refresh_token')
+        localStorage.removeItem('auth_user')
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }
 )
 
-// Auth endpoints
+// Auth
 export const authApi = {
-  login: (email: string, password: string) =>
-    apiClient.post('/auth/login', { email, password }),
-  signup: (email: string, password: string, name: string) =>
-    apiClient.post('/auth/signup', { email, password, name }),
-  logout: () => apiClient.post('/auth/logout'),
-  me: () => apiClient.get('/auth/me'),
+  login: (email: string, password: string) => api.post('/auth/login', { email, password }),
+  register: (data: { email: string; password: string; first_name: string; last_name: string }) => api.post('/auth/register', data),
+  me: () => api.get('/auth/me'),
+  changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
 }
 
-// Destinations endpoints
+// Destinations
 export const destinationsApi = {
-  getAll: (filters?: Record<string, any>) =>
-    apiClient.get('/destinations', { params: filters }),
-  getById: (id: string) =>
-    apiClient.get(`/destinations/${id}`),
-  getPopular: () =>
-    apiClient.get('/destinations/popular'),
-  search: (query: string) =>
-    apiClient.get('/destinations/search', { params: { q: query } }),
+  list: (params?: Record<string, any>) => api.get('/destinations', { params }),
+  featured: () => api.get('/destinations', { params: { is_featured: true, limit: 8 } }),
+  get: (id: string) => api.get(`/destinations/${id}`),
+  search: (q: string) => api.get('/search', { params: { q, type: 'destination' } }),
+  reviews: (id: string, params?: any) => api.get(`/destinations/${id}/reviews`, { params }),
+  addReview: (id: string, data: any) => api.post(`/destinations/${id}/reviews`, data),
 }
 
-// Bookings endpoints
+// Bookings
 export const bookingsApi = {
-  create: (data: any) =>
-    apiClient.post('/bookings', data),
-  getMyBookings: () =>
-    apiClient.get('/bookings/my'),
-  getById: (id: string) =>
-    apiClient.get(`/bookings/${id}`),
-  cancel: (id: string) =>
-    apiClient.post(`/bookings/${id}/cancel`),
+  create: (data: any) => api.post('/bookings', data),
+  list: (params?: any) => api.get('/bookings', { params }),
+  my: () => api.get('/bookings', { params: { limit: 50 } }),
+  get: (id: string) => api.get(`/bookings/${id}`),
+  cancel: (id: string) => api.put(`/bookings/${id}/cancel`),
 }
 
-// Wallet endpoints
+// Wallet
 export const walletApi = {
-  getBalance: () =>
-    apiClient.get('/wallet/balance'),
-  getTransactions: () =>
-    apiClient.get('/wallet/transactions'),
-  topUp: (amount: number) =>
-    apiClient.post('/wallet/topup', { amount }),
-  transfer: (toUserId: string, amount: number) =>
-    apiClient.post('/wallet/transfer', { toUserId, amount }),
+  get: () => api.get('/wallet'),
+  balance: () => api.get('/wallet/balance'),
+  topUp: (data: any) => api.post('/wallet/top-up', data),
+  pay: (data: any) => api.post('/wallet/pay', data),
+  transfer: (data: any) => api.post('/wallet/transfer', data),
+  transactions: (params?: any) => api.get('/wallet/history', { params }),
+  stats: () => api.get('/wallet/balance'),
 }
 
-// Savings endpoints
+// Payments
+export const paymentsApi = {
+  mpesaStkPush: (data: { phone_number: string; amount: number }) => api.post('/payments/mpesa/stk-push', data),
+  mpesaStatus: (id: string) => api.get(`/payments/mpesa/status/${id}`),
+  cardCharge: (data: any) => api.post('/payments/card/charge', data),
+  savedCards: () => api.get('/payments/card/saved'),
+  paypalCreateOrder: (data: { amount: number }) => api.post('/payments/paypal/create-order', data),
+  paypalCapture: (orderId: string) => api.post('/payments/paypal/capture', { order_id: orderId }),
+  bankInitiate: (data: { amount: number }) => api.post('/payments/bank/initiate', data),
+  methods: () => api.get('/payments/methods'),
+  saveMethod: (data: any) => api.post('/payments/methods', data),
+  deleteMethod: (id: string) => api.delete(`/payments/methods/${id}`),
+  setDefault: (id: string) => api.patch(`/payments/methods/${id}/default`),
+}
+
+// Savings
 export const savingsApi = {
-  getGoals: () =>
-    apiClient.get('/savings/goals'),
-  createGoal: (data: any) =>
-    apiClient.post('/savings/goals', data),
-  updateGoal: (id: string, data: any) =>
-    apiClient.put(`/savings/goals/${id}`, data),
-  deleteGoal: (id: string) =>
-    apiClient.delete(`/savings/goals/${id}`),
-  getTransactions: () =>
-    apiClient.get('/savings/transactions'),
+  list: () => api.get('/savings'),
+  create: (data: any) => api.post('/savings', data),
+  get: (id: string) => api.get(`/savings/${id}`),
+  update: (id: string, data: any) => api.put(`/savings/${id}`, data),
+  deposit: (id: string, data: { amount: number }) => api.post(`/savings/${id}/deposit`, data),
+  withdraw: (id: string, data: { amount: number }) => api.post(`/savings/${id}/withdrawal`, data),
+  dashboard: () => api.get('/savings'),
 }
 
-// Guides endpoints
+// Guides
 export const guidesApi = {
-  getAll: (filters?: Record<string, any>) =>
-    apiClient.get('/guides', { params: filters }),
-  getById: (id: string) =>
-    apiClient.get(`/guides/${id}`),
-  book: (id: string, data: any) =>
-    apiClient.post(`/guides/${id}/book`, data),
+  list: (params?: Record<string, any>) => api.get('/guides', { params }),
+  get: (id: string) => api.get(`/guides/${id}`),
+  book: (id: string, data: any) => api.post(`/guides/${id}/book`, data),
+  reviews: (id: string, params?: any) => api.get(`/guides/${id}/reviews`, { params }),
+  addReview: (id: string, data: any) => api.post(`/guides/${id}/reviews`, data),
 }
 
-export default apiClient
+// Support
+export const supportApi = {
+  tickets: (params?: any) => api.get('/support/tickets', { params }),
+  createTicket: (data: any) => api.post('/support/tickets', data),
+  getTicket: (id: string) => api.get(`/support/tickets/${id}`),
+  addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
+  faqs: (params?: any) => api.get('/support/faqs', { params }),
+}
+
+// Community
+export const communityApi = {
+  posts: (params?: any) => api.get('/community/posts', { params }),
+  getPost: (id: string) => api.get(`/community/posts/${id}`),
+  createPost: (data: any) => api.post('/community/posts', data),
+  likePost: (id: string) => api.post(`/community/posts/${id}/like`),
+  addComment: (id: string, data: any) => api.post(`/community/posts/${id}/comments`, data),
+}
+
+// AI
+export const aiApi = {
+  planTrip: (data: any) => api.post('/ai/trip-plan', data),
+  recommend: (data: any) => api.post('/ai/recommendations', data),
+  budgetOptimize: (data: any) => api.post('/ai/budget-optimizer', data),
+  safetyCheck: (destinationId: string) => api.get(`/ai/safety-advisor/${destinationId}`),
+}
+
+// Rewards
+export const rewardsApi = {
+  tiers: () => api.get('/rewards/tiers'),
+  list: () => api.get('/rewards'),
+  myRewards: () => api.get('/rewards/my-rewards'),
+  redeem: (id: string) => api.post(`/rewards/redeem/${id}`),
+  balance: () => api.get('/rewards/balance'),
+}
+
+// Notifications
+export const notificationsApi = {
+  list: (params?: any) => api.get('/notifications', { params }),
+  unreadCount: () => api.get('/notifications/stats'),
+  markRead: (id: string) => api.put(`/notifications/${id}/read`),
+  markAllRead: () => api.put('/notifications/read-all'),
+}
+
+// Wishlist
+export const wishlistApi = {
+  list: () => api.get('/wishlist'),
+  add: (destinationId: string) => api.post(`/wishlist/${destinationId}`),
+  remove: (destinationId: string) => api.delete(`/wishlist/${destinationId}`),
+  count: (destinationId: string) => api.get(`/wishlist/count/${destinationId}`),
+}
+
+// Currency
+export const currencyApi = {
+  rates: (base?: string) => api.get('/currency/rates', { params: { base } }),
+  convert: (amount: number, from: string, to: string) => api.get('/currency/convert', { params: { amount, from_currency: from, to_currency: to } }),
+}
+
+// Group Savings
+export const groupSavingsApi = {
+  list: () => api.get('/group-savings'),
+  get: (id: string) => api.get(`/group-savings/${id}`),
+  create: (data: any) => api.post('/group-savings', data),
+  join: (inviteCode: string) => api.post('/group-savings/join', null, { params: { invite_code: inviteCode } }),
+  deposit: (id: string, data: { amount: number }) => api.post(`/group-savings/${id}/deposit`, data),
+}
+
+// Buddies
+export const buddiesApi = {
+  list: (params?: any) => api.get('/buddies', { params }),
+  create: (data: any) => api.post('/buddies', data),
+  myRequests: () => api.get('/buddies/my-requests'),
+  matches: () => api.get('/buddies/matches'),
+  acceptMatch: (id: string) => api.post(`/buddies/matches/${id}/accept`),
+  declineMatch: (id: string) => api.post(`/buddies/matches/${id}/decline`),
+}
+
+// Gamification
+export const gamificationApi = {
+  badges: () => api.get('/gamification/badges'),
+  myStats: () => api.get('/gamification/my-stats'),
+  leaderboard: () => api.get('/gamification/leaderboard'),
+}
+
+// Search
+export const searchApi = {
+  search: (q: string, type?: string) => api.get('/search', { params: { q, type } }),
+}
+
+// Carbon
+export const carbonApi = {
+  estimate: (data: any) => api.post('/carbon/estimate', data),
+  myFootprint: () => api.get('/carbon/my-footprint'),
+}
+
+// Insurance
+export const insuranceApi = {
+  quote: (data: any) => api.post('/insurance/quote', data),
+  purchase: (data: any) => api.post('/insurance/purchase', data),
+  policies: () => api.get('/insurance/policies'),
+}
+
+// Weather
+export const weatherApi = {
+  forecast: (destinationId: string) => api.get(`/weather/destinations/${destinationId}`),
+  advisories: (destinationId: string) => api.get(`/weather/destinations/${destinationId}/advisories`),
+}
+
+// Price Alerts
+export const priceAlertsApi = {
+  list: () => api.get('/price-alerts'),
+  create: (data: any) => api.post('/price-alerts', data),
+  delete: (id: string) => api.delete(`/price-alerts/${id}`),
+  history: (destinationId: string) => api.get(`/price-alerts/price-history/${destinationId}`),
+}
+
+export default api

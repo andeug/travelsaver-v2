@@ -1,18 +1,55 @@
-import React, { useState } from 'react'
-import { Settings, Save, RotateCcw } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Settings, Save, RotateCcw, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
+import { adminApi } from '../../services/api'
+
+const DEFAULT_CONFIG = {
+  modelVersion: 'GPT-4-Turbo',
+  responseTime: 2000,
+  confidenceThreshold: 0.85,
+  insightUpdateFrequency: 'daily',
+  enablePredictions: true,
+  enableRecommendations: true,
+  enableAnomalyDetection: true,
+  maxConcurrentAnalysis: 10,
+  dataRetention: 90,
+}
 
 export default function AIConfigPage() {
-  const [config, setConfig] = useState({
-    modelVersion: 'GPT-4-Turbo',
-    responseTime: 2000,
-    confidenceThreshold: 0.85,
-    insightUpdateFrequency: 'daily',
-    enablePredictions: true,
-    enableRecommendations: true,
-    enableAnomalyDetection: true,
-    maxConcurrentAnalysis: 10,
-    dataRetention: 90,
+  const queryClient = useQueryClient()
+  const [config, setConfig] = useState(DEFAULT_CONFIG)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin-settings'],
+    queryFn: () => adminApi.settings(),
   })
+
+  const saveMutation = useMutation({
+    mutationFn: (updatedConfig: any) => adminApi.updateSettings(updatedConfig),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-settings'] })
+      setSaveSuccess(true)
+      setTimeout(() => setSaveSuccess(false), 3000)
+    },
+  })
+
+  useEffect(() => {
+    const settings = data?.data?.data ?? data?.data
+    if (settings) {
+      setConfig({
+        modelVersion: settings.modelVersion ?? settings.model_version ?? DEFAULT_CONFIG.modelVersion,
+        responseTime: settings.responseTime ?? settings.response_time ?? DEFAULT_CONFIG.responseTime,
+        confidenceThreshold: settings.confidenceThreshold ?? settings.confidence_threshold ?? DEFAULT_CONFIG.confidenceThreshold,
+        insightUpdateFrequency: settings.insightUpdateFrequency ?? settings.insight_update_frequency ?? DEFAULT_CONFIG.insightUpdateFrequency,
+        enablePredictions: settings.enablePredictions ?? settings.enable_predictions ?? DEFAULT_CONFIG.enablePredictions,
+        enableRecommendations: settings.enableRecommendations ?? settings.enable_recommendations ?? DEFAULT_CONFIG.enableRecommendations,
+        enableAnomalyDetection: settings.enableAnomalyDetection ?? settings.enable_anomaly_detection ?? DEFAULT_CONFIG.enableAnomalyDetection,
+        maxConcurrentAnalysis: settings.maxConcurrentAnalysis ?? settings.max_concurrent_analysis ?? DEFAULT_CONFIG.maxConcurrentAnalysis,
+        dataRetention: settings.dataRetention ?? settings.data_retention ?? DEFAULT_CONFIG.dataRetention,
+      })
+    }
+  }, [data])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target
@@ -20,6 +57,23 @@ export default function AIConfigPage() {
       ...config,
       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
     })
+  }
+
+  const handleSave = () => {
+    saveMutation.mutate(config)
+  }
+
+  const handleReset = () => {
+    setConfig(DEFAULT_CONFIG)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
+        <span className="ml-3 text-secondary-600 dark:text-gray-400">Loading configuration...</span>
+      </div>
+    )
   }
 
   return (
@@ -43,32 +97,52 @@ export default function AIConfigPage() {
               AI System Status
             </h3>
             <p className="text-secondary-600 dark:text-gray-400 text-sm mb-3">
-              All systems operational and running optimally
+              {isError
+                ? 'Unable to fetch system status'
+                : 'All systems operational and running optimally'}
             </p>
             <div className="flex items-center gap-4">
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Uptime
+                  Model
                 </p>
-                <p className="text-lg font-bold text-green-600 mt-1">99.98%</p>
+                <p className="text-lg font-bold text-green-600 mt-1">{config.modelVersion}</p>
               </div>
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Last Updated
+                  Update Frequency
                 </p>
-                <p className="text-sm text-secondary-900 dark:text-white mt-1">2 hours ago</p>
+                <p className="text-sm text-secondary-900 dark:text-white mt-1 capitalize">
+                  {config.insightUpdateFrequency}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Active Predictions
+                  Confidence
                 </p>
-                <p className="text-lg font-bold text-primary-700 mt-1">1,247</p>
+                <p className="text-lg font-bold text-primary-700 mt-1">
+                  {(Number(config.confidenceThreshold) * 100).toFixed(0)}%
+                </p>
               </div>
             </div>
           </div>
-          <div className="w-4 h-4 bg-green-500 rounded-full animate-pulse"></div>
+          <div className={`w-4 h-4 rounded-full animate-pulse ${isError ? 'bg-red-500' : 'bg-green-500'}`}></div>
         </div>
       </div>
+
+      {/* Success / Error Messages */}
+      {saveSuccess && (
+        <div className="flex items-center gap-2 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+          <CheckCircle size={20} className="text-green-600" />
+          <p className="text-sm text-green-700 dark:text-green-300">Configuration saved successfully.</p>
+        </div>
+      )}
+      {saveMutation.isError && (
+        <div className="flex items-center gap-2 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+          <AlertCircle size={20} className="text-red-600" />
+          <p className="text-sm text-red-700 dark:text-red-300">Failed to save configuration. Please try again.</p>
+        </div>
+      )}
 
       {/* Configuration Form */}
       <div className="space-y-6">
@@ -121,6 +195,7 @@ export default function AIConfigPage() {
                 type="number"
                 name="confidenceThreshold"
                 value={config.confidenceThreshold}
+                onChange={handleChange}
                 step="0.01"
                 min="0"
                 max="1"
@@ -269,11 +344,22 @@ export default function AIConfigPage() {
 
       {/* Actions */}
       <div className="flex gap-3">
-        <button className="btn-primary flex items-center gap-2">
-          <Save size={18} />
-          Save Configuration
+        <button
+          className="btn-primary flex items-center gap-2"
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+        >
+          {saveMutation.isPending ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <Save size={18} />
+          )}
+          {saveMutation.isPending ? 'Saving...' : 'Save Configuration'}
         </button>
-        <button className="btn-secondary flex items-center gap-2">
+        <button
+          className="btn-secondary flex items-center gap-2"
+          onClick={handleReset}
+        >
           <RotateCcw size={18} />
           Reset to Defaults
         </button>

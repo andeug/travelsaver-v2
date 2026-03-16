@@ -7,7 +7,8 @@ import { useAuth } from '../contexts/AuthContext'
 export function SignUpPage() {
   const [step, setStep] = useState(1)
   const [formData, setFormData] = useState({
-    name: '',
+    first_name: '',
+    last_name: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -15,6 +16,7 @@ export function SignUpPage() {
     budget: 'medium',
   })
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const { signup } = useAuth()
   const navigate = useNavigate()
 
@@ -44,17 +46,35 @@ export function SignUpPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError('')
+
     if (step < 3) {
+      if (step === 1) {
+        if (!formData.first_name.trim()) {
+          setError('First name is required')
+          return
+        }
+        if (!formData.email.trim()) {
+          setError('Email is required')
+          return
+        }
+        if (formData.password !== formData.confirmPassword) {
+          setError('Passwords do not match')
+          return
+        }
+      }
       setStep(step + 1)
       return
     }
 
     setLoading(true)
     try {
-      await signup(formData.email, formData.password, formData.name)
+      const firstName = formData.first_name.trim()
+      const lastName = formData.last_name.trim() || firstName
+      await signup(formData.email, formData.password, firstName, lastName)
       navigate('/')
-    } catch (error) {
-      console.error('Signup failed:', error)
+    } catch (err: any) {
+      setError(err.message || 'Signup failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -118,18 +138,33 @@ export function SignUpPage() {
             >
               <h2 className="text-2xl font-bold mb-6">Create Your Account</h2>
 
-              <div>
-                <label className="block text-sm font-semibold mb-2">Full Name</label>
-                <div className="relative">
-                  <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="John Doe"
-                    className="input-field pl-12"
-                    required
-                  />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold mb-2">First Name</label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={formData.first_name}
+                      onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                      placeholder="John"
+                      className="input-field pl-12"
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Last Name</label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={formData.last_name}
+                      onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                      placeholder="Doe"
+                      className="input-field pl-12"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -285,6 +320,13 @@ export function SignUpPage() {
                 A verification email will be sent to <strong>{formData.email}</strong>
               </p>
             </motion.div>
+          )}
+
+          {/* Error Display */}
+          {error && (
+            <div className="mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+              {error}
+            </div>
           )}
 
           {/* Buttons */}

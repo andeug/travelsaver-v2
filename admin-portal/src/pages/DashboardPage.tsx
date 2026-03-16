@@ -1,4 +1,5 @@
 import React from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   AreaChart,
   Area,
@@ -21,9 +22,11 @@ import {
   MessageSquare,
   Zap,
   ArrowRight,
+  Loader2,
 } from 'lucide-react'
+import { adminApi, bookingsApi, supportApi, analyticsApi } from '../services/api'
 
-const revenueData = [
+const fallbackRevenueData = [
   { month: 'Jan', revenue: 45000, target: 50000 },
   { month: 'Feb', revenue: 52000, target: 50000 },
   { month: 'Mar', revenue: 48000, target: 50000 },
@@ -38,7 +41,7 @@ const revenueData = [
   { month: 'Dec', revenue: 105000, target: 50000 },
 ]
 
-const bookingTrends = [
+const fallbackBookingTrends = [
   { week: 'W1', hotel: 245, flights: 320, car: 180 },
   { week: 'W2', hotel: 301, flights: 290, car: 210 },
   { week: 'W3', hotel: 245, flights: 340, car: 220 },
@@ -46,89 +49,23 @@ const bookingTrends = [
   { week: 'W5', hotel: 315, flights: 350, car: 250 },
 ]
 
-const recentBookings = [
-  {
-    id: 'BK001',
-    user: 'John Smith',
-    destination: 'Paris, France',
-    amount: '$2,450',
-    status: 'confirmed',
-    date: '2024-03-10',
-  },
-  {
-    id: 'BK002',
-    user: 'Sarah Johnson',
-    destination: 'Tokyo, Japan',
-    amount: '$3,200',
-    status: 'pending',
-    date: '2024-03-10',
-  },
-  {
-    id: 'BK003',
-    user: 'Michael Chen',
-    destination: 'Barcelona, Spain',
-    amount: '$1,850',
-    status: 'confirmed',
-    date: '2024-03-09',
-  },
-  {
-    id: 'BK004',
-    user: 'Emily Davis',
-    destination: 'New York, USA',
-    amount: '$1,200',
-    status: 'cancelled',
-    date: '2024-03-09',
-  },
-  {
-    id: 'BK005',
-    user: 'David Wilson',
-    destination: 'Dubai, UAE',
-    amount: '$4,100',
-    status: 'confirmed',
-    date: '2024-03-08',
-  },
+const topDestinations = [
+  { name: 'Maasai Mara, Kenya', bookings: 312, percentage: 26 },
+  { name: 'Zanzibar, Tanzania', bookings: 245, percentage: 21 },
+  { name: 'Cape Town, South Africa', bookings: 198, percentage: 17 },
+  { name: 'Victoria Falls, Zimbabwe', bookings: 156, percentage: 13 },
+  { name: 'Serengeti, Tanzania', bookings: 134, percentage: 11 },
 ]
 
-const supportTickets = [
-  { id: 'TK001', user: 'Alice Brown', issue: 'Payment failed', priority: 'high', time: '2h' },
-  { id: 'TK002', user: 'Bob Martinez', issue: 'Booking issue', priority: 'medium', time: '4h' },
-  { id: 'TK003', user: 'Carol White', issue: 'Refund request', priority: 'high', time: '6h' },
-  { id: 'TK004', user: 'Dan Kim', issue: 'Account issue', priority: 'low', time: '1d' },
-  { id: 'TK005', user: 'Eve Taylor', issue: 'Guide question', priority: 'low', time: '2d' },
-]
+const SkeletonBlock = ({ className = '' }: { className?: string }) => (
+  <div className={`animate-pulse bg-gray-200 dark:bg-secondary-700 rounded ${className}`} />
+)
 
-const aiInsights = [
-  {
-    id: 1,
-    title: 'Peak Booking Times',
-    description: 'Users tend to book Friday-Sunday with 45% higher conversion',
-    action: 'Optimize campaigns',
-  },
-  {
-    id: 2,
-    title: 'High Churn Risk',
-    description: '12% of users show signs of dropping off after first month',
-    action: 'Launch retention',
-  },
-  {
-    id: 3,
-    title: 'Popular Routes',
-    description: 'Europe destinations dominate with 58% of total bookings',
-    action: 'Expand content',
-  },
-  {
-    id: 4,
-    title: 'Revenue Optimization',
-    description: 'Bundled packages show 32% higher margins than single items',
-    action: 'Create bundles',
-  },
-  {
-    id: 5,
-    title: 'Mobile Growth',
-    description: 'Mobile bookings increased 67% YoY, now 72% of traffic',
-    action: 'Mobile-first',
-  },
-]
+const SectionSpinner = () => (
+  <div className="flex items-center justify-center py-8">
+    <Loader2 size={24} className="animate-spin text-primary-700" />
+  </div>
+)
 
 const KPICard = ({
   icon: Icon,
@@ -136,33 +73,44 @@ const KPICard = ({
   value,
   change,
   isPositive,
+  isLoading,
 }: {
   icon: React.ComponentType<any>
   label: string
   value: string
   change: string
   isPositive: boolean
+  isLoading?: boolean
 }) => (
   <div className="card">
     <div className="flex items-start justify-between">
       <div>
         <p className="text-secondary-500 text-sm font-medium mb-2">{label}</p>
-        <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">{value}</h3>
-        <div className="flex items-center gap-1 mt-2">
-          {isPositive ? (
-            <TrendingUp size={16} className="text-green-500" />
-          ) : (
-            <TrendingDown size={16} className="text-red-500" />
-          )}
-          <span
-            className={`text-sm font-semibold ${
-              isPositive ? 'text-green-500' : 'text-red-500'
-            }`}
-          >
-            {change}
-          </span>
-          <span className="text-secondary-500 text-sm">vs last month</span>
-        </div>
+        {isLoading ? (
+          <>
+            <SkeletonBlock className="h-9 w-32 mb-2" />
+            <SkeletonBlock className="h-4 w-24" />
+          </>
+        ) : (
+          <>
+            <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">{value}</h3>
+            <div className="flex items-center gap-1 mt-2">
+              {isPositive ? (
+                <TrendingUp size={16} className="text-green-500" />
+              ) : (
+                <TrendingDown size={16} className="text-red-500" />
+              )}
+              <span
+                className={`text-sm font-semibold ${
+                  isPositive ? 'text-green-500' : 'text-red-500'
+                }`}
+              >
+                {change}
+              </span>
+              <span className="text-secondary-500 text-sm">vs last month</span>
+            </div>
+          </>
+        )}
       </div>
       <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
         <Icon size={24} className="text-primary-700" />
@@ -171,7 +119,88 @@ const KPICard = ({
   </div>
 )
 
+function formatKES(amount: number | undefined | null): string {
+  if (amount == null) return 'KES 0'
+  if (amount >= 1_000_000) {
+    return `KES ${(amount / 1_000_000).toFixed(1)}M`
+  }
+  return `KES ${amount.toLocaleString()}`
+}
+
+function formatChange(current: number | undefined, previous: number | undefined): { change: string; isPositive: boolean } {
+  if (!current || !previous || previous === 0) return { change: '+0%', isPositive: true }
+  const pct = ((current - previous) / previous) * 100
+  const sign = pct >= 0 ? '+' : ''
+  return { change: `${sign}${pct.toFixed(1)}%`, isPositive: pct >= 0 }
+}
+
 export default function DashboardPage() {
+  const dashboardQuery = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => adminApi.dashboard(),
+  })
+
+  const trendsQuery = useQuery({
+    queryKey: ['analytics-trends'],
+    queryFn: () => analyticsApi.trends(),
+  })
+
+  const bookingsQuery = useQuery({
+    queryKey: ['recent-bookings'],
+    queryFn: () => bookingsApi.list({ limit: 5, sort: '-created_at' }),
+  })
+
+  const ticketsQuery = useQuery({
+    queryKey: ['recent-tickets'],
+    queryFn: () => supportApi.tickets({ limit: 5, sort: '-created_at' }),
+  })
+
+  const insightsQuery = useQuery({
+    queryKey: ['ai-insights'],
+    queryFn: () => analyticsApi.insights(),
+  })
+
+  const dashboardData = dashboardQuery.data?.data ?? {}
+  const totalUsers = dashboardData.total_users ?? 0
+  const activeBookings = dashboardData.active_bookings ?? 0
+  const revenueMtd = dashboardData.revenue_mtd ?? 0
+  const savingsBalance = dashboardData.savings_balance ?? 0
+
+  const prevUsers = dashboardData.prev_total_users
+  const prevBookings = dashboardData.prev_active_bookings
+  const prevRevenue = dashboardData.prev_revenue_mtd
+  const prevSavings = dashboardData.prev_savings_balance
+
+  const usersChange = formatChange(totalUsers, prevUsers)
+  const bookingsChange = formatChange(activeBookings, prevBookings)
+  const revenueChange = formatChange(revenueMtd, prevRevenue)
+  const savingsChange = formatChange(savingsBalance, prevSavings)
+
+  const trendsData = trendsQuery.data?.data ?? {}
+  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : fallbackRevenueData
+  const bookingTrendsData = trendsData.booking_trends?.length ? trendsData.booking_trends : fallbackBookingTrends
+
+  const recentBookings = (() => {
+    const raw = bookingsQuery.data?.data
+    if (Array.isArray(raw)) return raw
+    if (raw?.items && Array.isArray(raw.items)) return raw.items
+    return []
+  })()
+
+  const supportTickets = (() => {
+    const raw = ticketsQuery.data?.data
+    if (Array.isArray(raw)) return raw
+    if (raw?.items && Array.isArray(raw.items)) return raw.items
+    return []
+  })()
+
+  const aiInsights = (() => {
+    const raw = insightsQuery.data?.data
+    if (Array.isArray(raw)) return raw
+    if (raw?.items && Array.isArray(raw.items)) return raw.items
+    return []
+  })()
+
   return (
     <div className="space-y-8">
       {/* Page Header */}
@@ -189,30 +218,34 @@ export default function DashboardPage() {
         <KPICard
           icon={Users}
           label="Total Users"
-          value="24,580"
-          change="+12.5%"
-          isPositive={true}
+          value={totalUsers.toLocaleString()}
+          change={usersChange.change}
+          isPositive={usersChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
         />
         <KPICard
           icon={Briefcase}
           label="Active Bookings"
-          value="1,247"
-          change="+8.2%"
-          isPositive={true}
+          value={activeBookings.toLocaleString()}
+          change={bookingsChange.change}
+          isPositive={bookingsChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
         />
         <KPICard
           icon={DollarSign}
           label="Revenue (MTD)"
-          value="$485,230"
-          change="+18.7%"
-          isPositive={true}
+          value={formatKES(revenueMtd)}
+          change={revenueChange.change}
+          isPositive={revenueChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
         />
         <KPICard
           icon={PiggyBank}
           label="Savings Balance"
-          value="$1.2M"
-          change="-2.1%"
-          isPositive={false}
+          value={formatKES(savingsBalance)}
+          change={savingsChange.change}
+          isPositive={savingsChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
         />
       </div>
 
@@ -226,27 +259,31 @@ export default function DashboardPage() {
             </h3>
             <p className="text-secondary-500 text-sm">Last 12 months</p>
           </div>
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={revenueData}>
-              <defs>
-                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0f766e" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Area
-                type="monotone"
-                dataKey="revenue"
-                stroke="#0f766e"
-                fillOpacity={1}
-                fill="url(#colorRevenue)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          {trendsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={revenueChartData}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0f766e" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#0f766e"
+                  fillOpacity={1}
+                  fill="url(#colorRevenue)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         {/* Top Destinations */}
@@ -255,13 +292,7 @@ export default function DashboardPage() {
             Top Destinations
           </h3>
           <div className="space-y-3">
-            {[
-              { name: 'Paris, France', bookings: 245, percentage: 24 },
-              { name: 'Tokyo, Japan', bookings: 198, percentage: 20 },
-              { name: 'New York, USA', bookings: 156, percentage: 16 },
-              { name: 'Barcelona, Spain', bookings: 134, percentage: 14 },
-              { name: 'Dubai, UAE', bookings: 109, percentage: 11 },
-            ].map((dest) => (
+            {topDestinations.map((dest) => (
               <div key={dest.name}>
                 <div className="flex justify-between mb-1">
                   <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">
@@ -289,18 +320,22 @@ export default function DashboardPage() {
           </h3>
           <p className="text-secondary-500 text-sm">This month by booking type</p>
         </div>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={bookingTrends}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="week" />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="hotel" stackId="a" fill="#0f766e" radius={[8, 8, 0, 0]} />
-            <Bar dataKey="flights" stackId="a" fill="#14b8a6" radius={[8, 8, 0, 0]} />
-            <Bar dataKey="car" stackId="a" fill="#99f6e4" radius={[8, 8, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        {trendsQuery.isLoading ? (
+          <SectionSpinner />
+        ) : (
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={bookingTrendsData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="week" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="hotel" stackId="a" fill="#0f766e" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="flights" stackId="a" fill="#14b8a6" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="car" stackId="a" fill="#99f6e4" radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -314,39 +349,45 @@ export default function DashboardPage() {
               View All <ArrowRight size={16} />
             </a>
           </div>
-          <div className="space-y-3">
-            {recentBookings.map((booking) => (
-              <div
-                key={booking.id}
-                className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
-              >
-                <div>
-                  <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                    {booking.user}
-                  </p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400">
-                    {booking.destination}
-                  </p>
+          {bookingsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : recentBookings.length === 0 ? (
+            <p className="text-secondary-500 text-sm text-center py-4">No recent bookings found.</p>
+          ) : (
+            <div className="space-y-3">
+              {recentBookings.map((booking: any) => (
+                <div
+                  key={booking.id}
+                  className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
+                >
+                  <div>
+                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                      Booking #{booking.id}
+                    </p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400">
+                      {booking.destination_id ?? booking.destination ?? 'Unknown destination'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                      KES {(booking.total_amount ?? 0).toLocaleString()}
+                    </p>
+                    <span
+                      className={`badge text-xs ${
+                        booking.status === 'confirmed'
+                          ? 'badge-success'
+                          : booking.status === 'pending'
+                            ? 'badge-warning'
+                            : 'badge-danger'
+                      }`}
+                    >
+                      {(booking.status ?? 'unknown').charAt(0).toUpperCase() + (booking.status ?? 'unknown').slice(1)}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                    {booking.amount}
-                  </p>
-                  <span
-                    className={`badge text-xs ${
-                      booking.status === 'confirmed'
-                        ? 'badge-success'
-                        : booking.status === 'pending'
-                          ? 'badge-warning'
-                          : 'badge-danger'
-                    }`}
-                  >
-                    {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Support Tickets */}
@@ -359,37 +400,45 @@ export default function DashboardPage() {
               View All <ArrowRight size={16} />
             </a>
           </div>
-          <div className="space-y-3">
-            {supportTickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
-              >
-                <div>
-                  <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                    {ticket.user}
-                  </p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400">{ticket.issue}</p>
+          {ticketsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : supportTickets.length === 0 ? (
+            <p className="text-secondary-500 text-sm text-center py-4">No recent tickets found.</p>
+          ) : (
+            <div className="space-y-3">
+              {supportTickets.map((ticket: any) => (
+                <div
+                  key={ticket.id}
+                  className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
+                >
+                  <div>
+                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                      {ticket.user ?? ticket.user_id ?? `Ticket #${ticket.id}`}
+                    </p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400">
+                      {ticket.issue ?? ticket.subject ?? ticket.title ?? 'No description'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span
+                      className={`badge text-xs ${
+                        (ticket.priority ?? 'low') === 'high'
+                          ? 'badge-danger'
+                          : (ticket.priority ?? 'low') === 'medium'
+                            ? 'badge-warning'
+                            : 'badge-info'
+                      }`}
+                    >
+                      {(ticket.priority ?? 'low').charAt(0).toUpperCase() + (ticket.priority ?? 'low').slice(1)}
+                    </span>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
+                      {ticket.time ?? ticket.created_at ?? ''}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span
-                    className={`badge text-xs ${
-                      ticket.priority === 'high'
-                        ? 'badge-danger'
-                        : ticket.priority === 'medium'
-                          ? 'badge-warning'
-                          : 'badge-info'
-                    }`}
-                  >
-                    {ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)}
-                  </span>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
-                    {ticket.time} ago
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -399,24 +448,30 @@ export default function DashboardPage() {
           <Zap size={24} className="text-accent-500" />
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white">AI Insights</h3>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          {aiInsights.map((insight) => (
-            <div
-              key={insight.id}
-              className="p-4 border border-gray-200 dark:border-secondary-700 rounded-lg hover:shadow-md dark:hover:bg-secondary-700 transition-all"
-            >
-              <h4 className="font-semibold text-secondary-900 dark:text-white text-sm mb-2">
-                {insight.title}
-              </h4>
-              <p className="text-xs text-secondary-600 dark:text-gray-400 mb-4">
-                {insight.description}
-              </p>
-              <button className="text-xs font-medium text-primary-700 hover:text-primary-800 flex items-center gap-1">
-                {insight.action} <ArrowRight size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
+        {insightsQuery.isLoading ? (
+          <SectionSpinner />
+        ) : aiInsights.length === 0 ? (
+          <p className="text-secondary-500 text-sm text-center py-4">No insights available yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {aiInsights.map((insight: any, index: number) => (
+              <div
+                key={insight.id ?? index}
+                className="p-4 border border-gray-200 dark:border-secondary-700 rounded-lg hover:shadow-md dark:hover:bg-secondary-700 transition-all"
+              >
+                <h4 className="font-semibold text-secondary-900 dark:text-white text-sm mb-2">
+                  {insight.title}
+                </h4>
+                <p className="text-xs text-secondary-600 dark:text-gray-400 mb-4">
+                  {insight.description}
+                </p>
+                <button className="text-xs font-medium text-primary-700 hover:text-primary-800 flex items-center gap-1">
+                  {insight.action ?? 'View details'} <ArrowRight size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Quick Actions */}

@@ -1,19 +1,45 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, MapPin, Users, Calendar, Hotel, Plane, Car, Shield } from 'lucide-react'
+import { Check, ChevronRight, MapPin, Users, Calendar, Hotel, Plane, Car, Shield, Loader2 } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { bookingsApi, walletApi } from '../services/api'
 
 export function BookingPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const destinationId = searchParams.get('destination') || ''
+
   const [currentStep, setCurrentStep] = useState(1)
+  const [bookingError, setBookingError] = useState('')
   const [formData, setFormData] = useState({
-    destination: 'Paris, France',
+    destination: searchParams.get('name') || 'Paris, France',
     startDate: '2026-06-15',
     endDate: '2026-06-22',
     travelers: 2,
-    hotel: null,
-    flight: null,
+    hotel: null as number | null,
+    flight: null as number | null,
     carRental: false,
     insurance: false,
     paymentMethod: 'wallet',
+  })
+
+  const { data: walletData } = useQuery({
+    queryKey: ['wallet-balance'],
+    queryFn: () => walletApi.balance(),
+  })
+
+  const walletBalance = walletData?.data?.balance ?? 0
+  const walletCurrency = walletData?.data?.currency ?? 'KES'
+
+  const createBooking = useMutation({
+    mutationFn: (data: any) => bookingsApi.create(data),
+    onSuccess: () => {
+      navigate('/dashboard/bookings')
+    },
+    onError: (error: any) => {
+      setBookingError(error.response?.data?.detail || error.message || 'Booking failed. Please try again.')
+    },
   })
 
   const steps = [
@@ -30,7 +56,7 @@ export function BookingPage() {
       id: 1,
       name: 'Le Marais Boutique Hotel',
       rating: 4.8,
-      price: 180,
+      price: 18000,
       image: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=400&h=250&fit=crop',
       amenities: ['WiFi', 'Breakfast', 'Pool'],
     },
@@ -38,7 +64,7 @@ export function BookingPage() {
       id: 2,
       name: 'Eiffel Tower View Apartment',
       rating: 4.9,
-      price: 250,
+      price: 25000,
       image: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=400&h=250&fit=crop',
       amenities: ['Kitchen', 'Balcony', 'WiFi'],
     },
@@ -46,7 +72,7 @@ export function BookingPage() {
       id: 3,
       name: 'Budget Hostel Central',
       rating: 4.5,
-      price: 85,
+      price: 8500,
       image: 'https://images.unsplash.com/photo-1586195538326-c5793b4547f9?w=400&h=250&fit=crop',
       amenities: ['Social Area', 'WiFi', 'Lockers'],
     },
@@ -60,7 +86,7 @@ export function BookingPage() {
       arrival: '20:30',
       duration: '11h 30m',
       stops: 'Direct',
-      price: 520,
+      price: 52000,
       seats: 8,
     },
     {
@@ -70,7 +96,7 @@ export function BookingPage() {
       arrival: '04:30+1',
       duration: '12h 30m',
       stops: '1 Stop',
-      price: 380,
+      price: 38000,
       seats: 12,
     },
     {
@@ -80,7 +106,7 @@ export function BookingPage() {
       arrival: '06:00+1',
       duration: '11h 00m',
       stops: 'Direct',
-      price: 590,
+      price: 59000,
       seats: 5,
     },
   ]
@@ -88,9 +114,23 @@ export function BookingPage() {
   const nights = 7
   const hotelPrice = formData.hotel ? hotels[formData.hotel - 1].price * nights : 0
   const flightPrice = formData.flight ? flights[formData.flight - 1].price : 0
-  const carRentalPrice = formData.carRental ? 45 * nights : 0
-  const insurancePrice = formData.insurance ? 120 : 0
+  const carRentalPrice = formData.carRental ? 4500 * nights : 0
+  const insurancePrice = formData.insurance ? 12000 : 0
   const totalPrice = hotelPrice + flightPrice + carRentalPrice + insurancePrice
+
+  const handleCompleteBooking = () => {
+    setBookingError('')
+    createBooking.mutate({
+      destination_id: destinationId || undefined,
+      booking_type: 'hotel',
+      check_in_date: formData.startDate,
+      check_out_date: formData.endDate,
+      num_guests: formData.travelers,
+      total_amount: totalPrice,
+      currency: 'KES',
+      payment_method: formData.paymentMethod,
+    })
+  }
 
   const renderStep = () => {
     switch (currentStep) {
@@ -174,14 +214,14 @@ export function BookingPage() {
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold mb-2">{hotel.name}</h3>
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-sm text-gray-600">★ {hotel.rating}</span>
+                      <span className="text-sm text-gray-600">&#9733; {hotel.rating}</span>
                     </div>
                     <div className="flex gap-2 mb-3">
                       {hotel.amenities.map((amenity) => (
                         <span key={amenity} className="badge-primary text-xs">{amenity}</span>
                       ))}
                     </div>
-                    <div className="text-xl font-bold text-teal-600">${hotel.price}/night</div>
+                    <div className="text-xl font-bold text-teal-600">KES {hotel.price.toLocaleString()}/night</div>
                   </div>
                   {formData.hotel === hotel.id && (
                     <Check className="w-6 h-6 text-teal-600" />
@@ -214,7 +254,7 @@ export function BookingPage() {
                     <p className="text-sm text-gray-600">{flight.stops}</p>
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-bold text-teal-600">${flight.price}</div>
+                    <div className="text-2xl font-bold text-teal-600">KES {flight.price.toLocaleString()}</div>
                     <div className="text-sm text-gray-600">{flight.seats} seats left</div>
                   </div>
                 </div>
@@ -258,7 +298,7 @@ export function BookingPage() {
                 />
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold mb-1">Add Car Rental</h3>
-                  <p className="text-gray-600">$45 per day (7 days = $315)</p>
+                  <p className="text-gray-600">KES 4,500 per day (7 days = KES {(4500 * 7).toLocaleString()})</p>
                 </div>
               </div>
             </div>
@@ -306,7 +346,7 @@ export function BookingPage() {
                   <h3 className="text-lg font-semibold mb-1">Travel Insurance</h3>
                   <p className="text-gray-600">Covers cancellation, medical, and lost luggage</p>
                 </div>
-                <div className="text-xl font-bold text-teal-600">+$120</div>
+                <div className="text-xl font-bold text-teal-600">+KES 12,000</div>
               </div>
             </div>
             {formData.insurance && (
@@ -315,15 +355,15 @@ export function BookingPage() {
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    Trip cancellation up to $5,000
+                    Trip cancellation up to KES 500,000
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    Medical coverage up to $100,000
+                    Medical coverage up to KES 10,000,000
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    Lost luggage coverage up to $2,500
+                    Lost luggage coverage up to KES 250,000
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -348,35 +388,37 @@ export function BookingPage() {
               <div className="space-y-4 pb-6 border-b">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Hotel ({nights} nights)</span>
-                  <span className="font-semibold">${hotelPrice}</span>
+                  <span className="font-semibold">KES {hotelPrice.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Flight</span>
-                  <span className="font-semibold">${flightPrice}</span>
+                  <span className="font-semibold">KES {flightPrice.toLocaleString()}</span>
                 </div>
                 {formData.carRental && (
                   <div className="flex justify-between">
                     <span className="text-gray-600">Car Rental ({nights} days)</span>
-                    <span className="font-semibold">${carRentalPrice}</span>
+                    <span className="font-semibold">KES {carRentalPrice.toLocaleString()}</span>
                   </div>
                 )}
                 {formData.insurance && (
                   <div className="flex justify-between">
                     <span className="text-gray-600">Travel Insurance</span>
-                    <span className="font-semibold">${insurancePrice}</span>
+                    <span className="font-semibold">KES {insurancePrice.toLocaleString()}</span>
                   </div>
                 )}
               </div>
               <div className="flex justify-between items-center pt-6">
                 <span className="text-xl font-semibold">Total</span>
-                <span className="text-4xl font-bold text-teal-600">${totalPrice}</span>
+                <span className="text-4xl font-bold text-teal-600">KES {totalPrice.toLocaleString()}</span>
               </div>
             </div>
 
             <div className="card p-6">
               <h3 className="font-semibold mb-4">Payment Method</h3>
               <div className="space-y-3">
-                <label className="flex items-center gap-3 p-4 border-2 border-teal-600 rounded-lg cursor-pointer">
+                <label className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer ${
+                  formData.paymentMethod === 'wallet' ? 'border-teal-600' : 'border-gray-200 hover:border-gray-300'
+                }`}>
                   <input
                     type="radio"
                     name="payment"
@@ -385,9 +427,13 @@ export function BookingPage() {
                     onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
                   />
                   <span className="font-semibold">TravelSaver Wallet</span>
-                  <span className="ml-auto text-teal-600">Balance: $2,500</span>
+                  <span className="ml-auto text-teal-600">
+                    Balance: {walletCurrency} {walletBalance.toLocaleString()}
+                  </span>
                 </label>
-                <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-gray-300">
+                <label className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer ${
+                  formData.paymentMethod === 'card' ? 'border-teal-600' : 'border-gray-200 hover:border-gray-300'
+                }`}>
                   <input
                     type="radio"
                     name="payment"
@@ -397,8 +443,26 @@ export function BookingPage() {
                   />
                   <span className="font-semibold">Credit Card</span>
                 </label>
+                <label className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer ${
+                  formData.paymentMethod === 'mpesa' ? 'border-teal-600' : 'border-gray-200 hover:border-gray-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="mpesa"
+                    checked={formData.paymentMethod === 'mpesa'}
+                    onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
+                  />
+                  <span className="font-semibold">M-Pesa</span>
+                </label>
               </div>
             </div>
+
+            {bookingError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                {bookingError}
+              </div>
+            )}
           </motion.div>
         )
 
@@ -472,7 +536,7 @@ export function BookingPage() {
               <hr />
               <div className="text-right">
                 <div className="text-gray-600 text-sm mb-1">Total Price</div>
-                <div className="text-3xl font-bold text-teal-600">${totalPrice}</div>
+                <div className="text-3xl font-bold text-teal-600">KES {totalPrice.toLocaleString()}</div>
               </div>
             </div>
           </div>
@@ -495,8 +559,19 @@ export function BookingPage() {
               Next <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
-            <button className="btn-primary">
-              Complete Booking
+            <button
+              onClick={handleCompleteBooking}
+              disabled={createBooking.isPending}
+              className="btn-primary flex items-center gap-2 disabled:opacity-50"
+            >
+              {createBooking.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'Complete Booking'
+              )}
             </button>
           )}
         </div>

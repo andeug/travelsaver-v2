@@ -1,70 +1,56 @@
 import React, { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Send, Paperclip } from 'lucide-react'
-
-const mockTicketDetail = {
-  id: 'TK001',
-  subject: 'Payment failed on booking',
-  user: {
-    name: 'Alice Brown',
-    email: 'alice.brown@example.com',
-    phone: '+1 (555) 987-6543',
-  },
-  priority: 'high',
-  status: 'open',
-  category: 'Billing',
-  created: '2024-03-10 14:32:00',
-  lastUpdated: '2024-03-10 16:45:00',
-  description:
-    'I attempted to book a hotel in Paris but my payment keeps getting declined. I have tried multiple cards but the system returns an error. Please help.',
-  messages: [
-    {
-      id: 1,
-      author: 'Alice Brown',
-      role: 'Customer',
-      message: 'I attempted to book a hotel in Paris but my payment keeps getting declined.',
-      time: '2024-03-10 14:32:00',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=alice',
-    },
-    {
-      id: 2,
-      author: 'Support Team - John',
-      role: 'Support',
-      message:
-        'Thank you for contacting us! I understand your frustration. Let me check your account and see what might be causing the issue.',
-      time: '2024-03-10 15:10:00',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john',
-    },
-    {
-      id: 3,
-      author: 'Alice Brown',
-      role: 'Customer',
-      message:
-        'I have tried 3 different credit cards. This is very frustrating. I need this to be resolved urgently.',
-      time: '2024-03-10 15:45:00',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=alice',
-    },
-    {
-      id: 4,
-      author: 'Support Team - John',
-      role: 'Support',
-      message:
-        'I found the issue! There was a temporary payment gateway issue on our end. This has now been fixed. Please try again.',
-      time: '2024-03-10 16:20:00',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john',
-    },
-  ],
-}
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Send, Paperclip, Loader2, AlertCircle } from 'lucide-react'
+import { supportApi } from '../../services/api'
 
 export default function TicketDetailPage() {
   const { id } = useParams()
+  const queryClient = useQueryClient()
   const [newMessage, setNewMessage] = useState('')
-  const [selectedAction, setSelectedAction] = useState<string | null>(null)
-  const ticket = mockTicketDetail
+
+  const {
+    data: ticketData,
+    isLoading: ticketLoading,
+    isError: ticketError,
+  } = useQuery({
+    queryKey: ['ticket', id],
+    queryFn: () => supportApi.getTicket(id!),
+    enabled: !!id,
+  })
+
+  const {
+    data: messagesData,
+    isLoading: messagesLoading,
+  } = useQuery({
+    queryKey: ['ticket-messages', id],
+    queryFn: () => supportApi.getMessages(id!),
+    enabled: !!id,
+  })
+
+  const sendMessageMutation = useMutation({
+    mutationFn: (data: { message: string }) => supportApi.addMessage(id!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ticket-messages', id] })
+      setNewMessage('')
+    },
+  })
+
+  const updateTicketMutation = useMutation({
+    mutationFn: (data: any) => supportApi.updateTicket(id!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ticket', id] })
+      queryClient.invalidateQueries({ queryKey: ['tickets'] })
+    },
+  })
+
+  const ticket = ticketData?.data?.data ?? ticketData?.data
+  const messages = messagesData?.data?.data ?? messagesData?.data ?? []
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'high':
+      case 'urgent':
         return 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
       case 'medium':
         return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
@@ -76,12 +62,75 @@ export default function TicketDetailPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'open':
-        return 'bg-red-100 dark:bg-red-900'
-      case 'in-progress':
-        return 'bg-yellow-100 dark:bg-yellow-900'
+        return 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
+      case 'in_progress':
+        return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
+      case 'resolved':
+      case 'closed':
+        return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'
       default:
-        return 'bg-green-100 dark:bg-green-900'
+        return 'bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200'
     }
+  }
+
+  const formatStatus = (status: string) => {
+    return status
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+  }
+
+  const formatDateTime = (dateStr: string) => {
+    if (!dateStr) return ''
+    return new Date(dateStr).toLocaleString()
+  }
+
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return
+    sendMessageMutation.mutate({ message: newMessage })
+  }
+
+  const handleResolve = () => {
+    updateTicketMutation.mutate({ status: 'resolved' })
+  }
+
+  const handleClose = () => {
+    updateTicketMutation.mutate({ status: 'closed' })
+  }
+
+  const handleChangePriority = () => {
+    const nextPriority: Record<string, string> = {
+      low: 'medium',
+      medium: 'high',
+      high: 'urgent',
+      urgent: 'low',
+    }
+    if (ticket?.priority) {
+      updateTicketMutation.mutate({ priority: nextPriority[ticket.priority] || 'medium' })
+    }
+  }
+
+  if (ticketLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
+        <span className="ml-3 text-secondary-600 dark:text-gray-400">Loading ticket...</span>
+      </div>
+    )
+  }
+
+  if (ticketError || !ticket) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <div className="flex items-center">
+          <AlertCircle className="w-8 h-8 text-red-500" />
+          <span className="ml-3 text-red-600">Failed to load ticket details.</span>
+        </div>
+        <Link to="/support/tickets" className="btn-primary">
+          Back to Tickets
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -108,14 +157,14 @@ export default function TicketDetailPage() {
               ticket.priority
             )}`}
           >
-            {ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)} Priority
+            {ticket.priority?.charAt(0).toUpperCase() + ticket.priority?.slice(1)} Priority
           </span>
           <span
             className={`px-4 py-2 rounded-lg font-semibold text-sm ${getStatusColor(
               ticket.status
             )}`}
           >
-            {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
+            {formatStatus(ticket.status)}
           </span>
         </div>
       </div>
@@ -123,33 +172,14 @@ export default function TicketDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Customer Info */}
+          {/* Ticket Description */}
           <div className="card">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Customer Information
+              Description
             </h3>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Name
-                </p>
-                <p className="font-semibold text-secondary-900 dark:text-white mt-1">
-                  {ticket.user.name}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Email
-                </p>
-                <p className="text-secondary-700 dark:text-gray-300 mt-1">{ticket.user.email}</p>
-              </div>
-              <div>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
-                  Phone
-                </p>
-                <p className="text-secondary-700 dark:text-gray-300 mt-1">{ticket.user.phone}</p>
-              </div>
-            </div>
+            <p className="text-secondary-700 dark:text-gray-300">
+              {ticket.description || 'No description provided.'}
+            </p>
           </div>
 
           {/* Conversation */}
@@ -158,37 +188,51 @@ export default function TicketDetailPage() {
               Conversation
             </h3>
             <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
-              {ticket.messages.map((msg) => (
-                <div key={msg.id} className={`flex gap-3 ${msg.role === 'Support' ? 'flex-row-reverse' : ''}`}>
-                  <img
-                    src={msg.avatar}
-                    alt={msg.author}
-                    className="w-10 h-10 rounded-full flex-shrink-0"
-                  />
-                  <div className={msg.role === 'Support' ? 'text-right' : ''}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                        {msg.author}
-                      </p>
-                      <span className="text-xs text-secondary-500 dark:text-gray-400">
-                        {msg.role}
-                      </span>
-                    </div>
-                    <div
-                      className={`inline-block p-4 rounded-lg max-w-xs ${
-                        msg.role === 'Support'
-                          ? 'bg-primary-100 dark:bg-primary-900 text-primary-900 dark:text-primary-100'
-                          : 'bg-gray-100 dark:bg-secondary-700 text-secondary-900 dark:text-gray-100'
-                      }`}
-                    >
-                      <p className="text-sm">{msg.message}</p>
-                    </div>
-                    <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
-                      {msg.time}
-                    </p>
-                  </div>
+              {messagesLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary-700" />
+                  <span className="ml-2 text-secondary-500">Loading messages...</span>
                 </div>
-              ))}
+              ) : messages.length === 0 ? (
+                <p className="text-center text-secondary-500 dark:text-gray-400 py-8">
+                  No messages yet. Start the conversation below.
+                </p>
+              ) : (
+                messages.map((msg: any) => {
+                  const isSupport = msg.role === 'support' || msg.role === 'admin' || msg.sender_type === 'admin'
+                  return (
+                    <div key={msg.id} className={`flex gap-3 ${isSupport ? 'flex-row-reverse' : ''}`}>
+                      <div className="w-10 h-10 rounded-full flex-shrink-0 bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
+                        <span className="text-sm font-bold text-primary-700">
+                          {(msg.author || msg.sender_name || (isSupport ? 'S' : 'C')).charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <div className={isSupport ? 'text-right' : ''}>
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-semibold text-secondary-900 dark:text-white text-sm">
+                            {msg.author || msg.sender_name || (isSupport ? 'Support' : 'Customer')}
+                          </p>
+                          <span className="text-xs text-secondary-500 dark:text-gray-400">
+                            {isSupport ? 'Support' : 'Customer'}
+                          </span>
+                        </div>
+                        <div
+                          className={`inline-block p-4 rounded-lg max-w-xs ${
+                            isSupport
+                              ? 'bg-primary-100 dark:bg-primary-900 text-primary-900 dark:text-primary-100'
+                              : 'bg-gray-100 dark:bg-secondary-700 text-secondary-900 dark:text-gray-100'
+                          }`}
+                        >
+                          <p className="text-sm">{msg.message || msg.content || msg.body}</p>
+                        </div>
+                        <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
+                          {formatDateTime(msg.created_at || msg.time)}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
 
             {/* Reply Box */}
@@ -206,11 +250,22 @@ export default function TicketDetailPage() {
                     <Paperclip size={18} />
                     <span className="text-sm font-medium">Attach Files</span>
                   </button>
-                  <button className="btn-primary flex items-center gap-2">
-                    <Send size={18} />
-                    Send Reply
+                  <button
+                    className="btn-primary flex items-center gap-2"
+                    onClick={handleSendMessage}
+                    disabled={sendMessageMutation.isPending || !newMessage.trim()}
+                  >
+                    {sendMessageMutation.isPending ? (
+                      <Loader2 size={18} className="animate-spin" />
+                    ) : (
+                      <Send size={18} />
+                    )}
+                    {sendMessageMutation.isPending ? 'Sending...' : 'Send Reply'}
                   </button>
                 </div>
+                {sendMessageMutation.isError && (
+                  <p className="text-sm text-red-600">Failed to send message. Please try again.</p>
+                )}
               </div>
             </div>
           </div>
@@ -228,19 +283,29 @@ export default function TicketDetailPage() {
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
                   Category
                 </p>
-                <p className="text-secondary-900 dark:text-white mt-1">{ticket.category}</p>
+                <p className="text-secondary-900 dark:text-white mt-1">{ticket.category || '-'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
+                  User ID
+                </p>
+                <p className="text-secondary-900 dark:text-white mt-1">{ticket.user_id || '-'}</p>
               </div>
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
                   Created
                 </p>
-                <p className="text-secondary-900 dark:text-white mt-1">{ticket.created}</p>
+                <p className="text-secondary-900 dark:text-white mt-1">
+                  {formatDateTime(ticket.created_at)}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-secondary-600 dark:text-gray-400 uppercase font-semibold">
                   Last Updated
                 </p>
-                <p className="text-secondary-900 dark:text-white mt-1">{ticket.lastUpdated}</p>
+                <p className="text-secondary-900 dark:text-white mt-1">
+                  {formatDateTime(ticket.updated_at)}
+                </p>
               </div>
             </div>
           </div>
@@ -251,15 +316,34 @@ export default function TicketDetailPage() {
               Actions
             </h3>
             <div className="space-y-2">
-              <button className="btn-primary w-full text-sm">Resolve Ticket</button>
-              <button className="btn-secondary w-full text-sm">Change Priority</button>
+              <button
+                className="btn-primary w-full text-sm"
+                onClick={handleResolve}
+                disabled={updateTicketMutation.isPending || ticket.status === 'resolved'}
+              >
+                {updateTicketMutation.isPending ? 'Updating...' : 'Resolve Ticket'}
+              </button>
+              <button
+                className="btn-secondary w-full text-sm"
+                onClick={handleChangePriority}
+                disabled={updateTicketMutation.isPending}
+              >
+                Change Priority
+              </button>
               <button className="btn-ghost w-full border border-gray-300 dark:border-secondary-600 text-sm">
                 Assign to Team
               </button>
-              <button className="btn-ghost w-full border border-red-300 dark:border-red-600 text-red-600 dark:text-red-400 text-sm">
+              <button
+                className="btn-ghost w-full border border-red-300 dark:border-red-600 text-red-600 dark:text-red-400 text-sm"
+                onClick={handleClose}
+                disabled={updateTicketMutation.isPending || ticket.status === 'closed'}
+              >
                 Close Ticket
               </button>
             </div>
+            {updateTicketMutation.isError && (
+              <p className="text-sm text-red-600 mt-2">Failed to update ticket.</p>
+            )}
           </div>
 
           {/* Suggested Actions */}
