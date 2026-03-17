@@ -25,6 +25,8 @@ import {
   Comment,
   PostListFilters,
 } from '../services/community';
+import { ErrorFallback } from '../components/ErrorFallback';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 
 const SORT_OPTIONS: { label: string; value: 'recent' | 'popular' }[] = [
   { label: 'Recent', value: 'recent' },
@@ -241,25 +243,47 @@ export default function CommunityScreen() {
     </View>
   );
 
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.headerRow}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+        </TouchableOpacity>
+        <Text style={styles.title}>Community</Text>
+        <View style={{ width: 40 }} />
+      </View>
+    </View>
+  );
+
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={styles.container}>
+        {header}
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="card" count={3} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && posts.length === 0) {
+    return (
+      <SafeAreaView style={styles.container}>
+        {header}
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchPosts();
+          }}
+        />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Community</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      </View>
+      {header}
 
       <View style={styles.sortRow}>
         {SORT_OPTIONS.map((opt) => (
@@ -275,37 +299,27 @@ export default function CommunityScreen() {
         ))}
       </View>
 
-      {error ? (
-        <View style={styles.errorContainer}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchPosts}>
-            <Text style={styles.retryText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={COLORS.primary}
-            />
-          }
-        >
-          {posts.length === 0 ? (
-            <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="account-group-outline" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyTitle}>No posts yet</Text>
-              <Text style={styles.emptySubtitle}>Be the first to share your travel experience!</Text>
-            </View>
-          ) : (
-            posts.map(renderPost)
-          )}
-          <View style={{ height: 100 }} />
-        </ScrollView>
-      )}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
+      >
+        {posts.length === 0 ? (
+          <View style={styles.emptyState}>
+            <MaterialCommunityIcons name="account-group-outline" size={48} color={COLORS.gray400} />
+            <Text style={styles.emptyTitle}>No posts yet</Text>
+            <Text style={styles.emptySubtitle}>Be the first to share your travel experience!</Text>
+          </View>
+        ) : (
+          posts.map(renderPost)
+        )}
+        <View style={{ height: 100 }} />
+      </ScrollView>
 
       {/* FAB - Create Post */}
       <TouchableOpacity

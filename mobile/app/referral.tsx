@@ -18,6 +18,7 @@ import { COLORS, SHADOWS } from '../constants/colors';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useRefreshControl } from '../hooks/useRefreshControl';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 import {
   ReferralService,
   ReferralStats,
@@ -97,8 +98,18 @@ export default function ReferralScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Invite Friends</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader width="100%" height={160} borderRadius={16} />
+          <View style={{ marginTop: 16 }}>
+            <SkeletonLoader variant="list-item" count={3} />
+          </View>
         </View>
       </SafeAreaView>
     );

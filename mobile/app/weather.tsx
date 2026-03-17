@@ -19,6 +19,8 @@ import {
   TravelAdvisory,
 } from '../services/weather';
 import { useTheme } from '../contexts/ThemeContext';
+import { ErrorFallback } from '../components/ErrorFallback';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 
 interface DestinationWeather {
   id: string;
@@ -326,43 +328,59 @@ export default function WeatherScreen() {
     );
   };
 
+  const header = (
+    <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+      <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+        <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+      </TouchableOpacity>
+      <Text style={[styles.title, { color: theme.text }]}>Weather</Text>
+      <View style={{ width: 40 }} />
+    </View>
+  );
+
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        {header}
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader width="100%" height={200} borderRadius={16} />
+          <View style={{ marginTop: 16 }}>
+            <SkeletonLoader width="100%" height={100} borderRadius={12} />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && destinations.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        {header}
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchWeather();
+          }}
+        />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: theme.text }]}>Weather</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      {header}
 
-      {error ? (
-        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchWeather}>
-            <Text style={styles.retryText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={COLORS.primary}
-            />
-          }
-        >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
+      >
           {/* Search */}
           <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
@@ -411,7 +429,6 @@ export default function WeatherScreen() {
 
           <View style={{ height: 32 }} />
         </ScrollView>
-      )}
     </SafeAreaView>
   );
 }

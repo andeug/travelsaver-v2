@@ -196,7 +196,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter basename="/admin">
+          <BrowserRouter>
             <AppRoutes />
           </BrowserRouter>
         </AuthProvider>

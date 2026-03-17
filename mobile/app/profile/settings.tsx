@@ -23,6 +23,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAppStore } from '../../stores/appStore';
 import { ApiClient } from '../../services/api';
 import { BiometricService } from '../../services/biometric';
+import { SkeletonLoader } from '../../components/SkeletonLoader';
 
 // ── Storage Keys ──────────────────────────────────────────────────────────
 
@@ -270,8 +271,10 @@ export default function SettingsScreen() {
 
   if (loadingSettings) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="list-item" count={5} />
+        </View>
       </View>
     );
   }

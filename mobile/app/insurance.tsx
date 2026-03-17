@@ -21,6 +21,8 @@ import {
   InsuranceClaim,
 } from '../services/insurance';
 import { useTheme } from '../contexts/ThemeContext';
+import { ErrorFallback } from '../components/ErrorFallback';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 
 type TabKey = 'plans' | 'policies' | 'claims';
 
@@ -348,21 +350,21 @@ export default function InsuranceScreen() {
   const renderContent = () => {
     if (loading) {
       return (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="card" count={3} />
         </View>
       );
     }
 
     if (error) {
       return (
-        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchData}>
-            <Text style={styles.retryText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchData();
+          }}
+        />
       );
     }
 

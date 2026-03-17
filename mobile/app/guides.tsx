@@ -16,6 +16,8 @@ import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../constants/colors';
 import { GuidesService, Guide } from '../services/guides';
 import { useTheme } from '../contexts/ThemeContext';
+import { ErrorFallback } from '../components/ErrorFallback';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 
 export default function GuidesScreen() {
   const { theme } = useTheme();
@@ -183,45 +185,58 @@ export default function GuidesScreen() {
     </TouchableOpacity>
   );
 
+  const guideHeader = (
+    <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+      <View style={styles.headerRow}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+        </TouchableOpacity>
+        <Text style={[styles.title, { color: theme.text }]}>Travel Guides</Text>
+        <View style={{ width: 40 }} />
+      </View>
+    </View>
+  );
+
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        {guideHeader}
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="card" count={4} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && guides.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        {guideHeader}
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchGuides();
+          }}
+        />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
-          </TouchableOpacity>
-          <Text style={[styles.title, { color: theme.text }]}>Travel Guides</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      </View>
+      {guideHeader}
 
-      {error ? (
-        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchGuides}>
-            <Text style={styles.retryText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={COLORS.primary}
-            />
-          }
-        >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
+      >
           {/* Search */}
           <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
@@ -367,8 +382,7 @@ export default function GuidesScreen() {
           ) : null}
 
           <View style={{ height: 32 }} />
-        </ScrollView>
-      )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
