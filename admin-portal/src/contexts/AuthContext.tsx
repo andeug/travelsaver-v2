@@ -20,6 +20,7 @@ export interface AuthContextType {
   isAuthenticated: boolean
   isStaff: boolean
   login: (email: string, password: string) => Promise<void>
+  verify2FA: (tempToken: string, code: string) => Promise<void>
   logout: () => void
 }
 
@@ -76,6 +77,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true)
     try {
       const response = await api.post('/auth/login', { email, password })
+      const data = response.data
+
+      // Check if 2FA is required
+      if (data.requires_2fa) {
+        setIsLoading(false)
+        const error = new Error('2FA_REQUIRED') as any
+        error.temp_token = data.temp_token
+        error.method = data.method
+        throw error
+      }
+
+      const { access_token, refresh_token: rToken } = data
+      localStorage.setItem('auth_token', access_token)
+      localStorage.setItem('refresh_token', rToken)
+      setToken(access_token)
+
+      const u = await fetchMe(access_token)
+      if (!u) throw new Error('Failed to fetch user profile')
+      if (!STAFF_ROLES.includes(u.role)) {
+        localStorage.removeItem('auth_token')
+        localStorage.removeItem('refresh_token')
+        localStorage.removeItem('auth_user')
+        setToken(null)
+        setUser(null)
+        throw new Error('Access denied. Staff account required.')
+      }
+    } catch (error: any) {
+      setIsLoading(false)
+      if (error.message === '2FA_REQUIRED') throw error
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail)
+      }
+      throw error
+    } finally {
+      setIsLoading(false)
+    }
+  }, [fetchMe])
+
+  const verify2FA = useCallback(async (tempToken: string, code: string) => {
+    setIsLoading(true)
+    try {
+      const response = await api.post('/auth/2fa/validate', { temp_token: tempToken, code })
       const { access_token, refresh_token: rToken } = response.data
 
       localStorage.setItem('auth_token', access_token)
@@ -122,6 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: !!token && !!user,
         isStaff,
         login,
+        verify2FA,
         logout,
       }}
     >

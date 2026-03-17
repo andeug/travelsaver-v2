@@ -442,6 +442,34 @@ async def create_faq(
     return to_dict(faq)
 
 
+@router.get("/chat/my-sessions")
+async def list_my_chat_sessions(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List current user's own chat sessions (most recent first)."""
+    stmt = (
+        select(LiveChatSession)
+        .where(LiveChatSession.user_id == current_user.id)
+        .order_by(desc(LiveChatSession.started_at))
+        .limit(20)
+    )
+    result = await db.execute(stmt)
+    sessions = result.scalars().all()
+
+    items = []
+    for s in sessions:
+        d = to_dict(s)
+        if "started_at" in d:
+            d["created_at"] = d["started_at"]
+        msg_count_stmt = select(func.count(ChatMessage.id)).where(ChatMessage.session_id == s.id)
+        msg_count = (await db.execute(msg_count_stmt)).scalar() or 0
+        d["message_count"] = msg_count
+        items.append(d)
+
+    return {"items": items}
+
+
 # Endpoints - Live Chat
 @router.get("/chat/sessions")
 async def list_chat_sessions(
@@ -463,16 +491,23 @@ async def list_chat_sessions(
         count_stmt = count_stmt.where(LiveChatSession.status == status_filter)
     total = (await db.execute(count_stmt)).scalar() or 0
 
-    stmt = stmt.options(sl(LiveChatSession.user)).order_by(desc(LiveChatSession.created_at)).offset(skip).limit(limit)
+    stmt = stmt.options(sl(LiveChatSession.user)).order_by(desc(LiveChatSession.started_at)).offset(skip).limit(limit)
     result = await db.execute(stmt)
     sessions = result.scalars().all()
 
     items = []
     for s in sessions:
         d = to_dict(s)
+        # Add created_at alias for started_at (frontend expects created_at)
+        if "started_at" in d:
+            d["created_at"] = d["started_at"]
         if s.user:
             d["user_name"] = f"{s.user.first_name} {s.user.last_name}"
             d["user_email"] = s.user.email
+        # Count messages for this session
+        msg_count_stmt = select(func.count(ChatMessage.id)).where(ChatMessage.session_id == s.id)
+        msg_count = (await db.execute(msg_count_stmt)).scalar() or 0
+        d["message_count"] = msg_count
         items.append(d)
 
     return {"total": total, "skip": skip, "limit": limit, "items": items}
@@ -483,7 +518,25 @@ async def create_chat_session(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Create a new live chat session."""
+    """Get or create a live chat session. Each user gets one continuous conversation."""
+    # Look for existing active or waiting session
+    existing_stmt = (
+        select(LiveChatSession)
+        .where(
+            LiveChatSession.user_id == current_user.id,
+            LiveChatSession.status.in_(["active", "waiting"]),
+        )
+        .order_by(desc(LiveChatSession.started_at))
+        .limit(1)
+    )
+    existing = (await db.execute(existing_stmt)).scalars().first()
+    if existing:
+        d = to_dict(existing)
+        if "started_at" in d:
+            d["created_at"] = d["started_at"]
+        return d
+
+    # No active session — create a new one
     session = LiveChatSession(
         user_id=current_user.id,
         status="waiting",
@@ -492,7 +545,10 @@ async def create_chat_session(
     await db.commit()
     await db.refresh(session)
 
-    return to_dict(session)
+    d = to_dict(session)
+    if "started_at" in d:
+        d["created_at"] = d["started_at"]
+    return d
 
 
 @router.get("/chat/sessions/{session_id}")
@@ -557,7 +613,9 @@ async def send_chat_message(
     await db.commit()
     await db.refresh(message)
 
-    return to_dict(message)
+    d = to_dict(message)
+    d["sender_name"] = f"{current_user.first_name} {current_user.last_name}"
+    return d
 
 
 @router.get("/chat/sessions/{session_id}/messages")
@@ -592,7 +650,86 @@ async def get_chat_messages(
     msg_result = await db.execute(msg_stmt)
     messages = msg_result.scalars().all()
 
-    return [to_dict(m) for m in messages]
+    # Enrich messages with sender_name
+    sender_ids = list({m.sender_id for m in messages})
+    sender_map = {}
+    if sender_ids:
+        users_stmt = select(User).where(User.id.in_(sender_ids))
+        users_result = await db.execute(users_stmt)
+        for u in users_result.scalars().all():
+            sender_map[u.id] = f"{u.first_name} {u.last_name}"
+
+    result_items = []
+    for m in messages:
+        d = to_dict(m)
+        d["sender_name"] = sender_map.get(m.sender_id, "Unknown")
+        result_items.append(d)
+
+    return result_items
+
+
+@router.put("/chat/sessions/{session_id}/accept", status_code=status.HTTP_200_OK)
+async def accept_chat_session(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Accept/claim a waiting chat session (staff only)."""
+    if not current_user.is_staff:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only staff can accept chat sessions")
+
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
+
+    session.status = "active"
+    session.agent_id = current_user.id
+    await db.commit()
+
+    d = to_dict(session)
+    if "started_at" in d:
+        d["created_at"] = d["started_at"]
+    return d
+
+
+@router.put("/chat/sessions/{session_id}/release", status_code=status.HTTP_200_OK)
+async def release_chat_session(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Release a chat back to the queue so another agent can pick it up."""
+    if not current_user.is_staff:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only staff can release chat sessions")
+
+    stmt = select(LiveChatSession).where(LiveChatSession.id == session_id)
+    result = await db.execute(stmt)
+    session = result.scalars().first()
+
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
+
+    session.status = "waiting"
+    session.agent_id = None
+    await db.commit()
+
+    # Add system message
+    msg = ChatMessage(
+        session_id=session_id,
+        sender_id=current_user.id,
+        content=f"{current_user.first_name} has left the chat. Another agent will be with you shortly.",
+        message_type="system",
+    )
+    db.add(msg)
+    await db.commit()
+
+    d = to_dict(session)
+    if "started_at" in d:
+        d["created_at"] = d["started_at"]
+    return d
 
 
 @router.put("/chat/sessions/{session_id}/close", status_code=status.HTTP_200_OK)

@@ -20,12 +20,7 @@ export interface AuthResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
-  user: {
-    id: string;
-    email: string;
-    name: string;
-    role: string;
-  };
+  user?: User;
 }
 
 export interface LoginRequest {
@@ -57,23 +52,42 @@ export class AuthService {
 
       const data = response.data;
 
-      // Map backend response to app user format
-      const user: User = {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name,
+      // Store tokens first so /auth/me request is authenticated
+      await StorageService.setSecure('auth_token', data.access_token);
+      await StorageService.setSecure('refresh_token', data.refresh_token);
+
+      // Fetch user profile from /auth/me since login only returns tokens
+      let user: User = {
+        id: '',
+        email: credentials.email,
+        name: credentials.email.split('@')[0],
         tier: 'bronze',
         totalSavings: 0,
         tripsCount: 0,
         points: 0,
       };
 
-      // Store tokens securely
-      await StorageService.setSecure('auth_token', data.access_token);
-      await StorageService.setSecure('refresh_token', data.refresh_token);
+      try {
+        const meResponse = await ApiClient.get<any>('/auth/me');
+        if (meResponse.success && meResponse.data) {
+          const me = meResponse.data;
+          user = {
+            id: me.id || '',
+            email: me.email || credentials.email,
+            name: me.full_name || me.name || credentials.email.split('@')[0],
+            tier: me.tier || 'bronze',
+            totalSavings: me.total_savings || 0,
+            tripsCount: me.trips_count || 0,
+            points: me.points || 0,
+          };
+        }
+      } catch (e) {
+        console.warn('Failed to fetch user profile, using defaults');
+      }
+
       await StorageService.setSecure('user_data', JSON.stringify(user));
 
-      return { ...data, user } as any;
+      return { ...data, user };
     } catch (error) {
       console.error('Login error:', error);
       throw error;

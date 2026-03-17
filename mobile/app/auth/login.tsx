@@ -7,16 +7,15 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
-import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -141,24 +140,17 @@ export default function LoginScreen() {
             </View>
 
             {/* Login Button */}
-            <LinearGradient
-              colors={COLORS.gradientPrimary}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+            <TouchableOpacity
+              onPress={handleLogin}
+              disabled={isLoading}
               style={styles.loginButton}
             >
-              <TouchableOpacity
-                onPress={handleLogin}
-                disabled={isLoading}
-                style={styles.buttonContent}
-              >
-                {isLoading ? (
-                  <LoadingSpinner size="small" color={COLORS.white} />
-                ) : (
-                  <Text style={styles.loginButtonText}>Sign In</Text>
-                )}
-              </TouchableOpacity>
-            </LinearGradient>
+              {isLoading ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text style={styles.loginButtonText}>Sign In</Text>
+              )}
+            </TouchableOpacity>
           </View>
 
           {/* Social Login */}
@@ -297,9 +289,7 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     borderRadius: 12,
-    overflow: 'hidden',
-  },
-  buttonContent: {
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',

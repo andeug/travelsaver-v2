@@ -5,38 +5,22 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   Alert,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
+import { ApiClient } from '../../services/api';
 
-const PRESET_AMOUNTS = [50, 100, 500, 1000];
+const PRESET_AMOUNTS = [1000, 5000, 10000, 50000];
 
 const PAYMENT_METHODS = [
-  {
-    id: 'card',
-    name: 'Credit/Debit Card',
-    icon: 'credit-card',
-  },
-  {
-    id: 'bank',
-    name: 'Bank Transfer',
-    icon: 'bank-transfer',
-  },
-  {
-    id: 'wallet',
-    name: 'Digital Wallet',
-    icon: 'wallet-outline',
-  },
-  {
-    id: 'apple',
-    name: 'Apple Pay',
-    icon: 'apple',
-  },
+  { id: 'mpesa', name: 'M-Pesa', icon: 'cellphone' },
+  { id: 'card', name: 'Credit/Debit Card', icon: 'credit-card' },
+  { id: 'bank', name: 'Bank Transfer', icon: 'bank-transfer' },
+  { id: 'paypal', name: 'PayPal', icon: 'wallet-outline' },
 ];
 
 export default function TopUpScreen() {
@@ -48,6 +32,8 @@ export default function TopUpScreen() {
     setAmount(value.toString());
   };
 
+  const [processing, setProcessing] = useState(false);
+
   const handleConfirm = () => {
     if (!amount || parseFloat(amount) <= 0) {
       Alert.alert('Error', 'Please enter a valid amount');
@@ -56,14 +42,29 @@ export default function TopUpScreen() {
 
     Alert.alert(
       'Confirm Top Up',
-      `Add $${parseFloat(amount).toFixed(2)} to your wallet?`,
+      `Add KES ${parseFloat(amount).toLocaleString()} to your wallet?`,
       [
-        { text: 'Cancel', onPress: () => {} },
+        { text: 'Cancel' },
         {
           text: 'Confirm',
-          onPress: () => {
-            Alert.alert('Success', 'Top up completed successfully!');
-            router.back();
+          onPress: async () => {
+            setProcessing(true);
+            try {
+              const res = await ApiClient.post<any>('/wallet/top-up', {
+                amount: parseFloat(amount),
+                payment_method: selectedMethod,
+              });
+              if (res.success) {
+                Alert.alert('Success', `KES ${parseFloat(amount).toLocaleString()} added to your wallet!`);
+                router.back();
+              } else {
+                Alert.alert('Error', res.error || 'Top up failed');
+              }
+            } catch (e: any) {
+              Alert.alert('Error', e.message || 'Top up failed');
+            } finally {
+              setProcessing(false);
+            }
           },
         },
       ]
@@ -90,7 +91,7 @@ export default function TopUpScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Enter Amount</Text>
           <View style={styles.amountInputContainer}>
-            <Text style={styles.currencySymbol}>$</Text>
+            <Text style={styles.currencySymbol}>KES</Text>
             <TextInput
               style={styles.amountInput}
               placeholder="0.00"
@@ -123,7 +124,7 @@ export default function TopUpScreen() {
                     styles.presetTextActive,
                   ]}
                 >
-                  ${preset}
+                  KES {preset.toLocaleString()}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -184,20 +185,20 @@ export default function TopUpScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Amount</Text>
               <Text style={styles.summaryValue}>
-                ${parseFloat(amount || '0').toFixed(2)}
+                KES {parseFloat(amount || '0').toFixed(2)}
               </Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Processing Fee</Text>
               <Text style={styles.summaryValue}>
-                ${(parseFloat(amount || '0') * 0.01).toFixed(2)}
+                KES {(parseFloat(amount || '0') * 0.01).toFixed(2)}
               </Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabelBold}>Total</Text>
               <Text style={styles.summaryValueBold}>
-                ${(parseFloat(amount || '0') * 1.01).toFixed(2)}
+                KES {(parseFloat(amount || '0') * 1.01).toFixed(2)}
               </Text>
             </View>
           </View>
@@ -208,19 +209,13 @@ export default function TopUpScreen() {
 
       {/* Confirm Button */}
       <View style={styles.footer}>
-        <LinearGradient
-          colors={COLORS.gradientPrimary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        <TouchableOpacity
+          onPress={handleConfirm}
+          disabled={processing}
           style={styles.confirmButton}
         >
-          <TouchableOpacity
-            onPress={handleConfirm}
-            style={styles.confirmButtonContent}
-          >
-            <Text style={styles.confirmButtonText}>Continue to Payment</Text>
-          </TouchableOpacity>
-        </LinearGradient>
+          <Text style={styles.confirmButtonText}>{processing ? 'Processing...' : 'Continue to Payment'}</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -407,9 +402,7 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     borderRadius: 12,
-    overflow: 'hidden',
-  },
-  confirmButtonContent: {
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',

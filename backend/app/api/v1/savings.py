@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_
 
 from app.core.database import get_db
-from app.models.savings import SavingsGoal, Transaction, TransactionType
+from app.models.savings import SavingsGoal, Transaction, TransactionType, Wallet, WalletTransaction, WalletTransactionType
 from app.models.user import User
 from app.api.deps import get_current_user
 
@@ -250,7 +250,7 @@ async def deposit_to_goal(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Deposit funds to savings goal."""
+    """Deposit funds from wallet to savings goal."""
     stmt = select(SavingsGoal).where(
         and_(
             SavingsGoal.id == goal_id,
@@ -266,17 +266,46 @@ async def deposit_to_goal(
             detail="Savings goal not found",
         )
 
-    # Create transaction
+    # Get user's wallet and check balance
+    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
+    wallet = (await db.execute(wallet_stmt)).scalars().first()
+
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+
+    if wallet.balance < amount:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Insufficient wallet balance. Available: KES {wallet.balance:,.2f}",
+        )
+
+    # Debit wallet
+    wallet.balance -= amount
+    wallet.total_spent += amount
+    ref = f"SAV{datetime.now().strftime('%Y%m%d%H%M%S')}"
+
+    wallet_txn = WalletTransaction(
+        wallet_id=wallet.id,
+        type=WalletTransactionType.SAVINGS_DEPOSIT,
+        amount=amount,
+        balance_after=wallet.balance,
+        currency=wallet.currency,
+        description=f"Savings deposit → {goal.name}",
+        reference=ref,
+    )
+    db.add(wallet_txn)
+
+    # Credit savings goal
     transaction = Transaction(
         savings_goal_id=goal_id,
         type=TransactionType.DEPOSIT,
         amount=amount,
         currency=goal.currency,
-        description=f"Deposit to {goal.name}",
+        description=f"Deposit from wallet",
+        reference=ref,
     )
     db.add(transaction)
 
-    # Update goal amount
     goal.current_amount += amount
     if goal.current_amount >= goal.target_amount:
         goal.is_completed = True
@@ -285,7 +314,7 @@ async def deposit_to_goal(
     await db.commit()
     await db.refresh(transaction)
 
-    return transaction
+    return to_dict(transaction)
 
 
 @router.post("/{goal_id}/withdrawal", status_code=status.HTTP_201_CREATED)
@@ -314,27 +343,52 @@ async def withdraw_from_goal(
     if goal.current_amount < amount:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Insufficient funds in savings goal",
+            detail=f"Insufficient savings balance. Available: KES {goal.current_amount:,.2f}",
         )
 
-    # Create transaction
+    # Get user's wallet
+    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
+    wallet = (await db.execute(wallet_stmt)).scalars().first()
+
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+
+    # Debit savings goal
+    goal.current_amount -= amount
+    goal.is_completed = False  # Reset completion status
+
+    ref = f"SWD{datetime.now().strftime('%Y%m%d%H%M%S')}"
+
+    # Create savings transaction
     transaction = Transaction(
         savings_goal_id=goal_id,
         type=TransactionType.WITHDRAWAL,
         amount=amount,
         currency=goal.currency,
         description=f"Withdrawal from {goal.name}",
+        reference=ref,
     )
     db.add(transaction)
 
-    # Update goal amount
-    goal.current_amount -= amount
-    goal.is_completed = False  # Reset completion status
+    # Credit wallet
+    wallet.balance += amount
+    wallet.total_withdrawn += amount
+
+    wallet_txn = WalletTransaction(
+        wallet_id=wallet.id,
+        type=WalletTransactionType.SAVINGS_WITHDRAW,
+        amount=amount,
+        balance_after=wallet.balance,
+        currency=wallet.currency,
+        description=f"Savings withdrawal ← {goal.name}",
+        reference=ref,
+    )
+    db.add(wallet_txn)
 
     await db.commit()
     await db.refresh(transaction)
 
-    return transaction
+    return to_dict(transaction)
 
 
 @router.get("/{goal_id}/transactions", response_model=list[TransactionResponse])

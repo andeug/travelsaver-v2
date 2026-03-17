@@ -34,12 +34,12 @@
         {
           "faceIDPermission": "Allow TravelSaver to access Face ID"
         }
-      ]
+      ],
+      "expo-font",
+      "expo-router"
     ],
-    "extra": {
-      "eas": {
-        "projectId": "travelsaver-v2"
-      }
+    "updates": {
+      "enabled": false
     }
   }
 }

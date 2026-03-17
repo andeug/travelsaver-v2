@@ -8,6 +8,8 @@ export default function WalletLayout() {
       }}
     >
       <Stack.Screen name="topup" />
+      <Stack.Screen name="send" />
+      <Stack.Screen name="pay" />
     </Stack>
   );
 }

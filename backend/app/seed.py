@@ -14,7 +14,7 @@ from app.models.booking import Booking, BookingStatus, BookingType, HotelBooking
 from app.models.destination import Destination, DestinationImage, Review
 from app.models.reward import Tier, Reward, UserReward
 from app.models.savings import Wallet, WalletTransaction, SavingsGoal, Transaction, WalletTransactionType, TransactionType
-from app.models.support import FAQ, Ticket, TicketMessage, TicketStatus, TicketPriority, TicketCategory
+from app.models.support import FAQ, Ticket, TicketMessage, TicketStatus, TicketPriority, TicketCategory, LiveChatSession, ChatMessage
 from app.models.guide import TourismGuide, GuideStatus, GuideBooking, GuideReview
 from app.models.content import Page, Section, ThemeConfig, MediaAsset
 from app.models.notification import Notification
@@ -126,19 +126,8 @@ async def seed_database(session: AsyncSession):
         )
         session.add(sp)
 
-    # 2FA for admin and support staff (secret: JBSWY3DPEHPK3PXP for demo)
-    twofa_staff = ["admin@travelsaver.com", "support@travelsaver.com"]
-    for email in twofa_staff:
-        u = users[email]
-        tfa = TwoFactorAuth(
-            user_id=u.id,
-            secret_key="JBSWY3DPEHPK3PXP",
-            is_enabled=True,
-            verified_at=now - timedelta(days=30),
-            backup_codes=json.dumps([]),
-        )
-        session.add(tfa)
-        u.is_2fa_enabled = True
+    # 2FA is available but not pre-enabled for seed users
+    # Staff can enable 2FA from settings via POST /auth/2fa/setup → scan QR → POST /auth/2fa/verify
 
     await session.flush()
 
@@ -506,6 +495,134 @@ async def seed_database(session: AsyncSession):
                 created_at=t.created_at + timedelta(hours=random.randint(1, 24)),
             )
             session.add(msg2)
+
+    await session.flush()
+
+    # ========== LIVE CHAT SESSIONS (5) ==========
+    support_agent_id = users["support@travelsaver.com"].id
+
+    chat_conversations = [
+        # Session 1 — active, booking date change inquiry
+        {
+            "user_email": user_emails[0],
+            "status": "active",
+            "started_offset_hours": 1,
+            "ended_at": None,
+            "satisfaction_rating": None,
+            "messages": [
+                (True, "Hi, I booked a Maasai Mara safari for next Friday but I need to push it by a week. Is that possible?"),
+                (False, "Hello! Thanks for reaching out. Let me pull up your booking. Could you share the booking reference number?"),
+                (True, "Sure, it's TS-MK8R42XP."),
+                (False, "Got it. I can see your Mara Explorer package for March 20th. Moving it to March 27th — let me check availability with the lodge."),
+                (True, "Great, thank you! Will there be any extra charges?"),
+                (False, "Good news — same dates are available at the same rate. No extra charge. Shall I go ahead and update it?"),
+                (True, "Yes please, go ahead!"),
+                (False, "Done! Your safari is now confirmed for March 27-29. You'll receive an updated confirmation email shortly. Is there anything else I can help with?"),
+                (True, "That's perfect. One more thing — can I add a hot air balloon ride to the package?"),
+                (False, "Absolutely! The balloon safari is KES 25,000 per person and departs at dawn from the Mara. I can add it to your booking now if you'd like."),
+            ],
+        },
+        # Session 2 — active, wallet top-up issue
+        {
+            "user_email": user_emails[1],
+            "status": "active",
+            "started_offset_hours": 3,
+            "ended_at": None,
+            "satisfaction_rating": None,
+            "messages": [
+                (True, "I tried topping up my wallet via M-Pesa about 30 minutes ago but the balance hasn't updated."),
+                (False, "I'm sorry to hear that. Let me check the transaction status for you. What amount did you send and from which phone number?"),
+                (True, "KES 15,000 from 0712-XXX-456. I got the M-Pesa confirmation SMS."),
+                (False, "Thank you. I can see the M-Pesa transaction was received on our end but there was a slight delay in the reconciliation queue. I'm pushing it through now."),
+                (True, "Okay, how long will it take?"),
+                (False, "It should reflect within the next 2-3 minutes. Please refresh your wallet page. If it still doesn't show, let me know right away."),
+                (True, "Just refreshed — it's there now! KES 15,000 showing. Thank you so much."),
+                (False, "Glad to hear it! Sorry for the delay. We're upgrading our payment processing to prevent this in future. Anything else you need help with?"),
+            ],
+        },
+        # Session 3 — waiting, destination questions about Zanzibar
+        {
+            "user_email": user_emails[2],
+            "status": "waiting",
+            "started_offset_hours": 6,
+            "ended_at": None,
+            "satisfaction_rating": None,
+            "messages": [
+                (True, "Hello! I'm planning a honeymoon trip to Zanzibar in April. What would you recommend?"),
+                (False, "Congratulations! Zanzibar is a wonderful honeymoon destination. April is actually a shoulder season — fewer tourists and lower prices, though there can be some rain. For honeymooners, I'd recommend the Nungwi or Kendwa beaches on the north coast."),
+                (True, "That sounds lovely. What about accommodation? We want something romantic but not too expensive."),
+                (False, "I'd suggest the Zawadi Hotel for a boutique feel, or Essque Zalu for a mid-range luxury option. Prices in April range from KES 18,000 to KES 35,000 per night. Want me to check specific availability?"),
+                (True, "Yes, Essque Zalu sounds great. We'd want April 10-17."),
+                (False, "Let me check that for you. I'll also look into any honeymoon packages they might have — some include spa treatments and sunset dhow cruises. Give me just a moment."),
+                (True, "Thank you, I'll wait!"),
+            ],
+        },
+        # Session 4 — closed, refund inquiry resolved
+        {
+            "user_email": user_emails[3 % len(user_emails)],
+            "status": "closed",
+            "started_offset_hours": 48,
+            "ended_at": now - timedelta(hours=47),
+            "satisfaction_rating": 5,
+            "messages": [
+                (True, "Hi, I cancelled my Diani Beach booking last week and haven't received my refund yet. Can you check?"),
+                (False, "Of course. Let me look into your cancellation. Could you share the booking reference?"),
+                (True, "It's TS-DB9W31KQ. I cancelled on March 8th."),
+                (False, "I found it. The refund of KES 42,500 was processed on March 9th back to your M-Pesa. M-Pesa refunds usually take up to 48 hours. Let me check the disbursement status."),
+                (True, "It's been more than 48 hours already though."),
+                (False, "You're right, I apologize for the delay. I can see the refund got stuck in our disbursement queue. I've escalated it with our finance team and manually triggered the transfer. You should receive the KES 42,500 on your M-Pesa within the next hour."),
+                (True, "Just received it! Thank you for sorting this out quickly."),
+                (False, "You're welcome! Sorry again for the inconvenience. As a goodwill gesture, I've added 500 reward points to your account. Is there anything else I can help with?"),
+                (True, "No, that's all. Really appreciate the help and the bonus points!"),
+                (False, "Happy to help! Have a great day, and we hope to see you booking your next adventure soon. Take care!"),
+            ],
+        },
+        # Session 5 — closed, savings goal and group chama questions
+        {
+            "user_email": user_emails[4 % len(user_emails)],
+            "status": "closed",
+            "started_offset_hours": 72,
+            "ended_at": now - timedelta(hours=70),
+            "satisfaction_rating": 4,
+            "messages": [
+                (True, "Hey, I want to set up a group savings goal for a family trip. How does the Chama feature work?"),
+                (False, "Hi there! The Chama (Group Savings) feature lets you create a shared savings pot. You set a target amount and invite family members with a unique code. Everyone deposits into the pool, and the admin books the trip once the goal is hit."),
+                (True, "Nice! Can I set it so each member has to contribute a minimum amount each month?"),
+                (False, "Currently we don't enforce a per-member minimum, but you can set a recommended contribution amount that members see on their dashboard. We're working on adding mandatory minimums in our next update."),
+                (True, "Okay, that works for now. How many people can be in one group?"),
+                (False, "Up to 20 members per group. For your family trip, that should be plenty! You can also set milestones — for example, a notification when you hit 50% of the target."),
+                (True, "Perfect. And when we hit the target, can I book for everyone from the group wallet directly?"),
+                (False, "Yes! The group admin can use the pooled funds to book directly. You'll get a special group booking flow where you can add all traveler details at once. Any leftover funds stay in the group wallet for the next trip."),
+                (True, "This is exactly what I needed. One last question — is there a fee for the group feature?"),
+                (False, "No fees at all for creating or managing a group. Standard transaction fees apply only when you top up via M-Pesa or card. Group-to-booking transfers are completely free. Let me know if you'd like help setting up your Chama!"),
+            ],
+        },
+    ]
+
+    for conv in chat_conversations:
+        user_id = users[conv["user_email"]].id
+        session_start = now - timedelta(hours=conv["started_offset_hours"])
+
+        chat_session = LiveChatSession(
+            user_id=user_id,
+            agent_id=support_agent_id,
+            status=conv["status"],
+            started_at=session_start,
+            ended_at=conv["ended_at"],
+            satisfaction_rating=conv["satisfaction_rating"],
+        )
+        session.add(chat_session)
+        await session.flush()
+
+        for idx, (is_user, content) in enumerate(conv["messages"]):
+            msg = ChatMessage(
+                session_id=chat_session.id,
+                sender_id=user_id if is_user else support_agent_id,
+                content=content,
+                message_type="text",
+                created_at=session_start + timedelta(minutes=idx * 2),
+            )
+            session.add(msg)
 
     await session.flush()
 

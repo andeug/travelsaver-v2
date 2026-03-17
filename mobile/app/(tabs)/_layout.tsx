@@ -1,114 +1,81 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Tabs } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
 
-import HomeScreen from './index';
-import DestinationsScreen from './destinations';
-import SavingsScreen from './savings';
-import WalletScreen from './wallet';
-import ProfileScreen from './profile';
-
-const Tab = createBottomTabNavigator();
+const COLORS = {
+  primary: '#0f766e',
+  gray400: '#9ca3af',
+  white: '#ffffff',
+  gray100: '#f3f4f6',
+};
 
 export default function TabsLayout() {
   return (
-    <Tab.Navigator
+    <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray400,
-        tabBarStyle: styles.tabBar,
-        tabBarLabelStyle: styles.tabBarLabel,
+        tabBarStyle: {
+          backgroundColor: COLORS.white,
+          borderTopColor: COLORS.gray100,
+          borderTopWidth: 1,
+          height: 90,
+          paddingBottom: 28,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          marginTop: 4,
+        },
       }}
     >
-      <Tab.Screen
+      <Tabs.Screen
         name="index"
-        component={HomeScreen}
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="compass"
-              size={size}
-              color={color}
-            />
+            <MaterialCommunityIcons name="compass" size={size} color={color} />
           ),
         }}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="destinations"
-        component={DestinationsScreen}
         options={{
           title: 'Destinations',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="map"
-              size={size}
-              color={color}
-            />
+            <MaterialCommunityIcons name="map" size={size} color={color} />
           ),
         }}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="savings"
-        component={SavingsScreen}
         options={{
           title: 'Savings',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="piggy-bank"
-              size={size}
-              color={color}
-            />
+            <MaterialCommunityIcons name="piggy-bank" size={size} color={color} />
           ),
         }}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="wallet"
-        component={WalletScreen}
         options={{
           title: 'Wallet',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="wallet"
-              size={size}
-              color={color}
-            />
+            <MaterialCommunityIcons name="wallet" size={size} color={color} />
           ),
         }}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="profile"
-        component={ProfileScreen}
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="account"
-              size={size}
-              color={color}
-            />
+            <MaterialCommunityIcons name="account" size={size} color={color} />
           ),
         }}
       />
-    </Tab.Navigator>
+    </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: COLORS.white,
-    borderTopColor: COLORS.gray100,
-    borderTopWidth: 1,
-    height: 60,
-    paddingBottom: 8,
-    paddingTop: 8,
-  },
-  tabBarLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-});

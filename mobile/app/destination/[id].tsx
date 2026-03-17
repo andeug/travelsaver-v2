@@ -4,14 +4,13 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
   Image,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SHADOWS } from '../../constants/colors';
 
 const mockDestinationDetails = {
@@ -213,20 +212,13 @@ export default function DestinationDetailScreen() {
 
       {/* Book Button */}
       <View style={styles.footer}>
-        <LinearGradient
-          colors={COLORS.gradientPrimary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        <TouchableOpacity
+          onPress={handleBooking}
           style={styles.bookButton}
         >
-          <TouchableOpacity
-            onPress={handleBooking}
-            style={styles.bookButtonContent}
-          >
-            <Text style={styles.bookButtonText}>Book Now</Text>
-            <Text style={styles.bookPrice}>from ${destination.price}</Text>
-          </TouchableOpacity>
-        </LinearGradient>
+          <Text style={styles.bookButtonText}>Book Now</Text>
+          <Text style={styles.bookPrice}>from KES {destination.price}</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -419,9 +411,7 @@ const styles = StyleSheet.create({
   },
   bookButton: {
     borderRadius: 12,
-    overflow: 'hidden',
-  },
-  bookButtonContent: {
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',

@@ -47,6 +47,7 @@ export const authApi = {
   login: (email: string, password: string) => api.post('/auth/login', { email, password }),
   getMe: () => api.get('/auth/me'),
   refresh: (token: string) => api.post('/auth/refresh', { refresh_token: token }),
+  verify2FA: (temp_token: string, code: string) => api.post('/auth/2fa/validate', { temp_token, code }),
 }
 
 // Users
@@ -118,6 +119,8 @@ export const supportApi = {
   getChatSession: (id: string) => api.get(`/support/chat/sessions/${id}`),
   getChatMessages: (id: string) => api.get(`/support/chat/sessions/${id}/messages`),
   sendChatMessage: (id: string, data: any) => api.post(`/support/chat/sessions/${id}/messages`, data),
+  acceptChatSession: (id: string) => api.put(`/support/chat/sessions/${id}/accept`),
+  releaseChatSession: (id: string) => api.put(`/support/chat/sessions/${id}/release`),
   closeChatSession: (id: string) => api.put(`/support/chat/sessions/${id}/close`),
 }
 

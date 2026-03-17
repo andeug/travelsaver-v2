@@ -4,17 +4,15 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
   Image,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
-import { ProgressBar } from '../../components/ProgressBar';
 
 const TIER_LEVELS = [
   { name: 'Bronze', minPoints: 0 },
@@ -69,7 +67,7 @@ export default function ProfileScreen() {
       onPress: () => router.push('/profile/bookings'),
     },
     {
-      icon: 'gift-box',
+      icon: 'gift',
       label: 'Rewards',
       onPress: () => router.push('/profile/rewards'),
     },
@@ -172,12 +170,9 @@ export default function ProfileScreen() {
                 {Math.round(currentTierPoints)}/{pointsForNextTier} points
               </Text>
             </View>
-            <ProgressBar
-              progress={tierProgress}
-              showPercentage={false}
-              height={8}
-              color={COLORS.accentDark}
-            />
+            <View style={styles.tierProgressTrack}>
+              <View style={[styles.tierProgressFill, { width: `${tierProgress}%` }]} />
+            </View>
           </View>
         )}
 
@@ -375,6 +370,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.gray600,
     fontWeight: '600',
+  },
+  tierProgressTrack: {
+    height: 8,
+    backgroundColor: COLORS.gray100,
+    borderRadius: 4,
+  },
+  tierProgressFill: {
+    height: 8,
+    backgroundColor: COLORS.accentDark,
+    borderRadius: 4,
   },
   menuSection: {
     marginVertical: 12,

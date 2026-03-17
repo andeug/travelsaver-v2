@@ -88,7 +88,8 @@ class PaymentRequest(BaseModel):
 
 
 class TransferRequest(BaseModel):
-    recipient_user_id: UUID
+    recipient_user_id: Optional[UUID] = None
+    recipient_email: Optional[str] = None
     amount: float
     description: Optional[str] = None
 
@@ -230,8 +231,27 @@ async def transfer_funds(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Transfer funds to another user."""
-    if request.recipient_user_id == current_user.id:
+    """Transfer funds to another user (by user ID or email)."""
+    # Resolve recipient
+    recipient_id = request.recipient_user_id
+    if not recipient_id and request.recipient_email:
+        recipient_stmt = select(User).where(User.email == request.recipient_email)
+        recipient_result = await db.execute(recipient_stmt)
+        recipient_user = recipient_result.scalars().first()
+        if not recipient_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No user found with email {request.recipient_email}",
+            )
+        recipient_id = recipient_user.id
+
+    if not recipient_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide recipient_user_id or recipient_email",
+        )
+
+    if recipient_id == current_user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot transfer to yourself",
@@ -261,13 +281,13 @@ async def transfer_funds(
         )
 
     # Get recipient wallet
-    recipient_stmt = select(Wallet).where(Wallet.user_id == request.recipient_user_id)
+    recipient_stmt = select(Wallet).where(Wallet.user_id == recipient_id)
     recipient_result = await db.execute(recipient_stmt)
     recipient_wallet = recipient_result.scalars().first()
 
     if not recipient_wallet:
         # Create wallet for recipient if not exists
-        recipient_wallet = Wallet(user_id=request.recipient_user_id)
+        recipient_wallet = Wallet(user_id=recipient_id)
         db.add(recipient_wallet)
         await db.flush()
 

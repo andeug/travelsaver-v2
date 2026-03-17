@@ -7,16 +7,14 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
-import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 const TRAVEL_PREFERENCES = [
   'Beach',
@@ -242,24 +240,13 @@ export default function RegisterScreen() {
                 </TouchableOpacity>
               </View>
 
-              <LinearGradient
-                colors={COLORS.gradientPrimary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+              <TouchableOpacity
+                onPress={handleStep1}
+                disabled={isLoading}
                 style={styles.nextButton}
               >
-                <TouchableOpacity
-                  onPress={handleStep1}
-                  disabled={isLoading}
-                  style={styles.buttonContent}
-                >
-                  {isLoading ? (
-                    <LoadingSpinner size="small" color={COLORS.white} />
-                  ) : (
-                    <Text style={styles.buttonText}>Next Step</Text>
-                  )}
-                </TouchableOpacity>
-              </LinearGradient>
+                <Text style={styles.buttonText}>{isLoading ? 'Loading...' : 'Next Step'}</Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -322,24 +309,13 @@ export default function RegisterScreen() {
                 ))}
               </View>
 
-              <LinearGradient
-                colors={COLORS.gradientPrimary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+              <TouchableOpacity
+                onPress={handleStep2}
+                disabled={isLoading}
                 style={styles.nextButton}
               >
-                <TouchableOpacity
-                  onPress={handleStep2}
-                  disabled={isLoading}
-                  style={styles.buttonContent}
-                >
-                  {isLoading ? (
-                    <LoadingSpinner size="small" color={COLORS.white} />
-                  ) : (
-                    <Text style={styles.buttonText}>Create Account</Text>
-                  )}
-                </TouchableOpacity>
-              </LinearGradient>
+                <Text style={styles.buttonText}>{isLoading ? 'Creating...' : 'Create Account'}</Text>
+              </TouchableOpacity>
             </View>
           )}
         </ScrollView>
@@ -468,13 +444,11 @@ const styles = StyleSheet.create({
   },
   nextButton: {
     borderRadius: 12,
-    overflow: 'hidden',
-    marginTop: 20,
-  },
-  buttonContent: {
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 20,
   },
   buttonText: {
     fontSize: 16,

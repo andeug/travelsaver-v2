@@ -31,7 +31,7 @@ export class StorageService {
    */
   static async removeSecure(key: string): Promise<void> {
     try {
-      await SecureStore.removeItemAsync(key);
+      await SecureStore.deleteItemAsync(key);
     } catch (error) {
       console.error(`Error removing from secure storage (${key}):`, error);
     }

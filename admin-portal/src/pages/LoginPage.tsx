@@ -1,14 +1,17 @@
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { MapPin, ArrowRight } from 'lucide-react'
+import { MapPin, ArrowRight, Shield } from 'lucide-react'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
-  const { login } = useAuth()
+  const [show2FA, setShow2FA] = useState(false)
+  const [totpCode, setTotpCode] = useState('')
+  const [tempToken, setTempToken] = useState('')
+  const { login, verify2FA } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -17,10 +20,21 @@ export default function LoginPage() {
     setIsLoading(true)
 
     try {
-      await login(email, password)
-      navigate('/dashboard')
-    } catch (err) {
-      setError('Invalid credentials. Please try again.')
+      if (show2FA) {
+        await verify2FA(tempToken, totpCode)
+        navigate('/dashboard')
+      } else {
+        await login(email, password)
+        navigate('/dashboard')
+      }
+    } catch (err: any) {
+      if (err.message === '2FA_REQUIRED') {
+        setTempToken(err.temp_token)
+        setShow2FA(true)
+        setError('')
+      } else {
+        setError(err.message || 'Invalid credentials. Please try again.')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -54,75 +68,112 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@travelsaver.com"
-                className="input-field"
-                required
-              />
-            </div>
+            {show2FA ? (
+              <>
+                <div className="text-center mb-6">
+                  <div className="mx-auto w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mb-4">
+                    <Shield className="text-primary-700" size={32} />
+                  </div>
+                  <h3 className="text-lg font-semibold text-secondary-900">Two-Factor Authentication</h3>
+                  <p className="text-sm text-secondary-600 mt-1">Enter the 6-digit code from your authenticator app</p>
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    className="input-field text-center text-2xl tracking-[0.5em] font-mono"
+                    maxLength={6}
+                    autoFocus
+                    required
+                  />
+                </div>
+                <button type="submit" disabled={isLoading || totpCode.length !== 6} className="btn-primary w-full flex items-center justify-center gap-2 mt-6">
+                  {isLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Verifying...
+                    </>
+                  ) : (
+                    <>Verify Code</>
+                  )}
+                </button>
+                <button type="button" onClick={() => { setShow2FA(false); setTotpCode(''); setTempToken(''); }} className="w-full text-center text-sm text-primary-700 hover:text-primary-800 mt-4">
+                  &larr; Back to login
+                </button>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@travelsaver.com"
+                    className="input-field"
+                    required
+                  />
+                </div>
 
-            <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input-field"
-                required
-              />
-            </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="input-field"
+                    required
+                  />
+                </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-gray-300 text-primary-700"
-                />
-                <span className="text-secondary-700">Remember me</span>
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-sm text-primary-700 hover:text-primary-800 font-medium"
-              >
-                Forgot password?
-              </Link>
-            </div>
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                    />
+                    <span className="text-secondary-700">Remember me</span>
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm text-primary-700 hover:text-primary-800 font-medium"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full flex items-center justify-center gap-2 mt-8"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign In <ArrowRight size={18} />
-                </>
-              )}
-            </button>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="btn-primary w-full flex items-center justify-center gap-2 mt-8"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Signing in...
+                    </>
+                  ) : (
+                    <>
+                      Sign In <ArrowRight size={18} />
+                    </>
+                  )}
+                </button>
+              </>
+            )}
           </form>
 
           <div className="mt-6 pt-6 border-t border-gray-200">
             <p className="text-center text-secondary-600 text-sm">
-              Demo Credentials:
+              Demo: admin@travelsaver.com / Admin@123456
               <br />
-              <code className="bg-gray-100 px-2 py-1 rounded text-xs font-mono">
-                admin@travelsaver.com
-              </code>
+              2FA Secret: <code className="bg-gray-100 px-2 py-1 rounded text-xs font-mono">JBSWY3DPEHPK3PXP</code>
             </p>
           </div>
         </div>
