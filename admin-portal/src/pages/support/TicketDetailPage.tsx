@@ -158,14 +158,14 @@ export default function TicketDetailPage() {
               ticket.priority
             )}`}
           >
-            {ticket.priority?.charAt(0).toUpperCase() + ticket.priority?.slice(1)} Priority
+            {ticket.priority ? ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1) : 'Unknown'} Priority
           </span>
           <span
             className={`px-4 py-2 rounded-lg font-semibold text-sm ${getStatusColor(
               ticket.status
             )}`}
           >
-            {formatStatus(ticket.status)}
+            {ticket.status ? formatStatus(ticket.status) : 'Unknown'}
           </span>
         </div>
       </div>

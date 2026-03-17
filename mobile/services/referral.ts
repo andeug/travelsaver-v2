@@ -38,7 +38,7 @@ export class ReferralService {
    * Get user's referral code
    */
   static async getCode(): Promise<ReferralCode> {
-    const response = await ApiClient.get<ReferralCode>('/referral/code');
+    const response = await ApiClient.get<ReferralCode>('/referrals/code');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch referral code');
@@ -51,7 +51,7 @@ export class ReferralService {
    * Get referral stats
    */
   static async getStats(): Promise<ReferralStats> {
-    const response = await ApiClient.get<ReferralStats>('/referral/stats');
+    const response = await ApiClient.get<ReferralStats>('/referrals/stats');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch referral stats');
@@ -65,7 +65,7 @@ export class ReferralService {
    */
   static async getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
     const response = await ApiClient.get<{ leaderboard: LeaderboardEntry[] }>(
-      `/referral/leaderboard?limit=${limit}`
+      `/referrals/leaderboard?limit=${limit}`
     );
 
     if (!response.success || !response.data) {
@@ -79,7 +79,7 @@ export class ReferralService {
    * Get list of referred friends
    */
   static async getReferredFriends(): Promise<ReferredFriend[]> {
-    const response = await ApiClient.get<{ friends: ReferredFriend[] }>('/referral/friends');
+    const response = await ApiClient.get<{ friends: ReferredFriend[] }>('/referrals/friends');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch referred friends');
@@ -89,9 +89,25 @@ export class ReferralService {
   }
 
   /**
+   * Apply a referral code to the current user's account
+   */
+  static async applyCode(code: string): Promise<{ success: boolean; message: string }> {
+    const response = await ApiClient.post<{ success: boolean; message: string }>(
+      '/referrals/apply',
+      { code }
+    );
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to apply referral code');
+    }
+
+    return response.data;
+  }
+
+  /**
    * Record that a share was sent (for tracking invites sent)
    */
   static async shareCode(): Promise<void> {
-    await ApiClient.post('/referral/share');
+    await ApiClient.post('/referrals/share');
   }
 }

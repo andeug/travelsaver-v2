@@ -378,7 +378,37 @@ async def forgot_password(
     if settings.DEBUG:
         logger.info(f"Password reset token for {request.email}: {reset_token}")
 
-    # TODO: Send reset link via email
+    # Build the reset URL and email content
+    reset_url = f"{settings.FRONTEND_URL}/reset-password?token={reset_token}"
+
+    # Send reset email via NotificationService (uses the password_reset template)
+    from app.services.notification_service import (
+        NotificationService, SendNotificationRequest, NotificationChannel,
+        NotificationPriority,
+    )
+    notification_svc = NotificationService(db)
+
+    # Send email with the password_reset template
+    await notification_svc.send(SendNotificationRequest(
+        user_id=str(user.id),
+        title="Password Reset Request",
+        message=f"Use this link to reset your password: {reset_url}",
+        notification_type="password_reset",
+        channels=[NotificationChannel.EMAIL, NotificationChannel.IN_APP],
+        priority=NotificationPriority.HIGH,
+        email_subject="Reset Your TravelSaver Password",
+        action_url=reset_url,
+        data={
+            "template": "password_reset",
+            "user_name": user.first_name,
+            "reset_code": reset_token[-8:].upper(),
+            "reset_url": reset_url,
+            "expiry_minutes": "60",
+            "email": user.email,
+        },
+    ))
+    await db.commit()
+
     response: dict = {"message": "If the email exists, a password reset link has been sent."}
     if settings.DEBUG:
         response["reset_token"] = reset_token

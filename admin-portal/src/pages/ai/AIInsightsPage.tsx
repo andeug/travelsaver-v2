@@ -143,7 +143,7 @@ export default function AIInsightsPage() {
                             : 'badge-warning'
                         }`}
                       >
-                        {insight.priority?.charAt(0).toUpperCase() + insight.priority?.slice(1)}
+                        {insight.priority ? insight.priority.charAt(0).toUpperCase() + insight.priority.slice(1) : 'Unknown'}
                       </span>
                     </div>
 

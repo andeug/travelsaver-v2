@@ -88,6 +88,7 @@ class UserProfile(Base):
     emergency_contact_phone: Mapped[str | None] = mapped_column(String(20))
     referral_code: Mapped[str | None] = mapped_column(String(20), unique=True)
     referred_by: Mapped[str | None] = mapped_column(String(20))
+    preferences: Mapped[dict | None] = mapped_column(JSON, default=dict)
 
     user: Mapped["User"] = relationship(back_populates="profile")
 

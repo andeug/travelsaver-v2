@@ -150,20 +150,6 @@ _DEFAULT_PREFERENCES = {
     "notification_marketing": False,
 }
 
-# In-memory per-user preferences store.  In production this would be backed by
-# a dedicated DB table or a JSON column; here we use a simple dict keyed by
-# user-id string so the feature works immediately without a migration.
-import json as _json
-
-_preferences_store: dict[str, dict] = {}
-
-
-def _get_prefs(user_id) -> dict:
-    key = str(user_id)
-    if key not in _preferences_store:
-        _preferences_store[key] = dict(_DEFAULT_PREFERENCES)
-    return _preferences_store[key]
-
 
 # Endpoints
 @router.get("/me")
@@ -207,22 +193,33 @@ async def update_my_profile(
 @router.get("/preferences", response_model=UserPreferencesResponse)
 async def get_preferences(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """Get current user's preferences (language, currency, timezone, notifications)."""
-    return _get_prefs(current_user.id)
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == current_user.id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if user and user.profile and user.profile.preferences:
+        # Merge defaults with stored preferences so new keys are always present
+        prefs = {**_DEFAULT_PREFERENCES, **user.profile.preferences}
+    else:
+        prefs = dict(_DEFAULT_PREFERENCES)
+    return prefs
 
 
 @router.put("/preferences", response_model=UserPreferencesResponse)
 async def update_preferences(
     update: UserPreferencesUpdate,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """Update current user's preferences.
 
     Only the fields provided in the request body will be changed; omitted fields
-    retain their current values.
+    retain their current values.  Preferences are persisted as a JSON column on
+    the user profile.
     """
-    prefs = _get_prefs(current_user.id)
     update_data = update.model_dump(exclude_unset=True)
 
     # Validate language if provided
@@ -234,8 +231,24 @@ async def update_preferences(
                 detail=f"Unsupported language. Supported: {', '.join(SUPPORTED_LANGUAGES)}",
             )
 
-    for field, value in update_data.items():
-        prefs[field] = value
+    # Load user with profile
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == current_user.id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    # Ensure a profile exists
+    profile = user.profile
+    if not profile:
+        profile = UserProfile(user_id=user.id)
+        db.add(profile)
+        await db.flush()
+
+    # Merge existing preferences with incoming updates
+    existing = profile.preferences or {}
+    prefs = {**_DEFAULT_PREFERENCES, **existing, **update_data}
+    profile.preferences = prefs
+
+    await db.commit()
 
     return prefs
 

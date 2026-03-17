@@ -253,12 +253,12 @@ export default function TicketsListPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span className={`badge text-xs ${getPriorityColor(ticket.priority)}`}>
-                        {ticket.priority?.charAt(0).toUpperCase() + ticket.priority?.slice(1)}
+                        {ticket.priority ? ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1) : 'Unknown'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`badge text-xs ${getStatusColor(ticket.status)}`}>
-                        {formatStatus(ticket.status)}
+                        {ticket.status ? formatStatus(ticket.status) : 'Unknown'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
