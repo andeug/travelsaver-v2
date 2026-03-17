@@ -1,6 +1,60 @@
 import { API_CONFIG } from '../constants/config';
 import { StorageService } from './storage';
 
+/**
+ * Extract the best user-friendly error message from an API error.
+ *
+ * Handles:
+ * - FastAPI `detail` string  (e.g. "Invalid email or password")
+ * - FastAPI `detail` array   (validation errors: [{msg, loc, ...}])
+ * - Generic `error` / `message` string
+ * - Axios-style errors with `response.data`
+ * - Plain Error objects
+ */
+export function getErrorMessage(error: any): string {
+  if (!error) return 'An unknown error occurred';
+
+  // If it's a plain string, return it directly
+  if (typeof error === 'string') return error;
+
+  // Axios-style: error.response.data
+  const data = error?.response?.data ?? error?.data ?? error;
+
+  // FastAPI detail (string)
+  if (typeof data?.detail === 'string') {
+    return data.detail;
+  }
+
+  // FastAPI detail (array of validation errors)
+  if (Array.isArray(data?.detail)) {
+    const messages = data.detail.map((e: any) => {
+      if (typeof e === 'string') return e;
+      const field = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : '';
+      const msg = e.msg || JSON.stringify(e);
+      return field ? `${field}: ${msg}` : msg;
+    });
+    return messages.join('; ');
+  }
+
+  // Generic error / message fields
+  if (typeof data?.error === 'string') return data.error;
+  if (typeof data?.message === 'string') return data.message;
+
+  // Standard Error object
+  if (error instanceof Error) return error.message;
+
+  // Fallback for status-specific messages
+  const status = error?.response?.status ?? error?.status;
+  if (status === 401) return 'Invalid email or password';
+  if (status === 403) return 'You do not have permission to perform this action';
+  if (status === 404) return 'The requested resource was not found';
+  if (status === 422) return 'Please check your input and try again';
+  if (status === 429) return 'Too many requests. Please try again later';
+  if (status && status >= 500) return 'Server error. Please try again later';
+
+  return 'Request failed';
+}
+
 interface RequestConfig {
   method?: string;
   headers?: Record<string, string>;

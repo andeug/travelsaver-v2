@@ -25,6 +25,7 @@ import {
 } from '../../services/rewards';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useRefreshControl } from '../../hooks/useRefreshControl';
 
 // ── Tier Colors / Icons ───────────────────────────────────────────────────
 
@@ -124,7 +125,6 @@ export default function RewardsScreen() {
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [balance, setBalance] = useState<PointsBalance | null>(null);
@@ -168,11 +168,7 @@ export default function RewardsScreen() {
     fetchData();
   }, [fetchData]);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await fetchData();
-    setRefreshing(false);
-  }, [fetchData]);
+  const { refreshControlProps } = useRefreshControl(fetchData);
 
   const handleRedeem = async (reward: Reward) => {
     if (!balance || balance.points_balance < reward.points_cost) {
@@ -230,9 +226,7 @@ export default function RewardsScreen() {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={COLORS.primary} />
-      }
+      refreshControl={<RefreshControl {...refreshControlProps} />}
     >
       {/* Points Balance Card */}
       <View style={[styles.pointsCard, { backgroundColor: theme.card }]}>

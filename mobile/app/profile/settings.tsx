@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAppStore } from '../../stores/appStore';
 import { ApiClient } from '../../services/api';
+import { BiometricService } from '../../services/biometric';
 
 // ── Storage Keys ──────────────────────────────────────────────────────────
 
@@ -349,7 +350,25 @@ export default function SettingsScreen() {
           <Text style={styles.label}>Biometric Login</Text>
           <Switch
             value={biometric}
-            onValueChange={(v) => toggleSetting(SETTINGS_KEYS.BIOMETRIC, v, setBiometric)}
+            onValueChange={async (v) => {
+              if (v) {
+                // Enable: authenticate first, then store current token
+                const success = await BiometricService.enable();
+                if (success) {
+                  setBiometric(true);
+                  await StorageService.setSecure(SETTINGS_KEYS.BIOMETRIC, 'true');
+                  Alert.alert('Biometric Login', 'Biometric login has been enabled.');
+                } else {
+                  Alert.alert('Biometric Login', 'Biometric authentication failed or is not available.');
+                }
+              } else {
+                // Disable: remove stored biometric token
+                await BiometricService.disable();
+                setBiometric(false);
+                await StorageService.setSecure(SETTINGS_KEYS.BIOMETRIC, 'false');
+                Alert.alert('Biometric Login', 'Biometric login has been disabled.');
+              }
+            }}
             trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
             thumbColor={biometric ? COLORS.primary : COLORS.gray400}
           />

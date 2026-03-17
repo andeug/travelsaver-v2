@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -14,6 +15,9 @@ import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useRefreshControl } from '../../hooks/useRefreshControl';
+import { ApiClient } from '../../services/api';
+import { StorageService } from '../../services/storage';
 
 const TIER_LEVELS = [
   { name: 'Bronze', minPoints: 0 },
@@ -26,6 +30,29 @@ export default function ProfileScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { user, logout } = useAuth();
+
+  const refreshProfile = useCallback(async () => {
+    try {
+      const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
+      if (meResponse.success && meResponse.data) {
+        const me = meResponse.data;
+        const freshUser = {
+          id: me.id,
+          email: me.email,
+          name: me.full_name || me.name,
+          tier: me.tier || 'bronze',
+          totalSavings: me.total_savings || 0,
+          tripsCount: me.trips_count || 0,
+          points: me.points || 0,
+        };
+        await StorageService.setSecure('user_data', JSON.stringify(freshUser));
+      }
+    } catch (e) {
+      console.error('Profile refresh error:', e);
+    }
+  }, []);
+
+  const { refreshControlProps } = useRefreshControl(refreshProfile);
 
   const currentTier = user?.tier || 'bronze';
   const currentTierIndex = TIER_LEVELS.findIndex(
@@ -91,7 +118,7 @@ export default function ProfileScreen() {
         <Text style={[styles.title, { color: theme.text }]}>Profile</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl {...refreshControlProps} />}>
         {/* Profile Header */}
         <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
           <View style={styles.profileContent}>

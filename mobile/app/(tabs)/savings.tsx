@@ -17,13 +17,13 @@ import { COLORS, SHADOWS } from '../../constants/colors';
 import { ApiClient } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useWalletStore } from '../../stores/walletStore';
+import { useRefreshControl } from '../../hooks/useRefreshControl';
 
 export default function SavingsScreen() {
   const { theme } = useTheme();
   const refreshWallet = useWalletStore((s) => s.refreshWallet);
   const [goals, setGoals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [goalName, setGoalName] = useState('');
   const [goalAmount, setGoalAmount] = useState('');
@@ -40,11 +40,12 @@ export default function SavingsScreen() {
       console.error('Savings fetch error:', e);
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => { fetchGoals(); }, [fetchGoals]);
+
+  const { refreshControlProps } = useRefreshControl(fetchGoals);
 
   const totalSavings = goals.reduce((sum, g) => sum + (g.current_amount || 0), 0);
   const monthlyContribution = goals.reduce((sum, g) => sum + (g.monthly_contribution || 0), 0);
@@ -107,7 +108,7 @@ export default function SavingsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchGoals(); }} tintColor={COLORS.primary} />}
+        refreshControl={<RefreshControl {...refreshControlProps} />}
       >
         <View style={[styles.totalSavingsCard, { backgroundColor: theme.card }]}>
           <View style={[styles.savingsContent]}>

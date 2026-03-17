@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -15,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Booking } from '../../services/bookings';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useRefreshControl } from '../../hooks/useRefreshControl';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All' },
@@ -45,9 +47,9 @@ export default function BookingsScreen() {
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const fetchBookings = useCallback(async () => {
     setError(null);
@@ -64,7 +66,6 @@ export default function BookingsScreen() {
       setBookings([]);
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [activeFilter]);
 
@@ -73,10 +74,18 @@ export default function BookingsScreen() {
     fetchBookings();
   }, [fetchBookings]);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchBookings();
-  };
+  const { refreshControlProps } = useRefreshControl(fetchBookings);
+
+  // Filter bookings by search query (destination name or booking reference)
+  const filteredBookings = useMemo(() => {
+    if (!searchQuery.trim()) return bookings;
+    const q = searchQuery.toLowerCase();
+    return bookings.filter(
+      (b) =>
+        b.destination_name?.toLowerCase().includes(q) ||
+        b.booking_reference?.toLowerCase().includes(q)
+    );
+  }, [bookings, searchQuery]);
 
   const handleCancelBooking = (booking: Booking) => {
     Alert.alert(
@@ -126,6 +135,26 @@ export default function BookingsScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['bottom']}>
+      {/* Search Bar */}
+      <View style={[styles.searchContainer, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <View style={[styles.searchBar, { backgroundColor: theme.background, borderColor: theme.border }]}>
+          <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray400} />
+          <TextInput
+            style={[styles.searchInput, { color: theme.text }]}
+            placeholder="Search by destination or reference..."
+            placeholderTextColor={COLORS.gray400}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.gray400} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       {/* Status Filters */}
       <View style={[styles.filterContainer, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
@@ -145,9 +174,7 @@ export default function BookingsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
-        }
+        refreshControl={<RefreshControl {...refreshControlProps} />}
         contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
       >
         {error ? (
@@ -155,18 +182,20 @@ export default function BookingsScreen() {
             <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
             <Text style={styles.emptyTitle}>Failed to Load</Text>
             <Text style={styles.emptyText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+            <TouchableOpacity style={styles.retryBtn} onPress={() => { fetchBookings(); }}>
               <Text style={styles.retryBtnText}>Try Again</Text>
             </TouchableOpacity>
           </View>
-        ) : bookings.length === 0 ? (
+        ) : filteredBookings.length === 0 ? (
           <View style={styles.emptyState}>
             <MaterialCommunityIcons name="clipboard-text-outline" size={48} color={COLORS.gray300} />
             <Text style={styles.emptyTitle}>No Bookings</Text>
             <Text style={styles.emptyText}>
-              {activeFilter === 'all'
-                ? "You haven't made any bookings yet."
-                : `No ${activeFilter} bookings found.`}
+              {searchQuery.trim()
+                ? 'No bookings match your search.'
+                : activeFilter === 'all'
+                  ? "You haven't made any bookings yet."
+                  : `No ${activeFilter} bookings found.`}
             </Text>
             <TouchableOpacity
               style={styles.newBookingBtn}
@@ -177,7 +206,7 @@ export default function BookingsScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          bookings.map((booking) => {
+          filteredBookings.map((booking) => {
             const statusColor = getStatusColor(booking.status);
             return (
               <View key={booking.id} style={[styles.card, { backgroundColor: theme.card }]}>
@@ -263,6 +292,30 @@ export default function BookingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.gray50 },
+
+  searchContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray100,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 0,
+    color: COLORS.gray900,
+  },
 
   filterContainer: {
     backgroundColor: COLORS.white,

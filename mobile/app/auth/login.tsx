@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
+import { BiometricService, BiometricStatus } from '../../services/biometric';
+import { StorageService } from '../../services/storage';
+import { getErrorMessage } from '../../services/api';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -25,6 +28,30 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [biometricStatus, setBiometricStatus] = useState<BiometricStatus | null>(null);
+  const [biometricLoading, setBiometricLoading] = useState(false);
+
+  useEffect(() => {
+    BiometricService.getStatus().then(setBiometricStatus);
+  }, []);
+
+  const handleBiometricLogin = async () => {
+    setBiometricLoading(true);
+    try {
+      const token = await BiometricService.loginWithBiometric();
+      if (token) {
+        // Store the token and bootstrap the auth state
+        await StorageService.setSecure('auth_token', token);
+        router.replace('/(tabs)');
+      } else {
+        Alert.alert('Biometric Login', 'Authentication failed or was cancelled.');
+      }
+    } catch (error: any) {
+      Alert.alert('Biometric Login Failed', getErrorMessage(error));
+    } finally {
+      setBiometricLoading(false);
+    }
+  };
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -38,7 +65,7 @@ export default function LoginScreen() {
     } catch (error: any) {
       Alert.alert(
         'Login Failed',
-        error.message || 'An error occurred during login'
+        getErrorMessage(error)
       );
     }
   };
@@ -151,6 +178,30 @@ export default function LoginScreen() {
                 <Text style={styles.loginButtonText}>Sign In</Text>
               )}
             </TouchableOpacity>
+
+            {/* Biometric Login Button */}
+            {biometricStatus?.isAvailable && biometricStatus.isEnrolled && biometricStatus.isEnabled && (
+              <TouchableOpacity
+                onPress={handleBiometricLogin}
+                disabled={biometricLoading || isLoading}
+                style={styles.biometricButton}
+              >
+                {biometricLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <>
+                    <MaterialCommunityIcons
+                      name={biometricStatus.biometricType === 'facial' ? 'face-recognition' : 'fingerprint'}
+                      size={22}
+                      color={COLORS.primary}
+                    />
+                    <Text style={styles.biometricButtonText}>
+                      Sign in with {BiometricService.getBiometricLabel(biometricStatus.biometricType)}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Social Login */}
@@ -298,6 +349,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.white,
+  },
+  biometricButton: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  biometricButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   divider: {
     flexDirection: 'row',

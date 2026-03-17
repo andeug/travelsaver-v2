@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useMemo } from 'react';
+import React, { useEffect, useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -15,6 +16,7 @@ import { COLORS } from '../constants/colors';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { Notification } from '../services/notifications';
 import { useTheme } from '../contexts/ThemeContext';
+import { useRefreshControl } from '../hooks/useRefreshControl';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -111,6 +113,16 @@ type SectionHeader = { type: 'header'; title: string };
 type NotificationItem = { type: 'item'; notification: Notification };
 type ListItem = SectionHeader | NotificationItem;
 
+// ── Filter Chip Options ─────────────────────────────────────────────────────
+
+const FILTER_CHIPS: { key: string; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'booking', label: 'Bookings' },
+  { key: 'wallet', label: 'Payments' },
+  { key: 'savings', label: 'Savings' },
+  { key: 'system', label: 'System' },
+];
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function NotificationsScreen() {
@@ -126,6 +138,8 @@ export default function NotificationsScreen() {
     unreadCount,
   } = useNotificationsStore();
 
+  const [activeFilter, setActiveFilter] = useState('all');
+
   useEffect(() => {
     fetchNotifications(0);
   }, []);
@@ -140,9 +154,11 @@ export default function NotificationsScreen() {
     }
   }, [deepLinkNotificationId, notifications, markAsRead]);
 
-  const onRefresh = useCallback(() => {
-    fetchNotifications(0);
+  const refreshAsync = useCallback(async () => {
+    await fetchNotifications(0);
   }, [fetchNotifications]);
+
+  const { refreshControlProps } = useRefreshControl(refreshAsync);
 
   const handlePress = useCallback(
     (notification: Notification) => {
@@ -157,12 +173,18 @@ export default function NotificationsScreen() {
     [markAsRead, router]
   );
 
+  // Filter notifications by active chip
+  const filteredNotifications = useMemo(() => {
+    if (activeFilter === 'all') return notifications;
+    return notifications.filter((n) => n.type === activeFilter);
+  }, [notifications, activeFilter]);
+
   // Group notifications by date
   const groupedData: ListItem[] = useMemo(() => {
     const groups: Record<string, Notification[]> = {};
     const order = ['Today', 'Yesterday', 'Earlier'];
 
-    for (const n of notifications) {
+    for (const n of filteredNotifications) {
       const group = getDateGroup(n.created_at);
       if (!groups[group]) groups[group] = [];
       groups[group].push(n);
@@ -179,7 +201,7 @@ export default function NotificationsScreen() {
       }
     }
     return result;
-  }, [notifications]);
+  }, [filteredNotifications]);
 
   const renderItem = ({ item }: { item: ListItem }) => {
     if (item.type === 'header') {
@@ -240,6 +262,31 @@ export default function NotificationsScreen() {
         )}
       </View>
 
+      {/* Filter Chips */}
+      <View style={[styles.filterRow, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+          {FILTER_CHIPS.map((chip) => (
+            <TouchableOpacity
+              key={chip.key}
+              style={[
+                styles.filterChip,
+                activeFilter === chip.key && styles.filterChipActive,
+              ]}
+              onPress={() => setActiveFilter(chip.key)}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  activeFilter === chip.key && styles.filterChipTextActive,
+                ]}
+              >
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
       {isLoading && notifications.length === 0 ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
@@ -258,14 +305,17 @@ export default function NotificationsScreen() {
           renderItem={renderItem}
           keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={isLoading}
-              onRefresh={onRefresh}
-              tintColor={COLORS.primary}
-            />
-          }
+          refreshControl={<RefreshControl {...refreshControlProps} />}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            activeFilter !== 'all' ? (
+              <View style={styles.centerContainer}>
+                <MaterialCommunityIcons name="filter-off-outline" size={48} color={COLORS.gray300} />
+                <Text style={styles.emptyTitle}>No {FILTER_CHIPS.find(c => c.key === activeFilter)?.label} notifications</Text>
+                <Text style={styles.emptySubtitle}>Try selecting a different filter.</Text>
+              </View>
+            ) : null
+          }
         />
       )}
     </SafeAreaView>
@@ -308,6 +358,34 @@ const styles = StyleSheet.create({
   },
   headerPlaceholder: {
     width: 80,
+  },
+  filterRow: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray100,
+    backgroundColor: COLORS.white,
+  },
+  filterScroll: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: COLORS.gray100,
+    marginRight: 8,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.primary,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.gray600,
+  },
+  filterChipTextActive: {
+    color: COLORS.white,
   },
   centerContainer: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useRefreshControl } from '../../hooks/useRefreshControl';
 import {
   CommunityService,
   CommunityPost,
@@ -35,9 +36,9 @@ export default function CommunityTabScreen() {
   const { theme, isDark } = useTheme();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'recent' | 'popular'>('recent');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Create post modal
   const [showCreatePost, setShowCreatePost] = useState(false);
@@ -65,7 +66,6 @@ export default function CommunityTabScreen() {
       setError(e.message || 'Failed to load posts');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [sortBy]);
 
@@ -73,10 +73,18 @@ export default function CommunityTabScreen() {
     fetchPosts();
   }, [fetchPosts]);
 
-  const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchPosts();
-  }, [fetchPosts]);
+  const { refreshControlProps } = useRefreshControl(fetchPosts);
+
+  // Filter posts by search query
+  const filteredPosts = useMemo(() => {
+    if (!searchQuery.trim()) return posts;
+    const q = searchQuery.toLowerCase();
+    return posts.filter(
+      (p) =>
+        p.title?.toLowerCase().includes(q) ||
+        p.content?.toLowerCase().includes(q)
+    );
+  }, [posts, searchQuery]);
 
   const handleLike = async (postId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -257,6 +265,26 @@ export default function CommunityTabScreen() {
         <Text style={[styles.headerTitle, { color: theme.text }]}>Community</Text>
       </View>
 
+      {/* Search Bar */}
+      <View style={[styles.searchRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <View style={[styles.searchBar, { backgroundColor: isDark ? theme.background : COLORS.gray100, borderColor: theme.border }]}>
+          <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} />
+          <TextInput
+            style={[styles.searchInput, { color: theme.text }]}
+            placeholder="Search posts..."
+            placeholderTextColor={theme.textSecondary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <MaterialCommunityIcons name="close-circle" size={18} color={theme.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       <View style={[styles.sortRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         {SORT_OPTIONS.map((opt) => (
           <TouchableOpacity
@@ -286,24 +314,22 @@ export default function CommunityTabScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={theme.primary}
-            />
-          }
+          refreshControl={<RefreshControl {...refreshControlProps} />}
         >
-          {posts.length === 0 ? (
+          {filteredPosts.length === 0 ? (
             <View style={styles.emptyState}>
               <MaterialCommunityIcons name="account-group-outline" size={48} color={theme.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>No posts yet</Text>
+              <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>
+                {searchQuery.trim() ? 'No matching posts' : 'No posts yet'}
+              </Text>
               <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                Be the first to share your travel experience!
+                {searchQuery.trim()
+                  ? 'Try a different search term.'
+                  : 'Be the first to share your travel experience!'}
               </Text>
             </View>
           ) : (
-            posts.map(renderPost)
+            filteredPosts.map(renderPost)
           )}
           <View style={{ height: 100 }} />
         </ScrollView>
@@ -482,6 +508,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerTitle: { fontSize: 28, fontWeight: '700' },
+  searchRow: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+    borderWidth: 1,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
   sortRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
