@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, MapPin } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
@@ -17,6 +17,16 @@ export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  const isActivePath = (path: string) => {
+    if (path === '/') return location.pathname === '/'
+    return location.pathname.startsWith(path)
+  }
+
+  const handleNavClick = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -138,16 +148,27 @@ export function Header() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className="relative px-3 py-2 text-slate-700 dark:text-gray-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors duration-200 rounded-lg hover:bg-teal-50/50 dark:hover:bg-teal-900/20 group"
-              >
-                {link.name}
-                <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-teal-600 dark:bg-teal-400 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const active = isActivePath(link.path)
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={handleNavClick}
+                  className={`relative px-3 py-2 font-medium transition-colors duration-200 rounded-lg group ${
+                    active
+                      ? 'text-teal-600 dark:text-teal-400 bg-teal-50/70 dark:bg-teal-900/30'
+                      : 'text-slate-700 dark:text-gray-300 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-teal-50/50 dark:hover:bg-teal-900/20'
+                  }`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {link.name}
+                  <span className={`absolute bottom-0 left-3 right-3 h-0.5 bg-teal-600 dark:bg-teal-400 rounded-full transition-transform duration-200 origin-left ${
+                    active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                  }`} />
+                </Link>
+              )
+            })}
           </div>
 
           {/* Auth Section + Theme Toggle + Search */}
@@ -352,17 +373,25 @@ export function Header() {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden pb-4 space-y-1 border-t dark:border-gray-800 pt-2 animate-in slide-in-from-top duration-200">
-            {navLinks.map((link, index) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className="block px-4 py-3 text-slate-700 dark:text-gray-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg transition-all duration-200 font-medium"
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                {link.name}
-              </Link>
-            ))}
+            {navLinks.map((link, index) => {
+              const active = isActivePath(link.path)
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`block px-4 py-3 rounded-lg transition-all duration-200 font-medium ${
+                    active
+                      ? 'bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 border-l-4 border-teal-600 dark:border-teal-400'
+                      : 'text-slate-700 dark:text-gray-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-600 dark:hover:text-teal-400'
+                  }`}
+                  onClick={() => { setMobileMenuOpen(false); handleNavClick() }}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {link.name}
+                </Link>
+              )
+            })}
             {!isAuthenticated && (
               <div className="flex gap-2 px-4 pt-3 border-t dark:border-gray-800 mt-2">
                 <Link

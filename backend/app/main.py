@@ -240,8 +240,14 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"] if settings.DEBUG else settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=settings.CORS_ALLOW_METHODS,
+    allow_headers=settings.CORS_ALLOW_HEADERS,
+    expose_headers=[
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Reset",
+        "X-Request-ID",
+    ],
 )
 
 # Prometheus metrics middleware
@@ -268,26 +274,53 @@ async def root():
 
 
 # ── Global exception handlers ─────────────────────────────────────────────
+# All handlers return a consistent envelope:
+#   { "success": false, "status_code": <int>, "detail": "...", ... }
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "status_code": exc.status_code,
+            "detail": exc.detail,
+        },
+        headers=getattr(exc, "headers", None),
+    )
+
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     errors = []
     for error in exc.errors():
-        field = " → ".join(str(loc) for loc in error.get("loc", []))
+        field = " -> ".join(str(loc) for loc in error.get("loc", []))
         errors.append({"field": field, "message": error.get("msg", "")})
-    return JSONResponse(status_code=422, content={"detail": "Validation error", "errors": errors})
+    return JSONResponse(status_code=422, content={
+        "success": False,
+        "status_code": 422,
+        "detail": "Validation error",
+        "errors": errors,
+    })
 
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
-    return JSONResponse(status_code=400, content={"detail": str(exc)})
+    return JSONResponse(status_code=400, content={
+        "success": False,
+        "status_code": 400,
+        "detail": str(exc),
+    })
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(status_code=500, content={
-        "detail": "Internal server error",
+        "success": False,
+        "status_code": 500,
+        "detail": "Internal server error" if not settings.DEBUG else str(exc),
         "type": type(exc).__name__,
     })
 

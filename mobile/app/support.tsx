@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,10 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Animated,
+  Linking,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -16,15 +20,62 @@ import { COLORS, SHADOWS } from '../constants/colors';
 import { ApiClient } from '../services/api';
 import { useTheme } from '../contexts/ThemeContext';
 
-const FAQItem: React.FC<{ question: string; answer: string }> = ({ question, answer }) => {
+const FALLBACK_FAQS = [
+  { id: 'f1', question: 'How do I book a trip?', answer: 'Browse destinations, select your preferred package, pick your dates, and complete the checkout. You will receive a confirmation email with your booking details.' },
+  { id: 'f2', question: 'What is the cancellation policy?', answer: 'Free cancellation up to 48 hours before your trip. After that, a 20% fee applies. No refund for no-shows.' },
+  { id: 'f3', question: 'How do TravelSaver points work?', answer: 'Earn 1 point per KES 100 spent. Points can be redeemed for discounts on future bookings. Higher tiers earn bonus points.' },
+  { id: 'f4', question: 'How do I upgrade my membership tier?', answer: 'Your tier upgrades automatically based on accumulated points. Bronze: 0+, Silver: 1000+, Gold: 5000+, Platinum: 10000+ points.' },
+  { id: 'f5', question: 'Is my payment information secure?', answer: 'Yes. We use industry-standard encryption and never store your full card details. All payments are processed through secure, PCI-compliant gateways.' },
+];
+
+const FAQItem: React.FC<{
+  question: string;
+  answer: string;
+  themeColors: { card: string; text: string; textSecondary: string; border: string };
+}> = ({ question, answer, themeColors }) => {
   const [expanded, setExpanded] = useState(false);
+  const animHeight = useRef(new Animated.Value(0)).current;
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+
+  const toggle = () => {
+    const next = !expanded;
+    setExpanded(next);
+    Animated.parallel([
+      Animated.timing(animHeight, {
+        toValue: next ? 1 : 0,
+        duration: 250,
+        useNativeDriver: false,
+      }),
+      Animated.timing(rotateAnim, {
+        toValue: next ? 1 : 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const rotation = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg'],
+  });
+
   return (
-    <TouchableOpacity style={styles.faqCard} onPress={() => setExpanded(!expanded)}>
+    <TouchableOpacity
+      style={[styles.faqCard, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}
+      onPress={toggle}
+      activeOpacity={0.7}
+    >
       <View style={styles.faqHeader}>
-        <Text style={styles.faqQuestion}>{question}</Text>
-        <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={24} color={COLORS.primary} />
+        <Text style={[styles.faqQuestion, { color: themeColors.text }]}>{question}</Text>
+        <Animated.View style={{ transform: [{ rotate: rotation }] }}>
+          <MaterialCommunityIcons name="chevron-down" size={22} color={COLORS.primary} />
+        </Animated.View>
       </View>
-      {expanded && <Text style={styles.faqAnswer}>{answer}</Text>}
+      {expanded && (
+        <View style={[styles.faqAnswerWrap, { borderTopColor: themeColors.border }]}>
+          <Text style={[styles.faqAnswer, { color: themeColors.textSecondary }]}>{answer}</Text>
+        </View>
+      )}
     </TouchableOpacity>
   );
 };
@@ -35,6 +86,7 @@ export default function SupportScreen() {
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [faqs, setFaqs] = useState<any[]>([]);
   const [loadingFaqs, setLoadingFaqs] = useState(true);
 
@@ -44,10 +96,14 @@ export default function SupportScreen() {
         const res = await ApiClient.get<any>('/support/faqs');
         if (res.success && res.data) {
           const items = res.data.items || res.data || [];
-          setFaqs(Array.isArray(items) ? items : []);
+          const arr = Array.isArray(items) ? items : [];
+          setFaqs(arr.length > 0 ? arr : FALLBACK_FAQS);
+        } else {
+          setFaqs(FALLBACK_FAQS);
         }
       } catch (e) {
         console.error('FAQ fetch error:', e);
+        setFaqs(FALLBACK_FAQS);
       } finally {
         setLoadingFaqs(false);
       }
@@ -55,22 +111,27 @@ export default function SupportScreen() {
   }, []);
 
   const handleSubmitTicket = async () => {
-    if (!ticketSubject || !ticketMessage) {
-      Alert.alert('Error', 'Please fill in all fields');
+    if (!ticketSubject.trim()) {
+      Alert.alert('Missing Subject', 'Please enter a subject for your ticket.');
+      return;
+    }
+    if (!ticketMessage.trim()) {
+      Alert.alert('Missing Description', 'Please describe your issue.');
       return;
     }
     setSubmitting(true);
     try {
       const res = await ApiClient.post<any>('/support/tickets', {
-        subject: ticketSubject,
-        description: ticketMessage,
+        subject: ticketSubject.trim(),
+        description: ticketMessage.trim(),
         priority: 'medium',
         category: 'general',
       });
       if (res.success) {
-        Alert.alert('Success', 'Your support ticket has been submitted. We will respond within 24 hours.');
+        setSubmitted(true);
         setTicketSubject('');
         setTicketMessage('');
+        setTimeout(() => setSubmitted(false), 5000);
       } else {
         Alert.alert('Error', res.error || 'Failed to submit ticket');
       }
@@ -81,84 +142,318 @@ export default function SupportScreen() {
     }
   };
 
+  const handleCall = () => {
+    Linking.openURL('tel:+254700123456').catch(() =>
+      Alert.alert('Cannot Make Call', 'Phone dialer is not available on this device.')
+    );
+  };
+
+  const handleEmail = () => {
+    Linking.openURL('mailto:support@travelsaver.com?subject=Support%20Request').catch(() =>
+      Alert.alert('Cannot Open Email', 'Email app is not available on this device.')
+    );
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.text }]}>Support</Text>
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={[styles.quickActions]}>
-          <TouchableOpacity style={[styles.actionCard, { backgroundColor: theme.card }]}>
-            <MaterialCommunityIcons name="phone" size={24} color={COLORS.primary} />
-            <Text style={styles.actionLabel}>Call Us</Text>
-            <Text style={styles.actionSubtext}>+254 700 123 456</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionCard, { backgroundColor: theme.card }]}>
-            <MaterialCommunityIcons name="email" size={24} color={COLORS.primary} />
-            <Text style={styles.actionLabel}>Email</Text>
-            <Text style={styles.actionSubtext}>support@travelsaver.com</Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity style={styles.chatCard} onPress={() => router.push('/chat')}>
-          <MaterialCommunityIcons name="chat" size={24} color={COLORS.primary} />
-          <View style={styles.chatContent}>
-            <Text style={styles.chatTitle}>Live Chat</Text>
-            <Text style={styles.chatSubtext}>Chat with our support team in real-time</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Contact Options */}
+          <View style={styles.contactSection}>
+            <TouchableOpacity
+              style={[styles.contactCard, { backgroundColor: theme.card }]}
+              onPress={handleCall}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.contactIconWrap, { backgroundColor: `${COLORS.success}12` }]}>
+                <MaterialCommunityIcons name="phone" size={22} color={COLORS.success} />
+              </View>
+              <Text style={[styles.contactLabel, { color: theme.text }]}>Call Us</Text>
+              <Text style={[styles.contactSubtext, { color: theme.textSecondary }]}>+254 700 123 456</Text>
+              <Text style={[styles.contactHint, { color: theme.textSecondary }]}>Mon-Fri, 8AM-6PM</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.contactCard, { backgroundColor: theme.card }]}
+              onPress={handleEmail}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.contactIconWrap, { backgroundColor: `${COLORS.info}12` }]}>
+                <MaterialCommunityIcons name="email-outline" size={22} color={COLORS.info} />
+              </View>
+              <Text style={[styles.contactLabel, { color: theme.text }]}>Email</Text>
+              <Text style={[styles.contactSubtext, { color: theme.textSecondary }]}>support@travelsaver.com</Text>
+              <Text style={[styles.contactHint, { color: theme.textSecondary }]}>Response in 24hrs</Text>
+            </TouchableOpacity>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.gray400} />
-        </TouchableOpacity>
 
-        <View style={[styles.ticketSection, { backgroundColor: theme.card }]}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Create Support Ticket</Text>
-          <TextInput style={styles.input} placeholder="Subject" placeholderTextColor={COLORS.gray400} value={ticketSubject} onChangeText={setTicketSubject} />
-          <TextInput style={[styles.input, styles.messageInput]} placeholder="Describe your issue..." placeholderTextColor={COLORS.gray400} value={ticketMessage} onChangeText={setTicketMessage} multiline numberOfLines={4} textAlignVertical="top" />
-          <TouchableOpacity style={styles.submitButton} onPress={handleSubmitTicket} disabled={submitting}>
-            {submitting ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.submitButtonText}>Submit Ticket</Text>}
+          {/* Live Chat */}
+          <TouchableOpacity
+            style={[styles.chatCard, { backgroundColor: theme.card }]}
+            onPress={() => router.push('/chat')}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.chatIconWrap, { backgroundColor: `${COLORS.primary}12` }]}>
+              <MaterialCommunityIcons name="chat-processing-outline" size={22} color={COLORS.primary} />
+            </View>
+            <View style={styles.chatContent}>
+              <Text style={[styles.chatTitle, { color: theme.text }]}>Live Chat</Text>
+              <Text style={[styles.chatSubtext, { color: theme.textSecondary }]}>Chat with our support team in real-time</Text>
+            </View>
+            <View style={styles.chatBadge}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.chatBadgeText}>Online</Text>
+            </View>
           </TouchableOpacity>
-        </View>
 
-        <View style={styles.faqSection}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Frequently Asked Questions</Text>
-          {loadingFaqs ? (
-            <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 20 }} />
-          ) : faqs.length === 0 ? (
-            <Text style={{ color: COLORS.gray500, paddingVertical: 12 }}>No FAQs available</Text>
-          ) : faqs.map((item: any) => (
-            <FAQItem key={item.id} question={item.question} answer={item.answer} />
-          ))}
-        </View>
-      </ScrollView>
+          {/* Support Ticket */}
+          <View style={[styles.ticketSection, { backgroundColor: theme.card }]}>
+            <View style={styles.ticketHeader}>
+              <MaterialCommunityIcons name="ticket-outline" size={20} color={COLORS.primary} />
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Create Support Ticket</Text>
+            </View>
+
+            {submitted ? (
+              <View style={styles.successBanner}>
+                <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.success} />
+                <Text style={styles.successText}>Ticket submitted! We will respond within 24 hours.</Text>
+              </View>
+            ) : (
+              <>
+                <TextInput
+                  style={[styles.input, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
+                  placeholder="Subject"
+                  placeholderTextColor={theme.textSecondary}
+                  value={ticketSubject}
+                  onChangeText={setTicketSubject}
+                />
+                <TextInput
+                  style={[styles.input, styles.messageInput, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
+                  placeholder="Describe your issue..."
+                  placeholderTextColor={theme.textSecondary}
+                  value={ticketMessage}
+                  onChangeText={setTicketMessage}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                />
+                <TouchableOpacity
+                  style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+                  onPress={handleSubmitTicket}
+                  disabled={submitting}
+                  activeOpacity={0.8}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color={COLORS.white} size="small" />
+                  ) : (
+                    <View style={styles.submitRow}>
+                      <MaterialCommunityIcons name="send" size={18} color={COLORS.white} />
+                      <Text style={styles.submitButtonText}>Submit Ticket</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+
+          {/* FAQ Section */}
+          <View style={styles.faqSection}>
+            <View style={styles.faqSectionHeader}>
+              <MaterialCommunityIcons name="frequently-asked-questions" size={20} color={COLORS.primary} />
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Frequently Asked Questions</Text>
+            </View>
+            {loadingFaqs ? (
+              <View style={styles.loadingWrap}>
+                <ActivityIndicator color={COLORS.primary} />
+                <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading FAQs...</Text>
+              </View>
+            ) : (
+              faqs.map((item: any) => (
+                <FAQItem
+                  key={item.id}
+                  question={item.question}
+                  answer={item.answer}
+                  themeColors={{ card: theme.card, text: theme.text, textSecondary: theme.textSecondary, border: theme.border }}
+                />
+              ))
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.gray100 },
-  title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
-  quickActions: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginVertical: 16 },
-  actionCard: { flex: 1, backgroundColor: COLORS.white, borderRadius: 12, padding: 16, alignItems: 'center', ...SHADOWS.small },
-  actionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, marginTop: 8 },
-  actionSubtext: { fontSize: 11, color: COLORS.gray600, marginTop: 4 },
-  chatCard: { marginHorizontal: 16, backgroundColor: COLORS.white, borderRadius: 12, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, ...SHADOWS.small },
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  title: { fontSize: 20, fontWeight: '700' },
+  contactSection: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    marginTop: 16,
+  },
+  contactCard: {
+    flex: 1,
+    borderRadius: 14,
+    padding: 16,
+    alignItems: 'center',
+    ...SHADOWS.small,
+  },
+  contactIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  contactLabel: { fontSize: 14, fontWeight: '700', marginBottom: 2 },
+  contactSubtext: { fontSize: 11, textAlign: 'center', marginTop: 2 },
+  contactHint: { fontSize: 10, marginTop: 4, fontWeight: '500' },
+  chatCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 14,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    ...SHADOWS.small,
+  },
+  chatIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   chatContent: { flex: 1 },
-  chatTitle: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
-  chatSubtext: { fontSize: 12, color: COLORS.gray600, marginTop: 4 },
-  ticketSection: { marginHorizontal: 16, marginVertical: 16, backgroundColor: COLORS.white, borderRadius: 12, padding: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.gray900, marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: COLORS.gray200, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 12, fontSize: 14, color: COLORS.gray900, backgroundColor: COLORS.gray50, marginBottom: 12 },
+  chatTitle: { fontSize: 15, fontWeight: '700' },
+  chatSubtext: { fontSize: 12, marginTop: 2 },
+  chatBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: `${COLORS.success}15`,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  onlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+  },
+  chatBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.success,
+  },
+  ticketSection: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 14,
+    padding: 16,
+    ...SHADOWS.small,
+  },
+  ticketHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 14,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '700' },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    marginBottom: 12,
+  },
   messageInput: { minHeight: 100, textAlignVertical: 'top' },
-  submitButton: { backgroundColor: COLORS.primary, borderRadius: 8, paddingVertical: 14, alignItems: 'center' },
+  submitButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  submitButtonDisabled: {
+    opacity: 0.7,
+  },
+  submitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   submitButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-  faqSection: { marginHorizontal: 16, marginVertical: 16, marginBottom: 30 },
-  faqCard: { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 8 },
-  faqHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  faqQuestion: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, flex: 1 },
-  faqAnswer: { fontSize: 13, color: COLORS.gray700, marginTop: 12, lineHeight: 20 },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: `${COLORS.success}12`,
+    borderRadius: 10,
+    padding: 14,
+  },
+  successText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.success,
+    lineHeight: 18,
+  },
+  faqSection: { marginHorizontal: 16, marginTop: 20, marginBottom: 30 },
+  faqSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  faqCard: {
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 8,
+    borderWidth: 1,
+  },
+  faqHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  faqQuestion: { fontSize: 14, fontWeight: '700', flex: 1 },
+  faqAnswerWrap: {
+    borderTopWidth: 1,
+    marginTop: 10,
+    paddingTop: 10,
+  },
+  faqAnswer: { fontSize: 13, lineHeight: 20 },
+  loadingWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 24,
+  },
+  loadingText: { fontSize: 13, fontWeight: '500' },
 });

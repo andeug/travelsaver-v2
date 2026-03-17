@@ -83,11 +83,6 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
-class ResetPasswordRequest(BaseModel):
-    token: str
-    new_password: str
-
-
 class ResetPasswordExecute(BaseModel):
     token: str
     new_password: str = Field(min_length=8)
@@ -162,6 +157,16 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate
     result = await db.execute(stmt)
     user = result.scalars().first()
 
+    # Check account lock BEFORE expensive bcrypt verification to avoid
+    # unnecessary CPU work and timing side-channels.
+    if user and user.locked_until and user.locked_until > datetime.now(timezone.utc):
+        remaining = int((user.locked_until - datetime.now(timezone.utc)).total_seconds())
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Account is locked. Try again in {remaining} seconds.",
+            headers={"Retry-After": str(remaining)},
+        )
+
     if not user or not verify_password(request.password, user.hashed_password):
         if user:
             user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
@@ -175,9 +180,6 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate
 
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive")
-
-    if user.locked_until and user.locked_until > datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is locked. Try again later.")
 
     # Check 2FA
     if user.is_2fa_enabled and user.two_factor and user.two_factor.is_enabled:
@@ -219,7 +221,7 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
+async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
     """Refresh access token using a valid refresh token.
 
     Exchange an unexpired refresh token for a new access/refresh token pair.

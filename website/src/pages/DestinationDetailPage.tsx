@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -110,6 +110,29 @@ export function DestinationDetailPage() {
   }
 
   const destination = destData?.data
+
+  // SEO: Update document title and meta description
+  useEffect(() => {
+    if (destination) {
+      document.title = `${destination.name} - TravelSaver | Travel Destinations`
+      const metaDesc = document.querySelector('meta[name="description"]')
+      const description = destination.description
+        ? `${destination.description.slice(0, 155)}...`
+        : `Explore ${destination.name} with TravelSaver. Find deals, reviews, and travel guides.`
+      if (metaDesc) {
+        metaDesc.setAttribute('content', description)
+      } else {
+        const meta = document.createElement('meta')
+        meta.name = 'description'
+        meta.content = description
+        document.head.appendChild(meta)
+      }
+    }
+    return () => {
+      document.title = 'TravelSaver - Save Smart. Travel Far.'
+    }
+  }, [destination])
+
   const reviews: any[] = reviewsData?.data ?? []
   const relatedDestinations: any[] = (relatedData?.data ?? [])
     .filter((d: any) => d.id !== id)
@@ -345,6 +368,7 @@ export function DestinationDetailPage() {
                     <img
                       src={image}
                       alt={`${destination.name} ${index + 2}`}
+                      loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
@@ -1085,6 +1109,7 @@ export function DestinationDetailPage() {
                         <img
                           src={dest.images[0]}
                           alt={dest.name}
+                          loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                         />
                       ) : (
@@ -1185,7 +1210,7 @@ export function DestinationDetailPage() {
                         : 'opacity-50 hover:opacity-80'
                     }`}
                   >
-                    <img src={image} alt={`Thumbnail ${index + 1}`} className="w-full h-full object-cover" />
+                    <img src={image} alt={`Thumbnail ${index + 1}`} loading="lazy" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

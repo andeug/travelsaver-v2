@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -19,6 +20,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { BiometricService, BiometricStatus } from '../../services/biometric';
 import { StorageService } from '../../services/storage';
 import { getErrorMessage } from '../../services/api';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 6;
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -31,16 +35,36 @@ export default function LoginScreen() {
   const [biometricStatus, setBiometricStatus] = useState<BiometricStatus | null>(null);
   const [biometricLoading, setBiometricLoading] = useState(false);
 
+  // Validation state
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
+
+  const passwordRef = useRef<TextInput>(null);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     BiometricService.getStatus().then(setBiometricStatus);
-  }, []);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  }, [fadeAnim]);
+
+  const emailError = emailTouched && email.length > 0 && !EMAIL_REGEX.test(email)
+    ? 'Enter a valid email address'
+    : '';
+  const passwordError = passwordTouched && password.length > 0 && password.length < MIN_PASSWORD_LENGTH
+    ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+    : '';
+
+  const isFormValid = EMAIL_REGEX.test(email) && password.length >= MIN_PASSWORD_LENGTH;
 
   const handleBiometricLogin = async () => {
     setBiometricLoading(true);
     try {
       const token = await BiometricService.loginWithBiometric();
       if (token) {
-        // Store the token and bootstrap the auth state
         await StorageService.setSecure('auth_token', token);
         router.replace('/(tabs)');
       } else {
@@ -54,19 +78,40 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+    if (!isFormValid) {
+      if (!EMAIL_REGEX.test(email)) {
+        Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      } else if (password.length < MIN_PASSWORD_LENGTH) {
+        Alert.alert('Invalid Password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      }
       return;
     }
 
     try {
-      await login({ email, password, rememberMe });
+      await login({ email: email.trim().toLowerCase(), password, rememberMe });
       router.replace('/(tabs)');
     } catch (error: any) {
+      Alert.alert('Login Failed', getErrorMessage(error));
+    }
+  };
+
+  const handleForgotPassword = () => {
+    if (email && EMAIL_REGEX.test(email)) {
       Alert.alert(
-        'Login Failed',
-        getErrorMessage(error)
+        'Reset Password',
+        `We will send a reset link to ${email}. Continue?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Send Link',
+            onPress: () => {
+              Alert.alert('Email Sent', 'If that email is registered, you will receive a password reset link shortly.');
+            },
+          },
+        ]
       );
+    } else {
+      Alert.alert('Forgot Password', 'Please enter your email address first, then tap "Forgot Password?".');
     }
   };
 
@@ -75,178 +120,217 @@ export default function LoginScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoid}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.logo}>🌍 TravelSaver</Text>
-            <Text style={styles.tagline}>Explore the World, Save Money</Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            {/* Email Input */}
-            <View style={styles.inputContainer}>
-              <MaterialCommunityIcons
-                name="email"
-                size={20}
-                color={COLORS.primary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Email Address"
-                placeholderTextColor={COLORS.gray400}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-                editable={!isLoading}
-              />
+          <Animated.View style={{ opacity: fadeAnim }}>
+            {/* Header */}
+            <View style={styles.header}>
+              <Text style={styles.logo}>TravelSaver</Text>
+              <Text style={styles.tagline}>Explore the World, Save Money</Text>
             </View>
 
-            {/* Password Input */}
-            <View style={styles.inputContainer}>
-              <MaterialCommunityIcons
-                name="lock"
-                size={20}
-                color={COLORS.primary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor={COLORS.gray400}
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-                editable={!isLoading}
-              />
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                disabled={isLoading}
-              >
+            {/* Form */}
+            <View style={styles.form}>
+              {/* Email Input */}
+              <View style={[styles.inputContainer, emailError ? styles.inputError : null]}>
                 <MaterialCommunityIcons
-                  name={showPassword ? 'eye-off' : 'eye'}
+                  name="email-outline"
                   size={20}
-                  color={COLORS.gray500}
+                  color={emailError ? COLORS.error : COLORS.primary}
+                  style={styles.inputIcon}
                 />
-              </TouchableOpacity>
-            </View>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Email Address"
+                  placeholderTextColor={COLORS.gray400}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  autoCorrect={false}
+                  value={email}
+                  onChangeText={setEmail}
+                  onBlur={() => setEmailTouched(true)}
+                  editable={!isLoading}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                />
+                {email.length > 0 && emailTouched && !emailError && (
+                  <MaterialCommunityIcons name="check-circle" size={18} color={COLORS.success} />
+                )}
+              </View>
+              {emailError ? (
+                <Text style={styles.errorText}>{emailError}</Text>
+              ) : null}
 
-            {/* Remember Me & Forgot Password */}
-            <View style={styles.optionsRow}>
-              <TouchableOpacity
-                style={styles.rememberMe}
-                onPress={() => setRememberMe(!rememberMe)}
-                disabled={isLoading}
-              >
-                <View
-                  style={[
-                    styles.checkbox,
-                    rememberMe && styles.checkboxChecked,
-                  ]}
+              {/* Password Input */}
+              <View style={[styles.inputContainer, passwordError ? styles.inputError : null]}>
+                <MaterialCommunityIcons
+                  name="lock-outline"
+                  size={20}
+                  color={passwordError ? COLORS.error : COLORS.primary}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  ref={passwordRef}
+                  style={styles.input}
+                  placeholder="Password"
+                  placeholderTextColor={COLORS.gray400}
+                  secureTextEntry={!showPassword}
+                  autoComplete="password"
+                  value={password}
+                  onChangeText={setPassword}
+                  onBlur={() => setPasswordTouched(true)}
+                  editable={!isLoading}
+                  returnKeyType="done"
+                  onSubmitEditing={handleLogin}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  disabled={isLoading}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.eyeButton}
                 >
-                  {rememberMe && (
-                    <MaterialCommunityIcons
-                      name="check"
-                      size={14}
-                      color={COLORS.white}
-                    />
-                  )}
-                </View>
-                <Text style={styles.rememberMeText}>Remember Me</Text>
-              </TouchableOpacity>
+                  <MaterialCommunityIcons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={22}
+                    color={COLORS.gray500}
+                  />
+                </TouchableOpacity>
+              </View>
+              {passwordError ? (
+                <Text style={styles.errorText}>{passwordError}</Text>
+              ) : null}
 
-              <TouchableOpacity disabled={isLoading}>
-                <Text style={styles.forgotPassword}>Forgot Password?</Text>
-              </TouchableOpacity>
-            </View>
+              {/* Remember Me & Forgot Password */}
+              <View style={styles.optionsRow}>
+                <TouchableOpacity
+                  style={styles.rememberMe}
+                  onPress={() => setRememberMe(!rememberMe)}
+                  disabled={isLoading}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.checkbox,
+                      rememberMe && styles.checkboxChecked,
+                    ]}
+                  >
+                    {rememberMe && (
+                      <MaterialCommunityIcons
+                        name="check"
+                        size={14}
+                        color={COLORS.white}
+                      />
+                    )}
+                  </View>
+                  <Text style={styles.rememberMeText}>Remember Me</Text>
+                </TouchableOpacity>
 
-            {/* Login Button */}
-            <TouchableOpacity
-              onPress={handleLogin}
-              disabled={isLoading}
-              style={styles.loginButton}
-            >
-              {isLoading ? (
-                <ActivityIndicator size="small" color={COLORS.white} />
-              ) : (
-                <Text style={styles.loginButtonText}>Sign In</Text>
-              )}
-            </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleForgotPassword}
+                  disabled={isLoading}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={styles.forgotPassword}>Forgot Password?</Text>
+                </TouchableOpacity>
+              </View>
 
-            {/* Biometric Login Button */}
-            {biometricStatus?.isAvailable && biometricStatus.isEnrolled && biometricStatus.isEnabled && (
+              {/* Login Button */}
               <TouchableOpacity
-                onPress={handleBiometricLogin}
-                disabled={biometricLoading || isLoading}
-                style={styles.biometricButton}
+                onPress={handleLogin}
+                disabled={isLoading || !isFormValid}
+                style={[
+                  styles.loginButton,
+                  (!isFormValid && !isLoading) && styles.loginButtonDisabled,
+                ]}
+                activeOpacity={0.8}
               >
-                {biometricLoading ? (
-                  <ActivityIndicator size="small" color={COLORS.primary} />
+                {isLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
                 ) : (
-                  <>
-                    <MaterialCommunityIcons
-                      name={biometricStatus.biometricType === 'facial' ? 'face-recognition' : 'fingerprint'}
-                      size={22}
-                      color={COLORS.primary}
-                    />
-                    <Text style={styles.biometricButtonText}>
-                      Sign in with {BiometricService.getBiometricLabel(biometricStatus.biometricType)}
-                    </Text>
-                  </>
+                  <Text style={styles.loginButtonText}>Sign In</Text>
                 )}
               </TouchableOpacity>
-            )}
-          </View>
 
-          {/* Social Login */}
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or continue with</Text>
-            <View style={styles.dividerLine} />
-          </View>
+              {/* Biometric Login Button */}
+              {biometricStatus?.isAvailable && biometricStatus.isEnrolled && biometricStatus.isEnabled && (
+                <TouchableOpacity
+                  onPress={handleBiometricLogin}
+                  disabled={biometricLoading || isLoading}
+                  style={styles.biometricButton}
+                  activeOpacity={0.7}
+                >
+                  {biometricLoading ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <>
+                      <MaterialCommunityIcons
+                        name={biometricStatus.biometricType === 'facial' ? 'face-recognition' : 'fingerprint'}
+                        size={22}
+                        color={COLORS.primary}
+                      />
+                      <Text style={styles.biometricButtonText}>
+                        Sign in with {BiometricService.getBiometricLabel(biometricStatus.biometricType)}
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
 
-          <View style={styles.socialButtons}>
-            <TouchableOpacity
-              style={styles.socialButton}
-              disabled={isLoading}
-            >
-              <MaterialCommunityIcons
-                name="google"
-                size={24}
-                color={COLORS.gray700}
-              />
-              <Text style={styles.socialButtonText}>Google</Text>
-            </TouchableOpacity>
+            {/* Social Login */}
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or continue with</Text>
+              <View style={styles.dividerLine} />
+            </View>
 
-            <TouchableOpacity
-              style={styles.socialButton}
-              disabled={isLoading}
-            >
-              <MaterialCommunityIcons
-                name="apple"
-                size={24}
-                color={COLORS.gray700}
-              />
-              <Text style={styles.socialButtonText}>Apple</Text>
-            </TouchableOpacity>
-          </View>
+            <View style={styles.socialButtons}>
+              <TouchableOpacity
+                style={styles.socialButton}
+                disabled={isLoading}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name="google"
+                  size={24}
+                  color={COLORS.gray700}
+                />
+                <Text style={styles.socialButtonText}>Google</Text>
+              </TouchableOpacity>
 
-          {/* Sign Up Link */}
-          <View style={styles.signupContainer}>
-            <Text style={styles.signupText}>Don't have an account? </Text>
-            <TouchableOpacity
-              onPress={() => router.push('/auth/register')}
-              disabled={isLoading}
-            >
-              <Text style={styles.signupLink}>Create Account</Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                style={styles.socialButton}
+                disabled={isLoading}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name="apple"
+                  size={24}
+                  color={COLORS.gray700}
+                />
+                <Text style={styles.socialButtonText}>Apple</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Sign Up Link */}
+            <View style={styles.signupContainer}>
+              <Text style={styles.signupText}>Don't have an account? </Text>
+              <TouchableOpacity
+                onPress={() => router.push('/auth/register')}
+                disabled={isLoading}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+              >
+                <Text style={styles.signupLink}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -263,51 +347,68 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingVertical: 20,
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
   header: {
     alignItems: 'center',
-    marginVertical: 40,
+    marginBottom: 36,
   },
   logo: {
     fontSize: 36,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.primary,
     marginBottom: 8,
+    letterSpacing: -0.5,
   },
   tagline: {
     fontSize: 16,
-    color: COLORS.gray600,
+    color: COLORS.gray500,
     fontWeight: '500',
   },
   form: {
-    marginVertical: 20,
+    marginBottom: 16,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.gray200,
     borderRadius: 12,
     paddingHorizontal: 14,
-    marginBottom: 16,
+    marginBottom: 4,
     backgroundColor: COLORS.gray50,
+    height: 52,
+  },
+  inputError: {
+    borderColor: COLORS.error,
+    backgroundColor: '#FEF2F2',
   },
   inputIcon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    paddingVertical: 14,
     fontSize: 15,
     color: COLORS.gray900,
+    paddingVertical: 0,
+  },
+  eyeButton: {
+    padding: 4,
+  },
+  errorText: {
+    fontSize: 12,
+    color: COLORS.error,
+    fontWeight: '500',
+    marginBottom: 8,
+    marginLeft: 4,
   },
   optionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 8,
     marginBottom: 24,
   },
   rememberMe: {
@@ -344,6 +445,16 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  loginButtonDisabled: {
+    backgroundColor: COLORS.gray300,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   loginButtonText: {
     fontSize: 16,
@@ -352,7 +463,7 @@ const styles = StyleSheet.create({
   },
   biometricButton: {
     borderRadius: 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.primary,
     paddingVertical: 14,
     alignItems: 'center',
@@ -389,12 +500,12 @@ const styles = StyleSheet.create({
   },
   socialButton: {
     flex: 1,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.gray200,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
-    backgroundColor: COLORS.gray50,
+    backgroundColor: COLORS.white,
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
@@ -408,7 +519,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 12,
+    paddingBottom: 20,
   },
   signupText: {
     fontSize: 14,

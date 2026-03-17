@@ -14,6 +14,7 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         sourcemap: false,
+        chunkSizeWarningLimit: 600,
         rollupOptions: {
             output: {
                 manualChunks: {
@@ -21,6 +22,8 @@ export default defineConfig({
                     'vendor-query': ['@tanstack/react-query'],
                     'vendor-charts': ['recharts'],
                     'vendor-animation': ['framer-motion'],
+                    'vendor-icons': ['lucide-react'],
+                    'vendor-utils': ['date-fns', 'clsx', 'tailwind-merge', 'axios'],
                 }
             }
         }

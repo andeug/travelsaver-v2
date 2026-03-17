@@ -47,8 +47,10 @@ class Settings(BaseSettings):
         "http://localhost:3001",
         "http://localhost:8080",
         "http://localhost:8081",
+        "http://localhost:19006",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:3001",
+        "http://127.0.0.1:19006",
     ]
 
     @field_validator("CORS_ORIGINS", mode="before")

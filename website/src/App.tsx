@@ -11,6 +11,7 @@ import { CookieConsent } from './components/shared/CookieConsent'
 import { ToastProvider } from './components/shared/Toast'
 import { PageLoader } from './components/shared/PageLoader'
 import { ScrollToTop } from './components/shared/ScrollToTop'
+import { ErrorBoundary } from './components/shared/ErrorBoundary'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,7 +123,9 @@ function App() {
               <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-gray-900 text-slate-800 dark:text-gray-100 transition-colors duration-200">
                 <Header />
                 <main className="flex-grow">
-                  <AppRoutes />
+                  <ErrorBoundary>
+                    <AppRoutes />
+                  </ErrorBoundary>
                 </main>
                 <Footer />
                 <ScrollToTop />
