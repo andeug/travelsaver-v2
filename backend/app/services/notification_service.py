@@ -295,9 +295,28 @@ class NotificationService:
         return str(notification.id)
 
     async def _send_email(self, request: SendNotificationRequest) -> str:
-        """Send email via SMTP.  Falls back to logging in demo/dev mode."""
+        """Send email via SMTP.  Falls back to logging in demo/dev mode.
+
+        If ``request.data`` contains a ``template`` key the corresponding HTML
+        template is rendered using :func:`app.templates.render_template`.  All
+        entries in ``request.data`` are forwarded as template variables.
+        """
         subject = request.email_subject or request.title
-        body_html = request.email_html or f"<p>{request.message}</p>"
+
+        # Render HTML from a template if one is specified
+        if "template" in request.data:
+            from app.templates import render_template
+            from datetime import datetime
+
+            template_vars = dict(request.data)
+            template_name = template_vars.pop("template")
+            template_vars.setdefault("current_year", str(datetime.now().year))
+            template_vars.setdefault("unsubscribe_url",
+                                     f"{settings.FRONTEND_URL}/settings/notifications")
+            body_html = render_template(template_name, template_vars)
+        else:
+            body_html = request.email_html or f"<p>{request.message}</p>"
+
         msg_id = f"email-{uuid.uuid4().hex[:12]}"
 
         if settings.DEBUG or not settings.ENABLE_EMAIL_NOTIFICATIONS:

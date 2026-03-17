@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>{{ email_subject }}</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
+</head>
+<body style="margin: 0; padding: 0; width: 100%; background-color: #f4f5f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+
+    <!-- Wrapper table -->
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f4f5f7;">
+        <tr>
+            <td align="center" style="padding: 24px 16px;">
+
+                <!-- Main container -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width: 600px; width: 100%; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background-color: #0d9488; padding: 28px 32px; text-align: center;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                                <tr>
+                                    <td align="center">
+                                        <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
+                                            TravelSaver
+                                        </h1>
+                                        <p style="margin: 4px 0 0; font-size: 13px; color: #99f6e4; letter-spacing: 0.5px;">
+                                            Save. Book. Explore.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Body content -->
+                    <tr>
+                        <td style="background-color: #ffffff; padding: 32px;">
+                            {{ BODY_CONTENT }}
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color: #f9fafb; padding: 24px 32px; border-top: 1px solid #e5e7eb;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                                <!-- Social links -->
+                                <tr>
+                                    <td align="center" style="padding-bottom: 16px;">
+                                        <a href="https://twitter.com/travelsaver" style="text-decoration: none; margin: 0 8px; color: #6b7280; font-size: 13px;">Twitter</a>
+                                        &nbsp;&middot;&nbsp;
+                                        <a href="https://facebook.com/travelsaver" style="text-decoration: none; margin: 0 8px; color: #6b7280; font-size: 13px;">Facebook</a>
+                                        &nbsp;&middot;&nbsp;
+                                        <a href="https://instagram.com/travelsaver" style="text-decoration: none; margin: 0 8px; color: #6b7280; font-size: 13px;">Instagram</a>
+                                    </td>
+                                </tr>
+                                <!-- Company info -->
+                                <tr>
+                                    <td align="center" style="color: #9ca3af; font-size: 12px; line-height: 1.6;">
+                                        &copy; {{ current_year }} TravelSaver Ltd. All rights reserved.<br>
+                                        Nairobi, Kenya
+                                    </td>
+                                </tr>
+                                <!-- Unsubscribe -->
+                                <tr>
+                                    <td align="center" style="padding-top: 12px;">
+                                        <a href="{{ unsubscribe_url }}" style="color: #9ca3af; font-size: 11px; text-decoration: underline;">
+                                            Unsubscribe from these emails
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- /Main container -->
+
+            </td>
+        </tr>
+    </table>
+    <!-- /Wrapper -->
+
+</body>
+</html>

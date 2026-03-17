@@ -1,0 +1,65 @@
+<!-- subject: Congratulations! You reached your savings goal -->
+
+<div style="text-align: center; margin-bottom: 24px;">
+    <div style="display: inline-block; width: 64px; height: 64px; background-color: #0d9488; border-radius: 50%; text-align: center; line-height: 64px; font-size: 32px; color: #ffffff;">
+        &#10003;
+    </div>
+</div>
+
+<h2 style="margin: 0 0 4px; font-size: 22px; color: #111827; text-align: center;">
+    Goal Achieved!
+</h2>
+<p style="margin: 0 0 24px; font-size: 15px; color: #4b5563; line-height: 1.6; text-align: center;">
+    Congratulations, {{ user_name }}! You have successfully reached your savings goal.
+</p>
+
+<!-- Goal details card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; margin-bottom: 24px;">
+    <tr>
+        <td style="padding: 20px 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <!-- Goal name -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280; width: 140px;">Goal Name</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827; font-weight: 600;">{{ goal_name }}</td>
+                </tr>
+                <!-- Amount saved -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Amount Saved</td>
+                    <td style="padding: 6px 0; font-size: 16px; color: #0d9488; font-weight: 700;">{{ currency }} {{ amount_saved }}</td>
+                </tr>
+                <!-- Time taken -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Time Taken</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827;">{{ time_taken }}</td>
+                </tr>
+                <!-- Completed on -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Completed On</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827;">{{ completed_date }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<p style="margin: 0 0 20px; font-size: 15px; color: #4b5563; line-height: 1.6; text-align: center;">
+    Your funds are ready. Time to turn your savings into an unforgettable adventure!
+</p>
+
+<!-- CTA Button -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+    <tr>
+        <td align="center" style="padding: 4px 0 16px;">
+            <a href="{{ booking_url }}"
+               style="display: inline-block; background-color: #0d9488; color: #ffffff; padding: 14px 32px; font-size: 15px; font-weight: 600; text-decoration: none; border-radius: 6px;">
+                Book Your Trip
+            </a>
+        </td>
+    </tr>
+</table>
+
+<p style="margin: 16px 0 0; font-size: 13px; color: #9ca3af; line-height: 1.5; text-align: center;">
+    Want to save for another trip?
+    <a href="{{ new_goal_url }}" style="color: #0d9488; text-decoration: underline;">Create a new goal</a>.
+</p>

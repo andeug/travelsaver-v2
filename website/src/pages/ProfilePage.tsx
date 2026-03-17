@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
+import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 const tierColors: Record<string, string> = {
   bronze: 'bg-amber-100 text-amber-800 border-amber-300',
@@ -138,6 +139,7 @@ export function ProfilePage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs />
         {/* Profile Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}

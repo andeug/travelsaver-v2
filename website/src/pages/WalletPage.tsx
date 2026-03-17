@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { walletApi } from '../services/api'
+import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 type ModalType = 'topup' | 'send' | 'pay' | null
 type TxFilter = 'all' | 'credit' | 'debit'
@@ -242,6 +243,7 @@ export function WalletPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 md:py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs />
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}

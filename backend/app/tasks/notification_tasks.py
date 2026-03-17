@@ -181,6 +181,8 @@ def send_multi_channel_notification(
     notification_type: str = "info",
     action_url: str = None,
     data: dict = None,
+    template_name: str = None,
+    template_vars: dict = None,
 ):
     """
     Dispatch a notification across multiple channels based on user preferences.
@@ -196,6 +198,10 @@ def send_multi_channel_notification(
         notification_type: Type category (info, booking, payment, savings, etc.).
         action_url: Optional deep link URL.
         data: Additional data payload.
+        template_name: Optional HTML email template name (e.g. "welcome",
+            "booking_confirmation"). When provided the email body is rendered
+            from the template instead of the inline fallback.
+        template_vars: Variables to substitute into the template.
     """
     results = {}
     effective_channels = channels or ["push"]
@@ -210,7 +216,11 @@ def send_multi_channel_notification(
 
     # Dispatch to each channel
     if "email" in effective_channels and email:
-        html_body = _build_email_html(title, message, action_url)
+        html_body = _build_email_html(
+            title, message, action_url,
+            template_name=template_name,
+            template_vars=template_vars,
+        )
         send_email.delay(
             to_email=email,
             subject=title,
@@ -267,15 +277,38 @@ def _create_in_app_notification(user_id: str, title: str, message: str,
     engine.dispose()
 
 
-def _build_email_html(title: str, message: str, action_url: str = None) -> str:
-    """Build a simple HTML email template."""
+def _build_email_html(
+    title: str,
+    message: str,
+    action_url: str = None,
+    template_name: str = None,
+    template_vars: dict = None,
+) -> str:
+    """Build an HTML email body.
+
+    If *template_name* is provided the corresponding template from
+    ``app.templates`` is rendered.  Otherwise a minimal inline HTML layout is
+    generated as a fallback.
+    """
+    if template_name:
+        from app.templates import render_template
+        from datetime import datetime as _dt
+
+        variables = dict(template_vars or {})
+        variables.setdefault("current_year", str(_dt.now().year))
+        variables.setdefault("unsubscribe_url", "")
+        try:
+            return render_template(template_name, variables)
+        except FileNotFoundError:
+            logger.warning("Template '%s' not found, falling back to inline HTML", template_name)
+
     action_button = ""
     if action_url:
         action_button = f'''
         <tr>
             <td style="padding: 20px 0;">
                 <a href="{action_url}"
-                   style="background-color: #2563eb; color: white; padding: 12px 24px;
+                   style="background-color: #0d9488; color: white; padding: 12px 24px;
                           text-decoration: none; border-radius: 6px; font-weight: bold;">
                     View Details
                 </a>
@@ -290,7 +323,7 @@ def _build_email_html(title: str, message: str, action_url: str = None) -> str:
     <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f7;">
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto;">
             <tr>
-                <td style="background-color: #2563eb; padding: 20px; text-align: center;">
+                <td style="background-color: #0d9488; padding: 20px; text-align: center;">
                     <h1 style="color: white; margin: 0; font-size: 24px;">TravelSaver</h1>
                 </td>
             </tr>

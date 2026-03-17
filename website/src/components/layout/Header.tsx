@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank } from 'lucide-react'
+import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
+import { searchApi } from '../../services/api'
+
+interface SearchSuggestion {
+  id: string
+  title?: string
+  name?: string
+  type: string
+}
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
@@ -10,6 +19,88 @@ export function Header() {
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedIndex, setSelectedIndex] = useState(-1)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchContainerRef = useRef<HTMLDivElement>(null)
+
+  const { data: suggestionsData } = useQuery({
+    queryKey: ['search-suggestions', searchQuery],
+    queryFn: () => searchApi.search(searchQuery),
+    enabled: searchQuery.length >= 2,
+    staleTime: 1000 * 30,
+  })
+
+  const suggestions: SearchSuggestion[] = (suggestionsData?.data?.results || suggestionsData?.data || []).slice(0, 6)
+
+  // Cmd+K / Ctrl+K to open search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+      if (e.key === 'Escape') {
+        setSearchOpen(false)
+        setSearchQuery('')
+        setSelectedIndex(-1)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Focus input when search opens
+  useEffect(() => {
+    if (searchOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 50)
+    }
+  }, [searchOpen])
+
+  // Close search on click outside
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setSearchOpen(false)
+        setSearchQuery('')
+        setSelectedIndex(-1)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
+
+  const handleSearchSubmit = useCallback((query: string) => {
+    if (query.trim()) {
+      navigate(`/destinations?search=${encodeURIComponent(query.trim())}`)
+      setSearchOpen(false)
+      setSearchQuery('')
+      setSelectedIndex(-1)
+    }
+  }, [navigate])
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSelectedIndex(prev => Math.min(prev + 1, suggestions.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSelectedIndex(prev => Math.max(prev - 1, -1))
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (selectedIndex >= 0 && suggestions[selectedIndex]) {
+        const s = suggestions[selectedIndex]
+        handleSearchSubmit(s.title || s.name || '')
+      } else {
+        handleSearchSubmit(searchQuery)
+      }
+    }
+  }
+
+  const handleSuggestionClick = (suggestion: SearchSuggestion) => {
+    handleSearchSubmit(suggestion.title || suggestion.name || '')
+  }
 
   const handleLogout = () => {
     setUserMenuOpen(false)
@@ -53,8 +144,71 @@ export function Header() {
             ))}
           </div>
 
-          {/* Auth Section + Theme Toggle */}
+          {/* Auth Section + Theme Toggle + Search */}
           <div className="flex items-center gap-3">
+            {/* Search */}
+            <div className="relative" ref={searchContainerRef}>
+              {searchOpen ? (
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-72 sm:w-96">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value)
+                        setSelectedIndex(-1)
+                      }}
+                      onKeyDown={handleSearchKeyDown}
+                      placeholder="Search destinations, guides..."
+                      className="w-full pl-10 pr-12 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent shadow-lg"
+                    />
+                    <button
+                      onClick={() => {
+                        setSearchOpen(false)
+                        setSearchQuery('')
+                        setSelectedIndex(-1)
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                    >
+                      <X className="w-4 h-4 text-gray-400" />
+                    </button>
+                  </div>
+
+                  {/* Suggestions dropdown */}
+                  {searchQuery.length >= 2 && suggestions.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl overflow-hidden z-50">
+                      {suggestions.map((suggestion, index) => (
+                        <button
+                          key={suggestion.id || index}
+                          onClick={() => handleSuggestionClick(suggestion)}
+                          className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 transition-colors ${
+                            index === selectedIndex
+                              ? 'bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300'
+                              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                          }`}
+                        >
+                          <Search className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" />
+                          <span className="truncate">{suggestion.title || suggestion.name}</span>
+                          <span className="ml-auto text-xs text-gray-400 capitalize">{suggestion.type}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 group"
+                  aria-label="Search (Cmd+K)"
+                  title="Search (Cmd+K)"
+                >
+                  <Search className="w-5 h-5 text-slate-600 dark:text-gray-300 group-hover:text-teal-600 dark:group-hover:text-teal-400" />
+                </button>
+              )}
+            </div>
+
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}

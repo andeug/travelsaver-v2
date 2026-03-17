@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Bell, Menu, LogOut, Settings } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -7,14 +7,33 @@ import type { Theme } from '../../contexts/ThemeContext'
 
 interface TopBarProps {
   onMenuClick: () => void
+  searchFocusTrigger?: number
 }
 
-export default function TopBar({ onMenuClick }: TopBarProps) {
+export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps) {
   const { user, logout } = useAuth()
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showThemeMenu, setShowThemeMenu] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  // Focus search input when triggered by keyboard shortcut
+  useEffect(() => {
+    if (searchFocusTrigger && searchFocusTrigger > 0) {
+      searchInputRef.current?.focus()
+    }
+  }, [searchFocusTrigger])
+
+  // Listen for close-all-modals event (from Escape key)
+  useEffect(() => {
+    const handleCloseModals = () => {
+      setShowUserMenu(false)
+      setShowThemeMenu(false)
+    }
+    document.addEventListener('close-all-modals', handleCloseModals)
+    return () => document.removeEventListener('close-all-modals', handleCloseModals)
+  }, [])
 
   const handleLogout = () => {
     logout()
@@ -36,8 +55,9 @@ export default function TopBar({ onMenuClick }: TopBarProps) {
         <div className="hidden md:flex items-center gap-2 bg-gray-50 dark:bg-secondary-700 rounded-lg px-4 py-2 w-80">
           <Search size={18} className="text-gray-400" />
           <input
+            ref={searchInputRef}
             type="text"
-            placeholder="Search users, bookings, destinations..."
+            placeholder="Search users, bookings, destinations... (Ctrl+K)"
             className="bg-transparent outline-none flex-1 text-sm dark:text-gray-100 dark:placeholder-gray-400"
           />
         </div>

@@ -10,6 +10,7 @@ import {
   ArrowRight, CheckCircle, Wifi, Phone, Thermometer, PiggyBank,
 } from 'lucide-react'
 import { destinationsApi, wishlistApi, weatherApi } from '../services/api'
+import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 export function DestinationDetailPage() {
   const { id } = useParams()
@@ -202,21 +203,9 @@ export function DestinationDetailPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Breadcrumb */}
-      <div className="bg-white dark:bg-gray-800 border-b dark:border-gray-700 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav className="flex items-center gap-2 text-sm">
-            <Link to="/" className="text-gray-500 hover:text-teal-600 transition-colors">Home</Link>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-            <Link to="/destinations" className="text-gray-500 hover:text-teal-600 transition-colors">Destinations</Link>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-            {destination.country && (
-              <>
-                <span className="text-gray-500">{destination.country}</span>
-                <ChevronRight className="w-4 h-4 text-gray-400" />
-              </>
-            )}
-            <span className="text-teal-600 font-semibold truncate">{destination.name}</span>
-          </nav>
+      <div className="bg-white dark:bg-gray-800 border-b dark:border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Breadcrumbs />
         </div>
       </div>
 

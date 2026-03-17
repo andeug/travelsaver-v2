@@ -308,7 +308,7 @@ from app.api.v1 import (
     community, notifications, ai,
     payments, communications, buddies, weather, gamification,
     group_savings, price_alerts, insurance, carbon, search,
-    wishlist, currency,
+    wishlist, currency, webhooks,
 )
 
 # Core routers
@@ -341,6 +341,9 @@ app.include_router(carbon.router, prefix="/api/v1", tags=["Carbon Footprint"])
 app.include_router(search.router, prefix="/api/v1", tags=["Search"])
 app.include_router(wishlist.router, prefix="/api/v1", tags=["Wishlist"])
 app.include_router(currency.router, prefix="/api/v1", tags=["Currency"])
+
+# Webhook routers (no auth required -- signature-verified externally)
+app.include_router(webhooks.router, prefix="/api/v1", tags=["Webhooks"])
 
 logger.info("All API v1 routers included successfully")
 

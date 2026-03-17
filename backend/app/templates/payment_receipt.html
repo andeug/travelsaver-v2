@@ -1,0 +1,64 @@
+<!-- subject: Payment Receipt - {{ transaction_reference }} -->
+
+<h2 style="margin: 0 0 4px; font-size: 22px; color: #111827;">
+    Payment Receipt
+</h2>
+<p style="margin: 0 0 24px; font-size: 15px; color: #4b5563; line-height: 1.6;">
+    Hi {{ user_name }}, here is your payment confirmation.
+</p>
+
+<!-- Receipt card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 24px;">
+    <tr>
+        <td style="padding: 20px 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <!-- Transaction ref -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280; width: 140px;">Transaction Ref</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827; font-weight: 600;">{{ transaction_reference }}</td>
+                </tr>
+                <!-- Amount -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Amount</td>
+                    <td style="padding: 6px 0; font-size: 16px; color: #111827; font-weight: 700;">{{ currency }} {{ amount }}</td>
+                </tr>
+                <!-- Fee -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Fee</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #6b7280;">{{ currency }} {{ fee }}</td>
+                </tr>
+                <!-- Payment method -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Payment Method</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827;">{{ payment_method }}</td>
+                </tr>
+                <!-- Date -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Date</td>
+                    <td style="padding: 6px 0; font-size: 14px; color: #111827;">{{ payment_date }}</td>
+                </tr>
+                <!-- Divider -->
+                <tr>
+                    <td colspan="2" style="padding: 8px 0;">
+                        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 0;">
+                    </td>
+                </tr>
+                <!-- Balance after -->
+                <tr>
+                    <td style="padding: 6px 0; font-size: 13px; color: #6b7280;">Wallet Balance</td>
+                    <td style="padding: 6px 0; font-size: 16px; color: #0d9488; font-weight: 700;">{{ currency }} {{ balance_after }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- Description -->
+<p style="margin: 0 0 8px; font-size: 13px; color: #6b7280; line-height: 1.5;">
+    {{ description }}
+</p>
+
+<p style="margin: 16px 0 0; font-size: 13px; color: #9ca3af; line-height: 1.5; text-align: center;">
+    View your full transaction history in your
+    <a href="{{ wallet_url }}" style="color: #0d9488; text-decoration: underline;">Wallet</a>.
+</p>

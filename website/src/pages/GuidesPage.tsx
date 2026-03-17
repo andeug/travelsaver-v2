@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Star, MapPin, Award, Search, Loader2, Users, Globe, ArrowRight, CheckCircle } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { guidesApi } from '../services/api'
+import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 interface Guide {
   id: string
@@ -77,6 +78,9 @@ export function GuidesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs />
+      </div>
       {/* Hero Banner */}
       <div className="bg-gradient-brand-light dark:bg-gray-800 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

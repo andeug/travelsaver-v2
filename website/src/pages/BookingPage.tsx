@@ -8,6 +8,7 @@ import {
 import { useSearchParams, Link } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { bookingsApi, walletApi, destinationsApi } from '../services/api'
+import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 const stepVariants = {
   enter: { opacity: 0, x: 60 },
@@ -709,6 +710,7 @@ export function BookingPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        <Breadcrumbs />
         {/* Progress Bar */}
         {currentStep <= 4 && (
           <motion.div
