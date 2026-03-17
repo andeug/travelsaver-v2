@@ -1,222 +1,278 @@
-# TravelSaver V2 - Enterprise Travel Booking & Savings Platform
+# TravelSaver V2
 
-TravelSaver V2 is a full-stack travel booking and savings platform focused on Kenya and East Africa. It features AI-powered trip planning, digital wallets with M-Pesa integration, TOTP-based 2FA, and a comprehensive admin portal.
+![Version](https://img.shields.io/badge/version-2.0.0-teal) ![License](https://img.shields.io/badge/license-Proprietary-blue) ![Python](https://img.shields.io/badge/python-3.12-blue) ![React](https://img.shields.io/badge/react-18-61dafb) ![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791) ![Docker](https://img.shields.io/badge/docker-compose-2496ED)
 
-## Quick Start (Docker)
+**Save Smart. Travel Far.** — Africa's first integrated travel savings and booking platform.
 
-### Prerequisites
+TravelSaver V2 is an enterprise-grade platform combining digital wallets, savings goals, multi-gateway payments (M-Pesa, Card, PayPal, Bank Transfer), AI trip planning, a tourism guide marketplace, group savings (Chama), and gamified loyalty rewards — all purpose-built for the African travel market. Four applications, 230+ API endpoints, 50+ database tables, and 27 API modules.
 
-- Docker & Docker Compose 2.0+
-- Node.js 18+ and npm (for mobile app only)
-- Git
+---
 
-### 1. Start all services
+## Key Features
 
-```bash
-git clone <repo-url>
-cd travelsaver-v2
-docker compose up -d
+| Feature | Description |
+|---------|-------------|
+| Digital Wallet | M-Pesa, Visa/MC, PayPal, Bank Transfer — multi-currency |
+| Savings Goals | Target-based savings linked to destinations, auto-save |
+| Group Savings (Chama) | Pool funds with friends/family via invite codes |
+| AI Trip Planner | Budget-optimized itineraries for African destinations |
+| Guide Marketplace | 15+ verified local guides with booking & reviews |
+| 2FA Security | TOTP with backup codes, account lockout |
+| Admin Portal | Customer 360°, financial ops, CMS, analytics |
+| Gamification | 5-tier loyalty, points, badges, streaks, leaderboard |
+| Travel Insurance | Basic/Standard/Premium coverage tiers |
+| Carbon Tracking | Per-booking CO2 estimation with offset option |
+
+---
+
+## Architecture
+
+```
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│ Admin Portal │  │   Website    │  │  Mobile App  │
+│ React 18     │  │  React 18    │  │ React Native │
+│ :3010        │  │  :3011       │  │  Expo        │
+└──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+       │                 │                  │
+       └─────────────────┼──────────────────┘
+                         │
+                ┌────────┴────────┐
+                │  Nginx :8880    │
+                └────────┬────────┘
+                         │
+                ┌────────┴────────┐
+                │ FastAPI :8000   │
+                │ 27 modules      │
+                │ 230+ endpoints  │
+                └───┬─────────┬───┘
+                    │         │
+            ┌───────┴──┐ ┌───┴────────┐
+            │ PG 16    │ │ Redis 7    │
+            │ 50+ tbls │ │ Cache      │
+            └──────────┘ └────────────┘
 ```
 
-This starts 6 containers:
-| Service | URL | Description |
-|---------|-----|-------------|
-| Backend API | http://localhost:8000 | FastAPI + PostgreSQL |
-| API Docs | http://localhost:8000/docs | Swagger UI |
-| Admin Portal | http://localhost:3010 | React admin dashboard |
-| Website | http://localhost:3011 | Customer-facing React site |
-| PostgreSQL | localhost:5434 | Database |
-| Redis | localhost:6381 | Cache |
+---
 
-The database is automatically created and seeded with demo data on first startup.
-
-### 2. Verify everything is running
+## Quick Start
 
 ```bash
-docker compose ps
-# All containers should show "Up" and "healthy"
+git clone <repo-url> && cd travelsaver-v2
+docker-compose up -d --build          # Start all services (~30s)
+open http://localhost:3010             # Admin Portal
+open http://localhost:3011             # Customer Website
+curl http://localhost:8000/health      # API Health Check
 ```
 
-### 3. Log in
-
-Open http://localhost:3011 (website) or http://localhost:3010 (admin portal).
+---
 
 ## Demo Credentials
 
-| Role | Email | Password | 2FA |
-|------|-------|----------|-----|
-| Super Admin | admin@travelsaver.com | Admin@123456 | Enabled (TOTP) |
-| Support Agent | support@travelsaver.com | Support@123456 | Enabled (TOTP) |
-| Content Manager | content@travelsaver.com | Content@123456 | No |
-| Data Analyst | analyst@travelsaver.com | Analyst@123456 | No |
-| Guide Manager | guide.manager@travelsaver.com | Guide@123456 | No |
-| Finance Manager | finance@travelsaver.com | Finance@123456 | No |
-| Demo User | demo@travelsaver.com | Demo@123456 | No |
-| Regular User | jane@example.com | User@123456 | No |
+### Staff Accounts
 
-### 2FA Login (Admin & Support)
+| Email | Password | Role |
+|-------|----------|------|
+| admin@travelsaver.com | Admin123! | super_admin |
+| sarah@travelsaver.com | Admin123! | admin |
+| mike@travelsaver.com | Admin123! | admin |
+| support@travelsaver.com | Support123! | support_agent |
+| support2@travelsaver.com | Support123! | support_agent |
+| finance@travelsaver.com | Finance123! | finance_manager |
+| guide.mgr@travelsaver.com | Guide123! | guide_manager |
+| analyst@travelsaver.com | Analyst123! | data_analyst |
 
-Admin and Support accounts have TOTP 2FA enabled. When you log in, you'll receive a `temp_token` instead of access tokens. To complete login:
+### Customer Accounts
 
-1. The shared demo TOTP secret is: `JBSWY3DPEHPK3PXP`
-2. Use any TOTP app (Google Authenticator, Authy) to generate a code
-3. Call `POST /api/v1/auth/2fa/validate` with `{ "temp_token": "...", "code": "123456" }`
+| Email | Password | Tier |
+|-------|----------|------|
+| john@example.com | Password123! | silver |
+| jane@example.com | Password123! | gold |
+| peter@example.com | Password123! | bronze |
+| mary@example.com | Password123! | platinum |
+| david@example.com | Password123! | bronze |
+| sarah.customer@example.com | Password123! | silver |
+| james@example.com | Password123! | bronze |
+| lucy@example.com | Password123! | gold |
+| tom@example.com | Password123! | bronze |
+| grace@example.com | Password123! | silver |
+| daniel@example.com | Password123! | bronze |
+| faith@example.com | Password123! | bronze |
 
-For non-2FA accounts (demo@travelsaver.com, etc.), login returns tokens directly.
+### Test Payment Details
 
-## Mobile App (React Native / Expo)
+| Gateway | Test Data | Result |
+|---------|-----------|--------|
+| M-Pesa | +254712345678 | Success |
+| Card (success) | 4242424242424242, 12/28, 123 | Approved |
+| Card (decline) | 4000000000000002 | Declined |
+| PayPal | test@paypal.com | Success |
+| Bank Transfer | Any reference | Pending → Staff confirm |
 
-The mobile app runs locally via Expo and connects to the Docker backend.
-
-### Setup
-
-```bash
-cd mobile
-
-# Install dependencies (already done if node_modules exists)
-npm install
-
-# Update API URL to your machine's local IP
-# Edit mobile/constants/config.ts and set BASE_URL to your IP:
-# BASE_URL: 'http://<YOUR_LOCAL_IP>:8000/api/v1'
-```
-
-Find your local IP:
-```bash
-# macOS
-ipconfig getifaddr en0
-
-# Linux
-hostname -I | awk '{print $1}'
-```
-
-### Run the app
-
-```bash
-cd mobile
-
-# Start Expo dev server
-npx expo start
-
-# Options:
-# Press 'w' to open in web browser
-# Press 'i' to open in iOS Simulator (requires Xcode)
-# Press 'a' to open in Android Emulator (requires Android Studio)
-# Scan QR code with Expo Go app on your phone
-```
-
-### Preview on physical device
-
-1. Install **Expo Go** from App Store (iOS) or Play Store (Android)
-2. Make sure your phone and laptop are on the same WiFi network
-3. Run `npx expo start` in the `mobile/` directory
-4. Scan the QR code shown in the terminal with your phone's camera (iOS) or Expo Go app (Android)
-
-### Preview on simulators
-
-**iOS Simulator** (macOS only):
-```bash
-# Install Xcode from App Store, then:
-xcode-select --install
-npx expo start --ios
-```
-
-**Android Emulator**:
-```bash
-# Install Android Studio, create an AVD, then:
-npx expo start --android
-```
-
-## Seed Data Overview
-
-The platform comes pre-seeded with:
-
-- **20 users** with Kenyan names and KES wallets (balance: KES 50,000-200,000)
-- **30 African destinations** (Kenya, Tanzania, Uganda, Rwanda, Ethiopia, South Africa, Morocco, Egypt, etc.)
-- **Destination images** from Unsplash for each destination
-- **15 tourism guides** based in Kenya
-- **5 reward tiers** (Bronze, Silver, Gold, Platinum, Diamond)
-- **Bookings, transactions, tickets, FAQs, notifications, community posts** for each user
-- **Analytics events and AI insights**
-- **Exchange rates** (KES to USD, EUR, GBP, TZS, UGX)
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2 |
-| Database | PostgreSQL 16, asyncpg |
+| Backend | FastAPI, Python 3.12, async/await |
+| ORM | SQLAlchemy 2.0 (async) |
+| Database | PostgreSQL 16 (asyncpg) |
 | Cache | Redis 7 |
-| Auth | JWT (access + refresh tokens), TOTP 2FA (pyotp) |
-| Payments | M-Pesa STK Push, Card (Visa/MC), PayPal, Bank Transfer, Wallet |
-| Admin Portal | React 18, TypeScript, React Query, Tailwind CSS, Recharts |
-| Website | React 18, TypeScript, React Query, Tailwind CSS, Framer Motion |
-| Mobile | React Native (Expo 51), TypeScript, Zustand, Expo Router |
-| Proxy | Nginx |
-| Containers | Docker, Docker Compose |
+| Admin Portal | React 18, TypeScript, Tailwind CSS, React Query |
+| Website | React 18, TypeScript, Tailwind CSS, Vite |
+| Mobile | React Native, Expo, Expo Router |
+| Auth | JWT (HS256), TOTP 2FA (pyotp), bcrypt |
+| Payments | M-Pesa, Card, PayPal, Bank Transfer |
+| Infrastructure | Docker Compose, Nginx, Prometheus |
 
-## API Endpoints
+---
 
-All endpoints are prefixed with `/api/v1`. Full Swagger docs at http://localhost:8000/docs.
+## Project Structure
 
-| Module | Endpoints | Auth Required |
-|--------|-----------|---------------|
-| Auth | register, login, refresh, me, change-password, forgot-password, 2fa/* | Varies |
-| Users | profile CRUD, update profile | Yes |
-| Destinations | list, get, create, update, delete, reviews, images | Varies |
-| Bookings | list, create, get, update, cancel | Yes |
-| Savings | goals CRUD, deposit, withdraw, auto-save | Yes |
-| Wallet | balance, history, deposit, withdraw, transfer | Yes |
-| Guides | list, get, book, review | Varies |
-| Support | tickets CRUD, FAQs, live chat sessions | Varies |
-| Rewards | tiers, rewards, user rewards | Varies |
-| Community | posts, comments | Yes |
-| Notifications | list, mark read, preferences | Yes |
-| CMS | pages, sections, themes, media | Admin |
-| Analytics | events, insights, reports, dashboard | Admin |
-| Admin | dashboard, user management, staff, settings | Admin |
-| AI | trip planner, recommendations, budget optimizer, safety advisor | Yes |
-| Payments | process, verify, refund | Yes |
-| Communications | logs, preferences | Varies |
-| Enterprise | buddies, weather, advisories, badges, groups, price alerts, insurance, carbon, wishlists, exchange rates, referrals | Varies |
-
-## Resetting the Database
-
-If you need to reset to fresh seed data:
-
-```bash
-# Drop and recreate all tables
-docker compose exec db psql -U travelsaver -d travelsaver_v2 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-
-# Restart backend to recreate tables and re-seed
-docker compose restart backend
+```
+travelsaver-v2/
+├── backend/                  # FastAPI backend (Python 3.12)
+│   ├── app/
+│   │   ├── main.py           # App entry, middleware, routers
+│   │   ├── core/             # Config, database, security
+│   │   ├── api/v1/           # 27 route modules (230+ endpoints)
+│   │   ├── models/           # SQLAlchemy models (50+ tables)
+│   │   ├── services/         # PaymentService, etc.
+│   │   └── seed.py           # Demo data
+│   └── tests/                # pytest-asyncio tests
+├── admin-portal/             # Staff dashboard (React 18)
+│   └── src/pages/            # 20+ admin pages
+├── website/                  # Customer site (React 18)
+│   └── src/pages/            # 14 pages
+├── mobile/                   # iOS/Android (React Native Expo)
+│   └── app/(tabs)/           # 5-tab navigation
+├── nginx/                    # Reverse proxy config
+├── docs/                     # Documentation (21 documents)
+├── docker-compose.yml        # Full orchestration
+└── README.md
 ```
 
-## Rebuilding
+---
+
+## Development Commands
+
+### Docker
 
 ```bash
-# Rebuild all containers
-docker compose build --no-cache
-docker compose up -d
-
-# Rebuild specific service
-docker compose build backend --no-cache
-docker compose up -d backend
+docker-compose up -d --build     # Start all
+docker-compose down              # Stop all
+docker-compose down -v           # Stop + reset data
+docker-compose logs -f backend   # View logs
 ```
 
-## Logs
+### Backend (Local)
 
 ```bash
-# All services
-docker compose logs -f
-
-# Specific service
-docker compose logs -f backend
-
-# Last 50 lines
-docker compose logs backend --tail=50
+cd backend
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+python -m pytest -v              # Run tests
 ```
+
+### Admin Portal
+
+```bash
+cd admin-portal && npm install
+npm run dev                      # Dev server (:5173)
+npm run build                    # Production build
+npx tsc --noEmit                 # Type check
+```
+
+### Website
+
+```bash
+cd website && npm install
+npm run dev                      # Dev server (:5174)
+npm run build                    # Production build
+```
+
+### Mobile
+
+```bash
+cd mobile && npm install
+npx expo start                   # Dev server (QR code)
+```
+
+---
+
+## Documentation
+
+| Document | Path |
+|----------|------|
+| System Architecture | [docs/architecture/SYSTEM_ARCHITECTURE.md](docs/architecture/SYSTEM_ARCHITECTURE.md) |
+| Architecture Diagrams (Mermaid) | [docs/architecture/SYSTEM_DIAGRAM.md](docs/architecture/SYSTEM_DIAGRAM.md) |
+| Database Schema | [docs/technical/DATABASE_SCHEMA.md](docs/technical/DATABASE_SCHEMA.md) |
+| API Reference | [docs/api/API_REFERENCE.md](docs/api/API_REFERENCE.md) |
+| Deployment Guide | [docs/technical/DEPLOYMENT_GUIDE.md](docs/technical/DEPLOYMENT_GUIDE.md) |
+| Security Documentation | [docs/technical/SECURITY.md](docs/technical/SECURITY.md) |
+| Testing Guide | [docs/technical/TESTING_GUIDE.md](docs/technical/TESTING_GUIDE.md) |
+| Quick Reference | [docs/QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md) |
+| Business Plan | [docs/business/BUSINESS_PLAN.md](docs/business/BUSINESS_PLAN.md) |
+| Release Notes | [docs/business/RELEASE_NOTES_V2.md](docs/business/RELEASE_NOTES_V2.md) |
+| Terms of Service | [docs/legal/TERMS_OF_SERVICE.md](docs/legal/TERMS_OF_SERVICE.md) |
+| Privacy Policy | [docs/legal/PRIVACY_POLICY.md](docs/legal/PRIVACY_POLICY.md) |
+| Developer Onboarding | [docs/onboarding/DEVELOPER_ONBOARDING.md](docs/onboarding/DEVELOPER_ONBOARDING.md) |
+| Customer User Guide | [docs/user-guides/TravelSaver_Customer_Guide.docx](docs/user-guides/TravelSaver_Customer_Guide.docx) |
+| Admin User Guide | [docs/user-guides/TravelSaver_Admin_Guide.docx](docs/user-guides/TravelSaver_Admin_Guide.docx) |
+| API Integration Guide | [docs/user-guides/TravelSaver_API_Integration_Guide.docx](docs/user-guides/TravelSaver_API_Integration_Guide.docx) |
+| Stakeholder Report | [docs/business/TravelSaver_V2_Stakeholder_Report.docx](docs/business/TravelSaver_V2_Stakeholder_Report.docx) |
+| Investor Pitch Deck | [docs/pitch-decks/TravelSaver_V2_Investor_Pitch.pptx](docs/pitch-decks/TravelSaver_V2_Investor_Pitch.pptx) |
+| Product Demo Deck | [docs/pitch-decks/TravelSaver_V2_Product_Demo.pptx](docs/pitch-decks/TravelSaver_V2_Product_Demo.pptx) |
+| Technical Architecture Deck | [docs/pitch-decks/TravelSaver_V2_Technical_Architecture.pptx](docs/pitch-decks/TravelSaver_V2_Technical_Architecture.pptx) |
+
+---
+
+## API Endpoints (Summary)
+
+| Module | Prefix | Endpoints | Auth |
+|--------|--------|-----------|------|
+| Auth | `/auth` | 12 | Mixed |
+| Users | `/users` | 9 | Mixed |
+| Destinations | `/destinations` | 8 | Mixed |
+| Bookings | `/bookings` | 9 | Required |
+| Wallet | `/wallet` | 8 | Required |
+| Payments | `/payments` | 20+ | Mixed |
+| Savings | `/savings` | 10 | Required |
+| Guides | `/guides` | 9 | Mixed |
+| Support | `/support` | 18 | Mixed |
+| CMS | `/cms` | 16 | Mixed |
+| Analytics | `/analytics` | 12 | Admin+ |
+| Admin | `/admin` | 14 | Admin+ |
+| Rewards | `/rewards` | 13 | Mixed |
+| AI | `/ai` | 7 | Mixed |
+| Community | `/community` | 12 | Mixed |
+| Notifications | `/notifications` | 10 | Required |
+| Communications | `/communications` | 8 | Mixed |
+| + 10 more | Various | 40+ | Mixed |
+
+**Total: 230+ endpoints across 27 modules**
+
+---
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit changes (`git commit -m "feat: description"`)
+4. Push to branch (`git push origin feature/your-feature`)
+5. Open a Pull Request
+
+---
 
 ## License
 
-MIT
+Proprietary. All rights reserved. Copyright 2026 TravelSaver Ltd.
+
+---
+
+## Contact
+
+**Andrew Simiyu** — Founder & CEO
+Email: andrew.simiyu@turaco.insure
+Location: Nairobi, Kenya
