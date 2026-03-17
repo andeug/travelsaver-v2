@@ -26,6 +26,7 @@ export interface AuthResponse {
 export interface LoginRequest {
   email: string;
   password: string;
+  remember_me?: boolean;
 }
 
 export interface RegisterRequest {
@@ -105,11 +106,11 @@ export class AuthService {
         throw new Error(response.error || 'Registration failed');
       }
 
-      const { token, refreshToken, user } = response.data;
+      const { access_token, refresh_token, user } = response.data;
 
       // Store tokens securely
-      await StorageService.setSecure('auth_token', token);
-      await StorageService.setSecure('refresh_token', refreshToken);
+      await StorageService.setSecure('auth_token', access_token);
+      await StorageService.setSecure('refresh_token', refresh_token);
       await StorageService.setSecure('user_data', JSON.stringify(user));
 
       return response.data;
@@ -130,17 +131,19 @@ export class AuthService {
         return false;
       }
 
-      const response = await ApiClient.post<{ token: string; expiresIn: number }>(
+      const response = await ApiClient.post<{ access_token: string; refresh_token: string }>(
         '/auth/refresh',
-        { refreshToken }
+        { refresh_token: refreshToken }
       );
 
       if (!response.success || !response.data) {
-        await this.logout();
         return false;
       }
 
-      await StorageService.setSecure('auth_token', response.data.token);
+      await StorageService.setSecure('auth_token', response.data.access_token);
+      if (response.data.refresh_token) {
+        await StorageService.setSecure('refresh_token', response.data.refresh_token);
+      }
       return true;
     } catch (error) {
       console.error('Token refresh error:', error);

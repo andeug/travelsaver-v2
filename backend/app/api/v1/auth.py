@@ -1,14 +1,16 @@
 """Enterprise authentication endpoints: register, login, refresh token, password management, 2FA."""
 import json
 import hashlib
+import logging
 import secrets
+import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 from uuid import UUID
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -24,6 +26,10 @@ from app.core.security import (
 from app.models.user import User, UserRole, UserProfile, ActivityLog, TwoFactorAuth
 from app.models.savings import Wallet
 from app.api.deps import get_current_user
+from app.api.rate_limit import rate_limit, auth_limiter, sensitive_limiter
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -31,7 +37,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 # Request/Response Schemas
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8)
     first_name: str
     last_name: str
 
@@ -39,6 +45,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    remember_me: bool = False
 
 
 class TokenResponse(BaseModel):
@@ -69,7 +76,7 @@ class UserResponse(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
-    new_password: str
+    new_password: str = Field(min_length=8)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -81,13 +88,18 @@ class ResetPasswordRequest(BaseModel):
     new_password: str
 
 
+class ResetPasswordExecute(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8)
+
+
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
 
 
 # Endpoints
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db)):
+async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
     """Register a new user account."""
     # Check if email already exists
     stmt = select(User).where(User.email == request.email)
@@ -130,7 +142,7 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db))
 
 
 @router.post("/login")
-async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
+async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
     """Authenticate user and return JWT tokens. If 2FA enabled, returns temp_token instead."""
     stmt = select(User).where(User.email == request.email).options(selectinload(User.two_factor))
     result = await db.execute(stmt)
@@ -175,14 +187,25 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
     db.add(activity)
     await db.commit()
 
-    access_token = create_access_token(data={"sub": str(user.id)})
-    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    # "Remember me" gives longer token lifetimes (14 days refresh, 24h access)
+    if request.remember_me:
+        access_token = create_access_token(
+            data={"sub": str(user.id)},
+            expires_delta=timedelta(hours=24),
+        )
+        refresh_token = create_refresh_token(
+            data={"sub": str(user.id)},
+            expires_delta=timedelta(days=14),
+        )
+    else:
+        access_token = create_access_token(data={"sub": str(user.id)})
+        refresh_token = create_refresh_token(data={"sub": str(user.id)})
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh_token(request: RefreshTokenRequest):
+async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
     """Refresh access token using refresh token."""
     payload = decode_token(request.refresh_token)
 
@@ -193,12 +216,29 @@ async def refresh_token(request: RefreshTokenRequest):
         )
 
     user_id = payload.get("sub")
-    access_token = create_access_token(data={"sub": user_id})
-    refresh_token = create_refresh_token(data={"sub": user_id})
+
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account is inactive",
+        )
+
+    access_token = create_access_token(data={"sub": str(user.id)})
+    new_refresh_token = create_refresh_token(data={"sub": str(user.id)})
 
     return TokenResponse(
         access_token=access_token,
-        refresh_token=refresh_token,
+        refresh_token=new_refresh_token,
     )
 
 
@@ -273,6 +313,7 @@ async def change_password(
 async def forgot_password(
     request: ForgotPasswordRequest,
     db: AsyncSession = Depends(get_db),
+    _rate=rate_limit(sensitive_limiter),
 ):
     """Initiate password reset flow."""
     stmt = select(User).where(User.email == request.email)
@@ -299,8 +340,53 @@ async def forgot_password(
     db.add(activity)
     await db.commit()
 
+    # In DEBUG mode, log the token so developers can test the flow
+    if settings.DEBUG:
+        logger.info(f"Password reset token for {request.email}: {reset_token}")
+
     # TODO: Send reset link via email
-    return {"message": "If the email exists, a password reset link has been sent."}
+    response: dict = {"message": "If the email exists, a password reset link has been sent."}
+    if settings.DEBUG:
+        response["reset_token"] = reset_token
+    return response
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    request: ResetPasswordExecute,
+    db: AsyncSession = Depends(get_db),
+    _rate=rate_limit(sensitive_limiter),
+):
+    """Reset password using the token from forgot-password."""
+    try:
+        payload = decode_token(request.token)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired reset token")
+
+    if payload.get("type") != "reset":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+
+    user_id = payload.get("sub")
+    stmt = select(User).where(User.id == uuid.UUID(user_id))
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    user.hashed_password = hash_password(request.new_password)
+
+    # Log password reset activity
+    activity = ActivityLog(
+        user_id=user.id,
+        action="reset_password",
+        resource_type="user",
+        resource_id=str(user.id),
+    )
+    db.add(activity)
+    await db.commit()
+
+    return {"message": "Password reset successfully"}
 
 
 # ── 2FA Management Endpoints ──────────────────────────────────────────────────
@@ -376,7 +462,7 @@ async def verify_2fa(
     current_user.is_2fa_enabled = True
 
     # Generate backup codes
-    codes = [secrets.token_hex(4) for _ in range(10)]
+    codes = [secrets.token_hex(8) for _ in range(10)]
     tfa.backup_codes = json.dumps([hashlib.sha256(c.encode()).hexdigest() for c in codes])
 
     await db.commit()
@@ -387,6 +473,7 @@ async def verify_2fa(
 async def validate_2fa(
     request: TwoFactorValidateRequest,
     db: AsyncSession = Depends(get_db),
+    _rate=rate_limit(sensitive_limiter),
 ):
     """Validate TOTP code during login (exchange temp_token + code for full tokens)."""
     payload = decode_token(request.temp_token)
@@ -464,7 +551,7 @@ async def regenerate_backup_codes(
     if not totp.verify(request.code, valid_window=1):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid TOTP code")
 
-    codes = [secrets.token_hex(4) for _ in range(10)]
+    codes = [secrets.token_hex(8) for _ in range(10)]
     tfa.backup_codes = json.dumps([hashlib.sha256(c.encode()).hexdigest() for c in codes])
     await db.commit()
 
@@ -475,6 +562,7 @@ async def regenerate_backup_codes(
 async def recover_with_backup_code(
     request: TwoFactorRecoverRequest,
     db: AsyncSession = Depends(get_db),
+    _rate=rate_limit(sensitive_limiter),
 ):
     """Use a backup code to login when TOTP device is unavailable."""
     payload = decode_token(request.temp_token)

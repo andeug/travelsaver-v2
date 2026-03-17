@@ -15,8 +15,29 @@ interface ApiResponse<T = any> {
   message?: string;
 }
 
+// Event emitter for auth state changes (e.g. forced logout)
+type AuthEventListener = () => void;
+const authListeners: AuthEventListener[] = [];
+
 export class ApiClient {
   private static baseURL = API_CONFIG.BASE_URL;
+  private static isRefreshing = false;
+  private static refreshPromise: Promise<boolean> | null = null;
+
+  /**
+   * Subscribe to forced-logout events (called when refresh fails)
+   */
+  static onForceLogout(listener: AuthEventListener): () => void {
+    authListeners.push(listener);
+    return () => {
+      const idx = authListeners.indexOf(listener);
+      if (idx >= 0) authListeners.splice(idx, 1);
+    };
+  }
+
+  private static emitForceLogout() {
+    authListeners.forEach((fn) => fn());
+  }
 
   /**
    * Get authorization header with token
@@ -111,10 +132,13 @@ export class ApiClient {
       const url = `${this.baseURL}${endpoint}`;
       const headers = await this.getAuthHeader();
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), config.timeout || API_CONFIG.TIMEOUT);
+
       const fetchConfig: RequestInit = {
         method: config.method || 'GET',
         headers: { ...headers, ...config.headers },
-        timeout: config.timeout || API_CONFIG.TIMEOUT,
+        signal: controller.signal,
       };
 
       if (config.body) {
@@ -122,14 +146,20 @@ export class ApiClient {
       }
 
       const response = await fetch(url, fetchConfig);
+      clearTimeout(timeoutId);
 
-      // Handle token expiration
-      if (response.status === 401) {
-        console.warn('Token expired, attempting refresh');
-        const refreshed = await this.refreshToken();
-        if (refreshed && attempt < 2) {
-          // Retry request with new token
-          return this.request<T>(endpoint, config, attempt + 1);
+      // Handle token expiration — try refresh once
+      if (response.status === 401 && attempt < 2) {
+        // Skip refresh for auth endpoints themselves
+        if (!endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh')) {
+          console.warn('Token expired, attempting refresh');
+          const refreshed = await this.refreshToken();
+          if (refreshed) {
+            return this.request<T>(endpoint, config, attempt + 1);
+          }
+          // Refresh failed → force logout
+          this.emitForceLogout();
+          return { success: false, error: 'Session expired. Please sign in again.' };
         }
       }
 
@@ -145,7 +175,7 @@ export class ApiClient {
       if (!response.ok) {
         return {
           success: false,
-          error: data?.error || data?.message || 'Request failed',
+          error: data?.detail || data?.error || data?.message || 'Request failed',
           data,
         };
       }
@@ -155,8 +185,8 @@ export class ApiClient {
         data: data.data || data,
       };
     } catch (error: any) {
-      // Retry on network error
-      if (attempt < API_CONFIG.RETRY_ATTEMPTS) {
+      // Retry on network error (not auth errors)
+      if (attempt < API_CONFIG.RETRY_ATTEMPTS && error.name !== 'AbortError') {
         await new Promise(resolve =>
           setTimeout(resolve, API_CONFIG.RETRY_DELAY * attempt)
         );
@@ -165,37 +195,60 @@ export class ApiClient {
 
       return {
         success: false,
-        error: error.message || 'Network error',
+        error: error.name === 'AbortError' ? 'Request timed out' : (error.message || 'Network error'),
       };
     }
   }
 
   /**
-   * Refresh authentication token
+   * Refresh authentication token — deduplicated so concurrent 401s
+   * only trigger one refresh call.
    */
   private static async refreshToken(): Promise<boolean> {
+    // If already refreshing, wait for the existing promise
+    if (this.isRefreshing && this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.isRefreshing = true;
+    this.refreshPromise = this._doRefresh();
+
+    try {
+      return await this.refreshPromise;
+    } finally {
+      this.isRefreshing = false;
+      this.refreshPromise = null;
+    }
+  }
+
+  private static async _doRefresh(): Promise<boolean> {
     try {
       const refreshToken = await StorageService.getSecure('refresh_token');
 
       if (!refreshToken) {
+        console.warn('No refresh token available');
         return false;
       }
 
       const response = await fetch(`${this.baseURL}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
+        body: JSON.stringify({ refresh_token: refreshToken }),
       });
 
       if (!response.ok) {
-        await StorageService.clearAll();
+        console.warn('Refresh token rejected by server');
         return false;
       }
 
       const data = await response.json();
 
-      if (data.token) {
-        await StorageService.setSecure('auth_token', data.token);
+      if (data.access_token) {
+        await StorageService.setSecure('auth_token', data.access_token);
+        // Also store the new refresh token if provided
+        if (data.refresh_token) {
+          await StorageService.setSecure('refresh_token', data.refresh_token);
+        }
         return true;
       }
 

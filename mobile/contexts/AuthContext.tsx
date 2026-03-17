@@ -1,12 +1,13 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { AuthService, User, AuthResponse, LoginRequest, RegisterRequest } from '../services/auth';
 import { StorageService } from '../services/storage';
+import { ApiClient } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isSignedIn: boolean;
-  login: (credentials: LoginRequest) => Promise<void>;
+  login: (credentials: LoginRequest & { rememberMe?: boolean }) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
@@ -24,6 +25,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(false);
 
+  const forceLogout = useCallback(async () => {
+    console.warn('Session expired — forcing logout');
+    await StorageService.clearAll();
+    setUser(null);
+    setIsSignedIn(false);
+  }, []);
+
+  // Subscribe to force-logout events from ApiClient (e.g. refresh token expired)
+  useEffect(() => {
+    const unsubscribe = ApiClient.onForceLogout(() => {
+      forceLogout();
+    });
+    return unsubscribe;
+  }, [forceLogout]);
+
   // Initialize auth state on app launch
   useEffect(() => {
     bootstrapAsync();
@@ -36,8 +52,33 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const isAuth = await AuthService.isAuthenticated();
 
       if (isAuth && userData) {
-        setUser(userData);
-        setIsSignedIn(true);
+        // Validate token is still good by calling /auth/me
+        try {
+          const meResponse = await ApiClient.get<any>('/auth/me');
+          if (meResponse.success && meResponse.data) {
+            const me = meResponse.data;
+            const freshUser: User = {
+              id: me.id || userData.id,
+              email: me.email || userData.email,
+              name: me.full_name || me.name || userData.name,
+              tier: me.tier || userData.tier || 'bronze',
+              totalSavings: me.total_savings || 0,
+              tripsCount: me.trips_count || 0,
+              points: me.points || 0,
+            };
+            await StorageService.setSecure('user_data', JSON.stringify(freshUser));
+            setUser(freshUser);
+            setIsSignedIn(true);
+          } else {
+            // Token invalid and refresh failed — go to login
+            setUser(null);
+            setIsSignedIn(false);
+          }
+        } catch {
+          // Network error — use cached data offline
+          setUser(userData);
+          setIsSignedIn(true);
+        }
       } else {
         setUser(null);
         setIsSignedIn(false);
@@ -51,13 +92,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const login = async (credentials: LoginRequest) => {
+  const login = async (credentials: LoginRequest & { rememberMe?: boolean }) => {
     try {
       setIsLoading(true);
-      const response = await AuthService.login(credentials);
+      const { rememberMe, ...loginCreds } = credentials;
+      const response = await AuthService.login({
+        ...loginCreds,
+        remember_me: rememberMe ?? false,
+      });
 
       if (response) {
-        setUser(response.user);
+        // Store remember-me preference for token refresh behavior
+        if (rememberMe) {
+          await StorageService.setSecure('remember_me', 'true');
+        } else {
+          await StorageService.setSecure('remember_me', 'false');
+        }
+
+        setUser(response.user ?? null);
         setIsSignedIn(true);
       }
     } catch (error) {
@@ -74,7 +126,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const response = await AuthService.register(data);
 
       if (response) {
-        setUser(response.user);
+        setUser(response.user ?? null);
         setIsSignedIn(true);
       }
     } catch (error) {
@@ -93,7 +145,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsSignedIn(false);
     } catch (error) {
       console.error('Logout context error:', error);
-      throw error;
+      // Force clear even on error
+      await StorageService.clearAll();
+      setUser(null);
+      setIsSignedIn(false);
     } finally {
       setIsLoading(false);
     }

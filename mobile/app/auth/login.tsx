@@ -33,7 +33,7 @@ export default function LoginScreen() {
     }
 
     try {
-      await login({ email, password });
+      await login({ email, password, rememberMe });
       router.replace('/(tabs)');
     } catch (error: any) {
       Alert.alert(
