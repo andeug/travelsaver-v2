@@ -17,6 +17,7 @@ from app.services.communication_service import CommunicationService
 from app.services.document_service import DocumentService
 from app.services.referral_service import ReferralService
 from app.services.loyalty_service import LoyaltyService
+from app.services.review_service import ReviewService
 
 __all__ = [
     "PaymentService",
@@ -31,4 +32,5 @@ __all__ = [
     "DocumentService",
     "ReferralService",
     "LoyaltyService",
+    "ReviewService",
 ]
