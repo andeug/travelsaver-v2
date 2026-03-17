@@ -90,6 +90,7 @@ class Booking(Base):
     )
     participants: Mapped[list["GroupBookingParticipant"]] = relationship(
         back_populates="booking", cascade="all, delete-orphan",
+        foreign_keys="[GroupBookingParticipant.booking_id]",
     )
 
     # Timeline relationship
