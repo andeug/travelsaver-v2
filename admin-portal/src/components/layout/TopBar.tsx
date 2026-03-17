@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, Bell, Menu, LogOut, Settings } from 'lucide-react'
+import { Search, Bell, Menu, LogOut, Settings, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import type { Theme } from '../../contexts/ThemeContext'
@@ -71,6 +71,19 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full"></span>
           </button>
         </div>
+
+        {/* Quick Dark Mode Toggle */}
+        <button
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all"
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {theme === 'dark' ? (
+            <Sun size={20} className="text-amber-400" />
+          ) : (
+            <Moon size={20} className="text-secondary-500" />
+          )}
+        </button>
 
         {/* Theme Switcher */}
         <div className="relative">

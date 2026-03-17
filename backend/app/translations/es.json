@@ -1,0 +1,52 @@
+{
+  "email": {
+    "welcome_subject": "Bienvenido a TravelSaver!",
+    "welcome_body": "Gracias por unirte a TravelSaver. Comienza a explorar destinos increibles hoy.",
+    "booking_confirmed_subject": "Reserva confirmada",
+    "booking_confirmed_body": "Tu reserva ha sido confirmada. Consulta tu panel de control para mas detalles.",
+    "booking_cancelled_subject": "Reserva cancelada",
+    "booking_cancelled_body": "Tu reserva ha sido cancelada. Cualquier reembolso sera procesado en breve.",
+    "password_reset_subject": "Solicitud de restablecimiento de contrasena",
+    "password_reset_body": "Haz clic en el enlace de abajo para restablecer tu contrasena. Este enlace expira en 1 hora.",
+    "payment_received_subject": "Pago recibido",
+    "payment_received_body": "Hemos recibido tu pago. Gracias!",
+    "savings_goal_reached_subject": "Meta de ahorro alcanzada!",
+    "savings_goal_reached_body": "Felicidades! Has alcanzado tu meta de ahorro."
+  },
+  "notification": {
+    "booking_created": "Tu reserva ha sido creada exitosamente.",
+    "booking_confirmed": "Tu reserva ha sido confirmada.",
+    "booking_cancelled": "Tu reserva ha sido cancelada.",
+    "payment_successful": "El pago de {amount} {currency} fue exitoso.",
+    "payment_failed": "El pago fallo. Por favor intenta de nuevo.",
+    "wallet_topped_up": "Tu billetera ha sido recargada con {amount} {currency}.",
+    "savings_deposit": "Se ha agregado un deposito de {amount} {currency} a tu meta de ahorro.",
+    "savings_goal_reached": "Has alcanzado tu meta de ahorro: {goal_name}!",
+    "new_message": "Tienes un nuevo mensaje.",
+    "buddy_request": "Tienes una nueva solicitud de companero de viaje.",
+    "price_alert": "Alerta de baja de precio para {destination}!"
+  },
+  "error": {
+    "not_found": "El recurso solicitado no fue encontrado.",
+    "unauthorized": "No estas autorizado para realizar esta accion.",
+    "forbidden": "Acceso denegado.",
+    "validation_error": "Por favor verifica tus datos e intenta de nuevo.",
+    "server_error": "Ocurrio un error interno del servidor. Por favor intenta mas tarde.",
+    "insufficient_balance": "Saldo insuficiente en la billetera.",
+    "account_locked": "Tu cuenta ha sido bloqueada. Por favor contacta soporte.",
+    "invalid_credentials": "Email o contrasena invalidos.",
+    "email_already_exists": "Ya existe una cuenta con este email.",
+    "booking_not_found": "Reserva no encontrada.",
+    "wallet_inactive": "Tu billetera esta actualmente inactiva.",
+    "daily_limit_exceeded": "Limite de transacciones diarias excedido.",
+    "monthly_limit_exceeded": "Limite de transacciones mensuales excedido."
+  },
+  "general": {
+    "success": "Operacion completada exitosamente.",
+    "created": "Recurso creado exitosamente.",
+    "updated": "Recurso actualizado exitosamente.",
+    "deleted": "Recurso eliminado exitosamente.",
+    "welcome": "Bienvenido a TravelSaver!",
+    "goodbye": "Gracias por usar TravelSaver. Hasta pronto!"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "email": {
+    "welcome_subject": "Bienvenue sur TravelSaver !",
+    "welcome_body": "Merci de rejoindre TravelSaver. Commencez a explorer des destinations incroyables aujourd'hui.",
+    "booking_confirmed_subject": "Reservation confirmee",
+    "booking_confirmed_body": "Votre reservation a ete confirmee. Consultez votre tableau de bord pour les details.",
+    "booking_cancelled_subject": "Reservation annulee",
+    "booking_cancelled_body": "Votre reservation a ete annulee. Tout remboursement sera traite sous peu.",
+    "password_reset_subject": "Demande de reinitialisation du mot de passe",
+    "password_reset_body": "Cliquez sur le lien ci-dessous pour reinitialiser votre mot de passe. Ce lien expire dans 1 heure.",
+    "payment_received_subject": "Paiement recu",
+    "payment_received_body": "Nous avons recu votre paiement. Merci !",
+    "savings_goal_reached_subject": "Objectif d'epargne atteint !",
+    "savings_goal_reached_body": "Felicitations ! Vous avez atteint votre objectif d'epargne."
+  },
+  "notification": {
+    "booking_created": "Votre reservation a ete creee avec succes.",
+    "booking_confirmed": "Votre reservation a ete confirmee.",
+    "booking_cancelled": "Votre reservation a ete annulee.",
+    "payment_successful": "Le paiement de {amount} {currency} a ete effectue avec succes.",
+    "payment_failed": "Le paiement a echoue. Veuillez reessayer.",
+    "wallet_topped_up": "Votre portefeuille a ete recharge de {amount} {currency}.",
+    "savings_deposit": "Un depot de {amount} {currency} a ete ajoute a votre objectif d'epargne.",
+    "savings_goal_reached": "Vous avez atteint votre objectif d'epargne : {goal_name} !",
+    "new_message": "Vous avez un nouveau message.",
+    "buddy_request": "Vous avez une nouvelle demande de compagnon de voyage.",
+    "price_alert": "Alerte de baisse de prix pour {destination} !"
+  },
+  "error": {
+    "not_found": "La ressource demandee est introuvable.",
+    "unauthorized": "Vous n'etes pas autorise a effectuer cette action.",
+    "forbidden": "Acces refuse.",
+    "validation_error": "Veuillez verifier vos donnees et reessayer.",
+    "server_error": "Une erreur interne du serveur s'est produite. Veuillez reessayer plus tard.",
+    "insufficient_balance": "Solde du portefeuille insuffisant.",
+    "account_locked": "Votre compte a ete verrouille. Veuillez contacter le support.",
+    "invalid_credentials": "Email ou mot de passe invalide.",
+    "email_already_exists": "Un compte avec cet email existe deja.",
+    "booking_not_found": "Reservation introuvable.",
+    "wallet_inactive": "Votre portefeuille est actuellement inactif.",
+    "daily_limit_exceeded": "Limite de transactions quotidienne depassee.",
+    "monthly_limit_exceeded": "Limite de transactions mensuelle depassee."
+  },
+  "general": {
+    "success": "Operation terminee avec succes.",
+    "created": "Ressource creee avec succes.",
+    "updated": "Ressource mise a jour avec succes.",
+    "deleted": "Ressource supprimee avec succes.",
+    "welcome": "Bienvenue sur TravelSaver !",
+    "goodbye": "Merci d'utiliser TravelSaver. A bientot !"
+  }
+}

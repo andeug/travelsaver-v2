@@ -14,6 +14,42 @@ import {
 import { Link } from 'react-router-dom'
 import { savingsApi, walletApi, destinationsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
+
+const savingsTestimonials = [
+  {
+    name: 'Amina Wanjiku',
+    role: 'Teacher',
+    content: 'I never thought I could afford a trip abroad, but TravelSaver\'s savings goals helped me put away a little each month. Six months later, I was in Zanzibar!',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=amina',
+    rating: 5,
+    destination: 'Zanzibar, Tanzania',
+  },
+  {
+    name: 'James Mwangi',
+    role: 'Accountant',
+    content: 'The automatic savings feature is brilliant. I set it and forget it. My savings grew faster than I expected, and the interest is a nice bonus.',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=james',
+    rating: 5,
+    destination: 'Naivasha, Kenya',
+  },
+  {
+    name: 'Grace Achieng',
+    role: 'Nurse',
+    content: 'Group savings changed everything for our friend group. We all contributed and went on the best trip of our lives together.',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=grace',
+    rating: 5,
+    destination: 'Diani Beach, Kenya',
+  },
+  {
+    name: 'Peter Kamau',
+    role: 'Freelancer',
+    content: 'Tracking my progress towards my savings goal kept me motivated. The visual charts and milestones make saving feel rewarding.',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=peter',
+    rating: 5,
+    destination: 'Maasai Mara, Kenya',
+  },
+]
 
 export function SavingsPage() {
   const queryClient = useQueryClient()
@@ -1149,6 +1185,13 @@ export function SavingsPage() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Testimonials */}
+      <TestimonialsCarousel
+        testimonials={savingsTestimonials}
+        title="Savers Who Made It Happen"
+        subtitle="Hear from people who reached their travel goals through smart saving."
+      />
     </div>
   )
 }

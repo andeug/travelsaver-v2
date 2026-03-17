@@ -1,0 +1,52 @@
+{
+  "email": {
+    "welcome_subject": "Welcome to TravelSaver!",
+    "welcome_body": "Thank you for joining TravelSaver. Start exploring amazing destinations today.",
+    "booking_confirmed_subject": "Booking Confirmed",
+    "booking_confirmed_body": "Your booking has been confirmed. Check your dashboard for details.",
+    "booking_cancelled_subject": "Booking Cancelled",
+    "booking_cancelled_body": "Your booking has been cancelled. Any refund will be processed shortly.",
+    "password_reset_subject": "Password Reset Request",
+    "password_reset_body": "Click the link below to reset your password. This link expires in 1 hour.",
+    "payment_received_subject": "Payment Received",
+    "payment_received_body": "We have received your payment. Thank you!",
+    "savings_goal_reached_subject": "Savings Goal Reached!",
+    "savings_goal_reached_body": "Congratulations! You have reached your savings goal."
+  },
+  "notification": {
+    "booking_created": "Your booking has been created successfully.",
+    "booking_confirmed": "Your booking has been confirmed.",
+    "booking_cancelled": "Your booking has been cancelled.",
+    "payment_successful": "Payment of {amount} {currency} was successful.",
+    "payment_failed": "Payment failed. Please try again.",
+    "wallet_topped_up": "Your wallet has been topped up with {amount} {currency}.",
+    "savings_deposit": "Deposit of {amount} {currency} added to your savings goal.",
+    "savings_goal_reached": "You have reached your savings goal: {goal_name}!",
+    "new_message": "You have a new message.",
+    "buddy_request": "You have a new travel buddy request.",
+    "price_alert": "Price drop alert for {destination}!"
+  },
+  "error": {
+    "not_found": "The requested resource was not found.",
+    "unauthorized": "You are not authorized to perform this action.",
+    "forbidden": "Access denied.",
+    "validation_error": "Please check your input and try again.",
+    "server_error": "An internal server error occurred. Please try again later.",
+    "insufficient_balance": "Insufficient wallet balance.",
+    "account_locked": "Your account has been locked. Please contact support.",
+    "invalid_credentials": "Invalid email or password.",
+    "email_already_exists": "An account with this email already exists.",
+    "booking_not_found": "Booking not found.",
+    "wallet_inactive": "Your wallet is currently inactive.",
+    "daily_limit_exceeded": "Daily transaction limit exceeded.",
+    "monthly_limit_exceeded": "Monthly transaction limit exceeded."
+  },
+  "general": {
+    "success": "Operation completed successfully.",
+    "created": "Resource created successfully.",
+    "updated": "Resource updated successfully.",
+    "deleted": "Resource deleted successfully.",
+    "welcome": "Welcome to TravelSaver!",
+    "goodbye": "Thank you for using TravelSaver. See you soon!"
+  }
+}

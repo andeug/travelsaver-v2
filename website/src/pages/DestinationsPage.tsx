@@ -1,10 +1,46 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SEOHead } from '../components/shared/SEOHead'
+import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
 import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 import { Search, Filter, MapPin, Star } from 'lucide-react'
 import { destinationsApi } from '../services/api'
+
+const destinationTestimonials = [
+  {
+    name: 'Sarah Chen',
+    role: 'Software Engineer',
+    content: 'TravelSaver helped me discover amazing destinations I never knew existed. The reviews and guides made planning effortless!',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sarah',
+    rating: 5,
+    destination: 'Tokyo, Japan',
+  },
+  {
+    name: 'Marcus Johnson',
+    role: 'Marketing Manager',
+    content: 'Found incredible hidden gems through TravelSaver. The destination filters and budget tools are a game changer.',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=marcus',
+    rating: 5,
+    destination: 'Zanzibar, Tanzania',
+  },
+  {
+    name: 'Emma Rodriguez',
+    role: 'Designer',
+    content: 'From browsing destinations to booking, the whole experience is seamless. Mombasa was even better than we imagined!',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=emma',
+    rating: 5,
+    destination: 'Mombasa, Kenya',
+  },
+  {
+    name: 'David Okafor',
+    role: 'Entrepreneur',
+    content: 'The detailed destination pages with local tips and pricing helped me plan the perfect Cape Town getaway.',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=david',
+    rating: 5,
+    destination: 'Cape Town, South Africa',
+  },
+]
 
 export function DestinationsPage() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -285,6 +321,13 @@ export function DestinationsPage() {
           </div>
         </div>
       </div>
+
+      {/* Testimonials */}
+      <TestimonialsCarousel
+        testimonials={destinationTestimonials}
+        title="What Travelers Say About Our Destinations"
+        subtitle="Hear from travelers who explored the world with TravelSaver."
+      />
     </div>
   )
 }

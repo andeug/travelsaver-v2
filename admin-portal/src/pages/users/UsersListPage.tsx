@@ -61,15 +61,14 @@ function formatRole(role: string): string {
 }
 
 function downloadCSV(data: any[], filename: string) {
-  const headers = ['ID', 'Email', 'First Name', 'Last Name', 'Role', 'Status', 'Created']
+  const headers = ['Name', 'Email', 'Role', 'Status', 'Tier', 'Joined Date']
   const rows = data.map((u) => [
-    u.id,
+    `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() || u.email,
     u.email,
-    u.first_name ?? '',
-    u.last_name ?? '',
     u.role ?? '',
     u.is_active ? 'Active' : 'Inactive',
-    u.created_at ?? '',
+    u.tier ?? '',
+    u.created_at ? new Date(u.created_at).toLocaleDateString() : '',
   ])
   const csv = [headers.join(','), ...rows.map((r) => r.map((v: string) => `"${v}"`).join(','))].join('\n')
   const blob = new Blob([csv], { type: 'text/csv' })

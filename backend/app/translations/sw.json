@@ -1,0 +1,52 @@
+{
+  "email": {
+    "welcome_subject": "Karibu TravelSaver!",
+    "welcome_body": "Asante kwa kujiunga na TravelSaver. Anza kugundua maeneo mazuri leo.",
+    "booking_confirmed_subject": "Uhifadhi Umethibitishwa",
+    "booking_confirmed_body": "Uhifadhi wako umethibitishwa. Angalia dashibodi yako kwa maelezo zaidi.",
+    "booking_cancelled_subject": "Uhifadhi Umeghairiwa",
+    "booking_cancelled_body": "Uhifadhi wako umeghairiwa. Pesa yako itarejeshwa hivi karibuni.",
+    "password_reset_subject": "Ombi la Kubadilisha Nenosiri",
+    "password_reset_body": "Bofya kiungo hapa chini kubadilisha nenosiri lako. Kiungo hiki kitaisha baada ya saa 1.",
+    "payment_received_subject": "Malipo Yamepokelewa",
+    "payment_received_body": "Tumepokea malipo yako. Asante!",
+    "savings_goal_reached_subject": "Lengo la Akiba Limefikiwa!",
+    "savings_goal_reached_body": "Hongera! Umefika lengo lako la akiba."
+  },
+  "notification": {
+    "booking_created": "Uhifadhi wako umeundwa kwa mafanikio.",
+    "booking_confirmed": "Uhifadhi wako umethibitishwa.",
+    "booking_cancelled": "Uhifadhi wako umeghairiwa.",
+    "payment_successful": "Malipo ya {amount} {currency} yamefanikiwa.",
+    "payment_failed": "Malipo yameshindikana. Tafadhali jaribu tena.",
+    "wallet_topped_up": "Pochi yako imejazwa na {amount} {currency}.",
+    "savings_deposit": "Amana ya {amount} {currency} imeongezwa kwenye lengo lako la akiba.",
+    "savings_goal_reached": "Umefika lengo lako la akiba: {goal_name}!",
+    "new_message": "Una ujumbe mpya.",
+    "buddy_request": "Una ombi jipya la rafiki wa kusafiri.",
+    "price_alert": "Arifa ya kushuka bei kwa {destination}!"
+  },
+  "error": {
+    "not_found": "Rasilimali iliyoombwa haikupatikana.",
+    "unauthorized": "Huna idhini ya kufanya kitendo hiki.",
+    "forbidden": "Ufikiaji umekataliwa.",
+    "validation_error": "Tafadhali angalia maingizo yako na ujaribu tena.",
+    "server_error": "Hitilafu ya seva imetokea. Tafadhali jaribu tena baadaye.",
+    "insufficient_balance": "Salio la pochi halitoshi.",
+    "account_locked": "Akaunti yako imefungwa. Tafadhali wasiliana na msaada.",
+    "invalid_credentials": "Barua pepe au nenosiri si sahihi.",
+    "email_already_exists": "Akaunti yenye barua pepe hii tayari ipo.",
+    "booking_not_found": "Uhifadhi haujapatikana.",
+    "wallet_inactive": "Pochi yako haifanyi kazi kwa sasa.",
+    "daily_limit_exceeded": "Kikomo cha shughuli za kila siku kimezidi.",
+    "monthly_limit_exceeded": "Kikomo cha shughuli za kila mwezi kimezidi."
+  },
+  "general": {
+    "success": "Operesheni imekamilika kwa mafanikio.",
+    "created": "Rasilimali imeundwa kwa mafanikio.",
+    "updated": "Rasilimali imesasishwa kwa mafanikio.",
+    "deleted": "Rasilimali imefutwa kwa mafanikio.",
+    "welcome": "Karibu TravelSaver!",
+    "goodbye": "Asante kwa kutumia TravelSaver. Tutaonana hivi karibuni!"
+  }
+}

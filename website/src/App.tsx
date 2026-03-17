@@ -9,6 +9,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { CookieConsent } from './components/shared/CookieConsent'
 import { PageLoader } from './components/shared/PageLoader'
+import { ScrollToTop } from './components/shared/ScrollToTop'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,6 +123,7 @@ function App() {
                 <AppRoutes />
               </main>
               <Footer />
+              <ScrollToTop />
               <CookieConsent />
             </div>
           </AuthProvider>

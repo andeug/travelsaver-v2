@@ -24,6 +24,7 @@ import {
   Users,
   Calendar,
   Banknote,
+  Download,
 } from 'lucide-react'
 import { savingsApi } from '../../services/api'
 
@@ -32,6 +33,37 @@ function formatKES(amount: number): string {
 }
 
 const PIE_COLORS = ['#0f766e', '#14b8a6', '#f59e0b', '#ef4444', '#6366f1']
+
+function downloadSavingsCSV(data: any[], filename: string) {
+  const headers = ['Goal Name', 'User ID', 'Status', 'Target Amount', 'Current Amount', 'Progress %', 'Currency', 'Interest Earned', 'Deadline', 'Created']
+  const rows = data.map((g: any) => {
+    const progress = g.target_amount > 0 ? Math.round((g.current_amount / g.target_amount) * 100) : 0
+    return [
+      g.name ?? '',
+      g.user_id ?? '',
+      g.status ?? '',
+      g.target_amount ?? 0,
+      g.current_amount ?? 0,
+      `${progress}%`,
+      g.currency ?? 'KES',
+      g.interest_earned ?? 0,
+      g.deadline ? new Date(g.deadline).toLocaleDateString() : '',
+      g.created_at ? new Date(g.created_at).toLocaleDateString() : '',
+    ]
+  })
+  const escapeCsv = (val: any) => {
+    const str = String(val ?? '')
+    return str.includes(',') || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str
+  }
+  const csv = [headers.join(','), ...rows.map((r: any[]) => r.map(escapeCsv).join(','))].join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 export default function SavingsOverviewPage() {
   const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d')
@@ -156,8 +188,15 @@ export default function SavingsOverviewPage() {
             Monitor and manage user savings goals
           </p>
         </div>
-        {/* Date Range Filter */}
+        {/* Export + Date Range Filter */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => downloadSavingsCSV(goals, `savings-export-${new Date().toISOString().slice(0, 10)}.csv`)}
+            className="btn-secondary flex items-center gap-2"
+          >
+            <Download size={18} />
+            Export CSV
+          </button>
           <Calendar size={18} className="text-secondary-500" />
           {(['7d', '30d', '90d', 'all'] as const).map((range) => (
             <button

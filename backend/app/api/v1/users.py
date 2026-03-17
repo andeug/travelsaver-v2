@@ -112,11 +112,57 @@ class ActivityLogResponse(BaseModel):
         from_attributes = True
 
 
+class UserPreferencesUpdate(BaseModel):
+    language: Optional[str] = None
+    currency: Optional[str] = None
+    timezone: Optional[str] = None
+    notification_email: Optional[bool] = None
+    notification_push: Optional[bool] = None
+    notification_sms: Optional[bool] = None
+    notification_marketing: Optional[bool] = None
+
+
+class UserPreferencesResponse(BaseModel):
+    language: str
+    currency: str
+    timezone: str
+    notification_email: bool
+    notification_push: bool
+    notification_sms: bool
+    notification_marketing: bool
+
+
 class PaginatedResponse(BaseModel):
     total: int
     skip: int
     limit: int
     items: list
+
+
+# Default preferences (used when a user has no stored preferences yet)
+_DEFAULT_PREFERENCES = {
+    "language": "en",
+    "currency": "KES",
+    "timezone": "Africa/Nairobi",
+    "notification_email": True,
+    "notification_push": True,
+    "notification_sms": False,
+    "notification_marketing": False,
+}
+
+# In-memory per-user preferences store.  In production this would be backed by
+# a dedicated DB table or a JSON column; here we use a simple dict keyed by
+# user-id string so the feature works immediately without a migration.
+import json as _json
+
+_preferences_store: dict[str, dict] = {}
+
+
+def _get_prefs(user_id) -> dict:
+    key = str(user_id)
+    if key not in _preferences_store:
+        _preferences_store[key] = dict(_DEFAULT_PREFERENCES)
+    return _preferences_store[key]
 
 
 # Endpoints
@@ -156,6 +202,42 @@ async def update_my_profile(
     d = to_dict(refreshed_user)
     d["profile"] = to_dict(refreshed_user.profile) if refreshed_user.profile else None
     return d
+
+
+@router.get("/preferences", response_model=UserPreferencesResponse)
+async def get_preferences(
+    current_user: User = Depends(get_current_user),
+):
+    """Get current user's preferences (language, currency, timezone, notifications)."""
+    return _get_prefs(current_user.id)
+
+
+@router.put("/preferences", response_model=UserPreferencesResponse)
+async def update_preferences(
+    update: UserPreferencesUpdate,
+    current_user: User = Depends(get_current_user),
+):
+    """Update current user's preferences.
+
+    Only the fields provided in the request body will be changed; omitted fields
+    retain their current values.
+    """
+    prefs = _get_prefs(current_user.id)
+    update_data = update.model_dump(exclude_unset=True)
+
+    # Validate language if provided
+    if "language" in update_data:
+        from app.core.i18n import SUPPORTED_LANGUAGES
+        if update_data["language"] not in SUPPORTED_LANGUAGES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unsupported language. Supported: {', '.join(SUPPORTED_LANGUAGES)}",
+            )
+
+    for field, value in update_data.items():
+        prefs[field] = value
+
+    return prefs
 
 
 @router.get("/{user_id}")
