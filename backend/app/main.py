@@ -1,14 +1,20 @@
 from contextlib import asynccontextmanager
 from typing import Any
 import logging
+import time
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+APP_START_TIME = time.time()
+
+from sqlalchemy import text
 from app.core.database import init_db
 from app.core.config import settings
 
@@ -258,13 +264,67 @@ async def root():
     }
 
 
-# Health check endpoint
+# ── Global exception handlers ─────────────────────────────────────────────
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = []
+    for error in exc.errors():
+        field = " → ".join(str(loc) for loc in error.get("loc", []))
+        errors.append({"field": field, "message": error.get("msg", "")})
+    return JSONResponse(status_code=422, content={"detail": "Validation error", "errors": errors})
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(status_code=500, content={
+        "detail": "Internal server error",
+        "type": type(exc).__name__,
+    })
+
+
+# ── Health check endpoint ─────────────────────────────────────────────
+
 @app.get("/health")
 async def health_check():
+    from app.core.database import async_session_maker
+    from app.core.redis import redis_client
+
+    db_ok = False
+    redis_ok = False
+
+    try:
+        async with async_session_maker() as session:
+            await session.execute(text("SELECT 1"))
+            db_ok = True
+    except Exception:
+        pass
+
+    try:
+        if redis_client:
+            await redis_client.ping()
+            redis_ok = True
+    except Exception:
+        pass
+
+    uptime = int(time.time() - APP_START_TIME)
+    status = "healthy" if db_ok else "degraded"
+
     return {
-        "status": "healthy",
+        "status": status,
         "service": "travelsaver-v2",
-        "version": "2.0.0"
+        "version": "2.0.0",
+        "uptime_seconds": uptime,
+        "checks": {
+            "database": "ok" if db_ok else "error",
+            "redis": "ok" if redis_ok else "unavailable",
+        },
     }
 
 
