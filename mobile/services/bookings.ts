@@ -197,7 +197,7 @@ export class BookingsService {
    * Get available destinations
    */
   static async getDestinations(): Promise<Destination[]> {
-    const response = await ApiClient.get<any>('/search/destinations');
+    const response = await ApiClient.get<any>('/destinations');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch destinations');
@@ -222,7 +222,7 @@ export class BookingsService {
     if (checkOut) params.append('check_out', checkOut);
     if (guests) params.append('guests', String(guests));
 
-    const response = await ApiClient.get<any>(`/search/hotels?${params.toString()}`);
+    const response = await ApiClient.get<any>(`/search?${params.toString()}`);
 
     if (!response.success || !response.data) {
       // Return mock hotels if endpoint not available yet
