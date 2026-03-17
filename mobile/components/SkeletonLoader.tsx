@@ -6,7 +6,7 @@ import {
   ViewStyle,
   DimensionValue,
 } from 'react-native';
-import { COLORS } from '../constants/colors';
+import { useTheme } from '../contexts/ThemeContext';
 
 type SkeletonVariant = 'card' | 'list-item' | 'profile' | 'text-line' | 'image';
 
@@ -25,6 +25,7 @@ const ShimmerBlock: React.FC<{
   borderRadius?: number;
   style?: ViewStyle;
 }> = ({ width = '100%', height = 16, borderRadius = 4, style }) => {
+  const { theme, isDark } = useTheme();
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -51,6 +52,8 @@ const ShimmerBlock: React.FC<{
     outputRange: [0.3, 0.7],
   });
 
+  const shimmerColor = isDark ? '#374151' : '#E5E7EB';
+
   return (
     <Animated.View
       style={[
@@ -58,7 +61,7 @@ const ShimmerBlock: React.FC<{
           width: width as DimensionValue,
           height,
           borderRadius,
-          backgroundColor: COLORS.gray200,
+          backgroundColor: shimmerColor,
           opacity,
         },
         style,
@@ -67,26 +70,29 @@ const ShimmerBlock: React.FC<{
   );
 };
 
-const CardSkeleton: React.FC = () => (
-  <View style={skeletonStyles.card}>
-    <ShimmerBlock width="100%" height={180} borderRadius={0} />
-    <View style={skeletonStyles.cardContent}>
-      <ShimmerBlock width="70%" height={18} borderRadius={4} />
-      <ShimmerBlock
-        width="50%"
-        height={14}
-        borderRadius={4}
-        style={{ marginTop: 8 }}
-      />
-      <ShimmerBlock
-        width="40%"
-        height={14}
-        borderRadius={4}
-        style={{ marginTop: 8 }}
-      />
+const CardSkeleton: React.FC = () => {
+  const { theme } = useTheme();
+  return (
+    <View style={[skeletonStyles.card, { backgroundColor: theme.card }]}>
+      <ShimmerBlock width="100%" height={180} borderRadius={0} />
+      <View style={skeletonStyles.cardContent}>
+        <ShimmerBlock width="70%" height={18} borderRadius={4} />
+        <ShimmerBlock
+          width="50%"
+          height={14}
+          borderRadius={4}
+          style={{ marginTop: 8 }}
+        />
+        <ShimmerBlock
+          width="40%"
+          height={14}
+          borderRadius={4}
+          style={{ marginTop: 8 }}
+        />
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const ListItemSkeleton: React.FC = () => (
   <View style={skeletonStyles.listItem}>
@@ -184,7 +190,6 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
 
 const skeletonStyles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     overflow: 'hidden',
     marginHorizontal: 16,

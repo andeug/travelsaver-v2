@@ -9,6 +9,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { bookingsApi, walletApi, destinationsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { ErrorState } from '../components/shared/EmptyState'
 
 const stepVariants = {
   enter: { opacity: 0, x: 60 },
@@ -20,7 +21,7 @@ export function BookingPage() {
   const [searchParams] = useSearchParams()
   const destinationId = searchParams.get('destination') || ''
 
-  const { data: destData, isLoading: destLoading } = useQuery({
+  const { data: destData, isLoading: destLoading, isError: destError, refetch: refetchDest } = useQuery({
     queryKey: ['destination', destinationId],
     queryFn: () => destinationsApi.get(destinationId),
     enabled: !!destinationId,
@@ -696,12 +697,67 @@ export function BookingPage() {
     }
   }
 
+  if (destError && !destLoading && destinationId) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ErrorState
+            title="Couldn't load destination"
+            message="We had trouble loading the destination details. Please try again."
+            onRetry={() => refetchDest()}
+          />
+        </div>
+      </div>
+    )
+  }
+
   if (destLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-12 h-12 text-teal-600 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-gray-300">Loading destination details...</p>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 md:py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="animate-pulse space-y-8">
+            {/* Progress bar skeleton */}
+            <div className="flex justify-between mb-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex flex-col items-center flex-1">
+                  <div className="w-12 h-12 rounded-2xl bg-gray-200 dark:bg-gray-700 mb-2" />
+                  <div className="h-3 w-16 bg-gray-200 dark:bg-gray-700 rounded hidden md:block" />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-1.5 flex-1 rounded-full bg-gray-200 dark:bg-gray-700" />
+              ))}
+            </div>
+            {/* Content skeleton */}
+            <div className="grid lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2">
+                <div className="bg-white dark:bg-gray-800 rounded-xl p-6 md:p-8 space-y-6">
+                  <div className="h-7 w-56 bg-gray-200 dark:bg-gray-700 rounded" />
+                  <div className="h-12 w-full bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                    <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                  </div>
+                  <div className="flex gap-3">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="w-14 h-14 bg-gray-200 dark:bg-gray-700 rounded-xl" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-1">
+                <div className="bg-white dark:bg-gray-800 rounded-xl p-6 space-y-4">
+                  <div className="h-6 w-40 bg-gray-200 dark:bg-gray-700 rounded" />
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-4 w-full bg-gray-200 dark:bg-gray-700 rounded" />
+                  ))}
+                  <div className="h-10 w-full bg-gray-200 dark:bg-gray-700 rounded-lg mt-4" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     )

@@ -20,6 +20,7 @@ import { Notification } from '../services/notifications';
 import { useTheme } from '../contexts/ThemeContext';
 import { useRefreshControl } from '../hooks/useRefreshControl';
 import { ErrorFallback } from '../components/ErrorFallback';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -407,8 +408,8 @@ export default function NotificationsScreen() {
           onRetry={() => fetchNotifications(0)}
         />
       ) : isLoading && notifications.length === 0 ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={theme.primary} />
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="list-item" count={6} />
         </View>
       ) : notifications.length === 0 ? (
         <View style={styles.centerContainer}>

@@ -13,6 +13,7 @@ import {
 import { Link } from 'react-router-dom'
 import { walletApi, searchApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { ErrorState } from '../components/shared/EmptyState'
 
 type ModalType = 'topup' | 'send' | 'pay' | null
 type ModalStep = 'form' | 'processing' | 'success' | 'error'
@@ -57,17 +58,17 @@ export function WalletPage() {
   const [customEnd, setCustomEnd] = useState('')
   const TX_PER_PAGE = 10
 
-  const { data: walletData, isLoading: walletLoading } = useQuery({
+  const { data: walletData, isLoading: walletLoading, isError: walletError } = useQuery({
     queryKey: ['wallet'],
     queryFn: () => walletApi.get(),
   })
 
-  const { data: balanceData, isLoading: balanceLoading } = useQuery({
+  const { data: balanceData, isLoading: balanceLoading, isError: balanceError } = useQuery({
     queryKey: ['wallet-balance'],
     queryFn: () => walletApi.balance(),
   })
 
-  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
+  const { data: transactionsData, isLoading: transactionsLoading, isError: txError } = useQuery({
     queryKey: ['wallet-transactions'],
     queryFn: () => walletApi.transactions({ limit: 200 }),
   })
@@ -289,6 +290,21 @@ export function WalletPage() {
   const paginatedTx = filteredTx.slice((txPage - 1) * TX_PER_PAGE, txPage * TX_PER_PAGE)
 
   const isLoading = walletLoading || balanceLoading || transactionsLoading
+  const hasError = walletError || balanceError || txError
+
+  if (hasError && !isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ErrorState
+            title="Couldn't load wallet"
+            message="We had trouble loading your wallet data. Please check your connection and try again."
+            onRetry={refreshAllWalletData}
+          />
+        </div>
+      </div>
+    )
+  }
 
   if (isLoading) {
     return (

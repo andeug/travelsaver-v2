@@ -21,6 +21,7 @@ import { useWalletStore } from '../../stores/walletStore';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
 import { ErrorFallback } from '../../components/ErrorFallback';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
+import { EmptyState } from '../../components/EmptyState';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 
 function getProgressColor(progress: number): string {
@@ -200,10 +201,15 @@ export default function SavingsScreen() {
           </View>
 
           {goals.length === 0 ? (
-            <View style={{ padding: 32, alignItems: 'center' }}>
-              <MaterialCommunityIcons name="piggy-bank" size={48} color={theme.textSecondary} />
-              <Text style={{ marginTop: 12, color: theme.textSecondary, fontSize: 14 }}>No savings goals yet. Create one!</Text>
-            </View>
+            <EmptyState
+              variant="no-savings"
+              compact
+              action={{
+                label: 'Create Your First Goal',
+                icon: 'plus',
+                onPress: () => setShowAddGoal(true),
+              }}
+            />
           ) : goals.map((goal) => {
             const progress = goal.target_amount > 0 ? (goal.current_amount / goal.target_amount) * 100 : 0;
             const progressColor = getProgressColor(progress);

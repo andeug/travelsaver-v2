@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom'
 import { savingsApi, walletApi, destinationsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
+import { ErrorState } from '../components/shared/EmptyState'
 
 const savingsTestimonials = [
   {
@@ -70,7 +71,7 @@ export function SavingsPage() {
     auto_save_amount: '',
   })
 
-  const { data: goalsData, isLoading } = useQuery({
+  const { data: goalsData, isLoading, isError: goalsError, refetch: refetchGoals } = useQuery({
     queryKey: ['savings'],
     queryFn: () => savingsApi.list(),
   })
@@ -261,6 +262,20 @@ export function SavingsPage() {
           transition={{ duration: 1.5, ease: 'easeOut' }}
         />
       </svg>
+    )
+  }
+
+  if (goalsError && !isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ErrorState
+            title="Couldn't load savings goals"
+            message="We had trouble loading your savings data. Please check your connection and try again."
+            onRetry={() => refetchGoals()}
+          />
+        </div>
+      </div>
     )
   }
 

@@ -391,15 +391,28 @@ export default function AnalyticsPage() {
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Revenue Analytics</h3>
             <p className="text-secondary-500 dark:text-gray-400 text-sm">Revenue breakdown over time</p>
           </div>
-          <label className="flex items-center gap-1.5 text-xs text-secondary-600 dark:text-gray-400 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showBreakdown}
-              onChange={(e) => setShowBreakdown(e.target.checked)}
-              className="rounded border-gray-300 dark:border-gray-600 text-primary-700 focus:ring-primary-500"
-            />
-            Show booking overlay
-          </label>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-1.5 text-xs text-secondary-600 dark:text-gray-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showBreakdown}
+                onChange={(e) => setShowBreakdown(e.target.checked)}
+                className="rounded border-gray-300 dark:border-gray-600 text-primary-700 focus:ring-primary-500"
+              />
+              Show booking overlay
+            </label>
+            <button
+              onClick={() => downloadReport(
+                revenueLineData.map((d: any) => ({ date: d.date, revenue: d.revenue, bookings: d.bookings ?? '' })),
+                ['Date', 'Revenue', 'Bookings'],
+                `revenue-analytics-${format(new Date(), 'yyyy-MM-dd')}.csv`
+              )}
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
+              title="Export revenue data"
+            >
+              <FileSpreadsheet size={16} />
+            </button>
+          </div>
         </div>
         {isLoading ? (
           <SectionSpinner />
@@ -434,7 +447,20 @@ export default function AnalyticsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Booking Trends - Stacked Bar */}
         <div className="card">
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">Booking Trends by Type</h3>
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Booking Trends by Type</h3>
+            <button
+              onClick={() => downloadReport(
+                bookingStackedData.map((d: any) => ({ week: d.week, hotel: d.hotel, flights: d.flights, car: d.car, package: d.package })),
+                ['Week', 'Hotel', 'Flights', 'Car', 'Package'],
+                `booking-trends-${format(new Date(), 'yyyy-MM-dd')}.csv`
+              )}
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
+              title="Export booking trends"
+            >
+              <FileSpreadsheet size={16} />
+            </button>
+          </div>
           {isLoading ? (
             <SectionSpinner />
           ) : (
@@ -532,7 +558,20 @@ export default function AnalyticsPage() {
 
         {/* User Acquisition Sources */}
         <div className="card">
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">User Acquisition Sources</h3>
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">User Acquisition Sources</h3>
+            <button
+              onClick={() => downloadReport(
+                userSourceData.map((d: any) => ({ source: d.source, users: d.users })),
+                ['Source', 'Users'],
+                `user-sources-${format(new Date(), 'yyyy-MM-dd')}.csv`
+              )}
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
+              title="Export user sources"
+            >
+              <FileSpreadsheet size={16} />
+            </button>
+          </div>
           {isLoading ? (
             <SectionSpinner />
           ) : (

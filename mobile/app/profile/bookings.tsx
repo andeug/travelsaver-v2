@@ -19,6 +19,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
 import { ErrorFallback } from '../../components/ErrorFallback';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
+import { EmptyState } from '../../components/EmptyState';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All' },
@@ -129,6 +130,18 @@ export default function BookingsScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        {/* Skeleton search bar */}
+        <View style={{ paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.card }}>
+          <SkeletonLoader width="100%" height={40} borderRadius={10} />
+        </View>
+        {/* Skeleton filter chips */}
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.card }}>
+          <SkeletonLoader width={60} height={32} borderRadius={20} />
+          <SkeletonLoader width={80} height={32} borderRadius={20} />
+          <SkeletonLoader width={70} height={32} borderRadius={20} />
+          <SkeletonLoader width={90} height={32} borderRadius={20} />
+        </View>
+        {/* Skeleton booking cards */}
         <View style={{ padding: 16 }}>
           <SkeletonLoader variant="card" count={3} />
         </View>
@@ -200,24 +213,34 @@ export default function BookingsScreen() {
             onRetry={() => fetchBookings()}
           />
         ) : filteredBookings.length === 0 ? (
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="clipboard-text-outline" size={48} color={COLORS.gray300} />
-            <Text style={styles.emptyTitle}>No Bookings</Text>
-            <Text style={styles.emptyText}>
-              {searchQuery.trim()
-                ? 'No bookings match your search.'
-                : activeFilter === 'all'
-                  ? "You haven't made any bookings yet."
-                  : `No ${activeFilter} bookings found.`}
-            </Text>
-            <TouchableOpacity
-              style={styles.newBookingBtn}
-              onPress={() => router.push('/booking')}
-            >
-              <MaterialCommunityIcons name="plus" size={18} color={COLORS.white} />
-              <Text style={styles.newBookingBtnText}>Create Booking</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState
+            variant={searchQuery.trim() ? 'no-results' : 'no-bookings'}
+            title={
+              searchQuery.trim()
+                ? 'No Matches Found'
+                : activeFilter !== 'all'
+                  ? `No ${activeFilter} bookings`
+                  : undefined
+            }
+            subtitle={
+              searchQuery.trim()
+                ? 'No bookings match your search. Try a different term.'
+                : activeFilter !== 'all'
+                  ? `You don't have any ${activeFilter} bookings right now.`
+                  : undefined
+            }
+            action={{
+              label: searchQuery.trim() ? 'Clear Search' : 'Plan Your Next Adventure',
+              icon: searchQuery.trim() ? 'close' : 'compass-outline',
+              onPress: () => {
+                if (searchQuery.trim()) {
+                  setSearchQuery('');
+                } else {
+                  router.push('/booking');
+                }
+              },
+            }}
+          />
         ) : (
           filteredBookings.map((booking) => {
             const statusColor = getStatusColor(booking.status);

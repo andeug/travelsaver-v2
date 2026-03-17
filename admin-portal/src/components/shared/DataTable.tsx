@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown, MoreHorizontal } from 'lucide-react'
+import { ChevronUp, ChevronDown, ChevronsUpDown, MoreHorizontal, Download } from 'lucide-react'
 import { clsx } from 'clsx'
 
 type SortDirection = 'asc' | 'desc'
@@ -10,6 +10,8 @@ interface ColumnConfig<T> {
   sortable?: boolean
   render?: (row: T, index: number) => React.ReactNode
   className?: string
+  minWidth?: number
+  width?: number | string
 }
 
 interface BulkAction {
@@ -27,10 +29,12 @@ interface DataTableProps<T> {
   loadingRows?: number
   emptyTitle?: string
   emptyDescription?: string
+  emptyIcon?: React.ReactNode
   selectable?: boolean
   bulkActions?: BulkAction[]
   onRowClick?: (row: T) => void
   className?: string
+  exportFilename?: string
 }
 
 function SkeletonRow({ columns }: { columns: number }) {
@@ -59,10 +63,12 @@ export function DataTable<T>({
   loadingRows = 5,
   emptyTitle = 'No data found',
   emptyDescription = 'There are no items to display.',
+  emptyIcon,
   selectable = false,
   bulkActions = [],
   onRowClick,
   className,
+  exportFilename,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
@@ -138,8 +144,46 @@ export function DataTable<T>({
     return String(val)
   }
 
+  const getRawCellValue = (row: T, col: ColumnConfig<T>): string => {
+    const val = (row as Record<string, unknown>)[col.key]
+    if (val == null) return ''
+    return String(val)
+  }
+
+  const handleExportCsv = useCallback(() => {
+    const escapeCsv = (val: string) =>
+      val.includes(',') || val.includes('"') || val.includes('\n')
+        ? `"${val.replace(/"/g, '""')}"`
+        : val
+    const headerRow = columns.map((c) => escapeCsv(c.label)).join(',')
+    const dataRows = sortedData.map((row) =>
+      columns.map((col) => escapeCsv(getRawCellValue(row, col))).join(',')
+    )
+    const csv = [headerRow, ...dataRows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = exportFilename || `export-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }, [sortedData, columns, exportFilename])
+
   return (
     <div className={clsx('w-full', className)}>
+      {/* Export Button */}
+      {exportFilename && data.length > 0 && (
+        <div className="flex justify-end mb-2">
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium bg-gray-100 dark:bg-secondary-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-secondary-600 transition-colors"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+        </div>
+      )}
+
       {/* Bulk Action Bar */}
       {selectable && selectedIds.size > 0 && (
         <div className="flex items-center justify-between rounded-t-lg bg-teal-50 border border-teal-200 px-4 py-3">
@@ -201,6 +245,10 @@ export function DataTable<T>({
                     col.sortable && 'cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-secondary-700 transition-colors',
                     col.className
                   )}
+                  style={{
+                    minWidth: col.minWidth ? `${col.minWidth}px` : undefined,
+                    width: typeof col.width === 'number' ? `${col.width}px` : col.width,
+                  }}
                   onClick={col.sortable ? () => handleSort(col.key) : undefined}
                 >
                   <span className="inline-flex items-center gap-1">
@@ -237,7 +285,7 @@ export function DataTable<T>({
                   className="px-4 py-12 text-center"
                 >
                   <div className="flex flex-col items-center">
-                    <MoreHorizontal className="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />
+                    {emptyIcon || <MoreHorizontal className="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />}
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{emptyTitle}</p>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{emptyDescription}</p>
                   </div>

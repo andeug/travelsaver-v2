@@ -1,18 +1,16 @@
 import { Redirect } from 'expo-router';
+import { View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { useAppStore } from '../stores/appStore';
-import { SplashScreen } from '../components/SplashScreen';
 
 export default function Index() {
   const { isSignedIn, isLoading } = useAuth();
-  const hasSeenOnboarding = useAppStore((s) => s.hasSeenOnboarding);
 
   if (isLoading) {
-    return <SplashScreen />;
-  }
-
-  if (!hasSeenOnboarding) {
-    return <Redirect href="/onboarding" />;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#0F766E" />
+      </View>
+    );
   }
 
   if (isSignedIn) {

@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { ErrorState } from '../components/shared/EmptyState'
 
 const tierColors: Record<string, string> = {
   bronze: 'bg-amber-100 text-amber-800 border-amber-300',
@@ -47,35 +48,38 @@ export function ProfilePage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   // API Queries
-  const { data: walletData } = useQuery({
+  const { data: walletData, isLoading: walletLoading, isError: walletError } = useQuery({
     queryKey: ['wallet-balance'],
     queryFn: () => walletApi.balance(),
     enabled: isAuthenticated,
   })
 
-  const { data: bookingsData } = useQuery({
+  const { data: bookingsData, isLoading: bookingsLoading, isError: bookingsError } = useQuery({
     queryKey: ['my-bookings'],
     queryFn: () => bookingsApi.my(),
     enabled: isAuthenticated,
   })
 
-  const { data: savingsData } = useQuery({
+  const { data: savingsData, isLoading: savingsLoading } = useQuery({
     queryKey: ['my-savings'],
     queryFn: () => savingsApi.list(),
     enabled: isAuthenticated,
   })
 
-  const { data: rewardsData, isLoading: rewardsLoading } = useQuery({
+  const { data: rewardsData, isLoading: rewardsLoading, isError: rewardsError } = useQuery({
     queryKey: ['my-rewards'],
     queryFn: () => rewardsApi.myRewards(),
     enabled: isAuthenticated,
   })
 
-  const { data: transactionsData } = useQuery({
+  const { data: transactionsData, isLoading: txLoading } = useQuery({
     queryKey: ['wallet-transactions'],
     queryFn: () => walletApi.transactions({ limit: 5 }),
     enabled: isAuthenticated,
   })
+
+  const profileLoading = walletLoading || bookingsLoading || savingsLoading || rewardsLoading || txLoading
+  const profileError = walletError && bookingsError && rewardsError
 
   const changePasswordMutation = useMutation({
     mutationFn: (data: { old_password: string; new_password: string }) =>
@@ -125,6 +129,68 @@ export function ProfilePage() {
           <h2 className="text-2xl font-bold mb-4">Please sign in</h2>
           <p className="text-gray-600 dark:text-gray-300 mb-6">You need to be logged in to view your profile.</p>
           <Link to="/login" className="btn-primary">Sign In</Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (profileError && !profileLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ErrorState
+            title="Couldn't load profile"
+            message="We had trouble loading your profile data. Please check your connection and try again."
+            onRetry={() => window.location.reload()}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (profileLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="animate-pulse space-y-6">
+            {/* Profile header skeleton */}
+            <div className="bg-gray-200 dark:bg-gray-700 rounded-2xl h-64" />
+            {/* Tab bar skeleton */}
+            <div className="flex gap-4 border-b dark:border-gray-700 pb-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-8 w-28 bg-gray-200 dark:bg-gray-700 rounded" />
+              ))}
+            </div>
+            {/* Content skeleton */}
+            <div className="space-y-6">
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 space-y-4">
+                <div className="h-6 w-40 bg-gray-200 dark:bg-gray-700 rounded" />
+                <div className="space-y-3">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                      <div className="space-y-2 flex-1">
+                        <div className="h-4 w-48 bg-gray-200 dark:bg-gray-700 rounded" />
+                        <div className="h-3 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
+                      </div>
+                      <div className="h-6 w-20 bg-gray-200 dark:bg-gray-700 rounded" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 space-y-4">
+                <div className="h-6 w-40 bg-gray-200 dark:bg-gray-700 rounded" />
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="flex justify-between">
+                      <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
+                      <div className="h-3 w-24 bg-gray-200 dark:bg-gray-700 rounded" />
+                    </div>
+                    <div className="h-2.5 w-full bg-gray-200 dark:bg-gray-700 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     )

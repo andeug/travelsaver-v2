@@ -38,7 +38,6 @@ import {
   Database,
   Cpu,
   Wifi,
-  Eye,
   RefreshCw,
   Globe,
   BarChart3,
@@ -255,7 +254,7 @@ function LiveClock() {
 /* ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
-  const [revenuePeriod, setRevenuePeriod] = useState<'30d' | '7d' | '90d'>('30d')
+  const [revenuePeriod, setRevenuePeriod] = useState<'today' | '7d' | '30d' | '90d'>('30d')
   const [showComparison, setShowComparison] = useState(false)
   const navigate = useNavigate()
 
@@ -384,6 +383,32 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Dashboard Time Range Selector */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <Clock size={16} className="text-secondary-500 dark:text-gray-400" />
+        <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">Stats Period:</span>
+        <div className="flex bg-gray-100 dark:bg-secondary-700 rounded-lg p-0.5">
+          {([
+            { key: 'today' as const, label: 'Today' },
+            { key: '7d' as const, label: '7 Days' },
+            { key: '30d' as const, label: '30 Days' },
+            { key: '90d' as const, label: '90 Days' },
+          ]).map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setRevenuePeriod(key)}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
+                revenuePeriod === key
+                  ? 'bg-white dark:bg-secondary-600 text-secondary-900 dark:text-white shadow-sm'
+                  : 'text-secondary-500 dark:text-gray-400 hover:text-secondary-700 dark:hover:text-gray-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* KPI Cards - 6 cards in 3x2 grid for better readability */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <KPICard
@@ -457,7 +482,7 @@ export default function DashboardPage() {
             <div>
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Revenue Trend</h3>
               <p className="text-secondary-500 dark:text-gray-400 text-sm">
-                {revenuePeriod === '7d' ? 'Last 7 days' : revenuePeriod === '30d' ? 'Last 30 days' : 'Last 90 days'}
+                {revenuePeriod === 'today' ? 'Today' : revenuePeriod === '7d' ? 'Last 7 days' : revenuePeriod === '30d' ? 'Last 30 days' : 'Last 90 days'}
                 {periodRevenue > 0 && ` - Total: ${formatKES(periodRevenue)}`}
               </p>
             </div>
@@ -472,7 +497,7 @@ export default function DashboardPage() {
                 Compare
               </label>
               <div className="flex bg-gray-100 dark:bg-secondary-700 rounded-lg p-0.5">
-                {(['7d', '30d', '90d'] as const).map((p) => (
+                {(['today', '7d', '30d', '90d'] as const).map((p) => (
                   <button
                     key={p}
                     onClick={() => setRevenuePeriod(p)}
@@ -482,7 +507,7 @@ export default function DashboardPage() {
                         : 'text-secondary-500 hover:text-secondary-700'
                     }`}
                   >
-                    {p}
+                    {p === 'today' ? 'Today' : p === '7d' ? '7D' : p === '30d' ? '30D' : '90D'}
                   </button>
                 ))}
               </div>
@@ -944,55 +969,86 @@ export default function DashboardPage() {
       )}
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <button
-          onClick={() => navigate('/bookings')}
-          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
-        >
-          <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg group-hover:scale-110 transition-transform">
-            <Plus size={20} className="text-green-600" />
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Zap size={20} className="text-accent-500" />
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Quick Actions</h3>
           </div>
-          <div>
-            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Create Booking</p>
-            <p className="text-xs text-secondary-500 dark:text-gray-400">New manual booking</p>
-          </div>
-        </button>
-        <button
-          onClick={() => navigate('/destinations')}
-          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
-        >
-          <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover:scale-110 transition-transform">
-            <Globe size={20} className="text-blue-600" />
-          </div>
-          <div>
-            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Add Destination</p>
-            <p className="text-xs text-secondary-500 dark:text-gray-400">New travel destination</p>
-          </div>
-        </button>
-        <button
-          onClick={() => navigate('/analytics')}
-          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
-        >
-          <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg group-hover:scale-110 transition-transform">
-            <FileText size={20} className="text-purple-600" />
-          </div>
-          <div>
-            <p className="font-semibold text-secondary-900 dark:text-white text-sm">View Reports</p>
-            <p className="text-xs text-secondary-500 dark:text-gray-400">Analytics & insights</p>
-          </div>
-        </button>
-        <button
-          onClick={() => navigate('/users')}
-          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
-        >
-          <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg group-hover:scale-110 transition-transform">
-            <Eye size={20} className="text-amber-600" />
-          </div>
-          <div>
-            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Manage Users</p>
-            <p className="text-xs text-secondary-500 dark:text-gray-400">User administration</p>
-          </div>
-        </button>
+          <span className="text-xs text-secondary-500 dark:text-gray-400">Common admin tasks</span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <button
+            onClick={() => navigate('/destinations/new')}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <Globe size={20} className="text-blue-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">Add Destination</span>
+          </button>
+          <button
+            onClick={() => navigate('/support/tickets')}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <AlertCircle size={20} className="text-red-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">View Tickets</span>
+          </button>
+          <button
+            onClick={() => navigate('/users')}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <Users size={20} className="text-amber-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">Manage Users</span>
+          </button>
+          <button
+            onClick={() => {
+              const reportData = [
+                { metric: 'Total Users', value: totalUsers, change: usersChange.change },
+                { metric: 'Active Bookings', value: activeBookings, change: bookingsChange.change },
+                { metric: 'Revenue MTD', value: revenueMtd, change: revenueChange.change },
+                { metric: 'Savings Balance', value: savingsBalance, change: savingsChange.change },
+                { metric: 'Wallet Balance', value: walletBalance, change: '' },
+              ]
+              const csv = ['Metric,Value,Change', ...reportData.map((r) => `${r.metric},${r.value},${r.change}`)].join('\n')
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `dashboard-report-${format(new Date(), 'yyyy-MM-dd')}.csv`
+              a.click()
+              URL.revokeObjectURL(url)
+            }}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <FileText size={20} className="text-purple-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">Export Reports</span>
+          </button>
+          <button
+            onClick={() => navigate('/bookings')}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <Plus size={20} className="text-green-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">Create Booking</span>
+          </button>
+          <button
+            onClick={() => navigate('/analytics')}
+            className="flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 dark:border-secondary-700 hover:shadow-lg hover:border-primary-300 dark:hover:border-primary-700 transition-all group"
+          >
+            <div className="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg group-hover:scale-110 transition-transform">
+              <BarChart3 size={20} className="text-primary-600" />
+            </div>
+            <span className="font-medium text-secondary-900 dark:text-white text-xs text-center">Full Analytics</span>
+          </button>
+        </div>
       </div>
 
       {/* System Status (from /health endpoint) */}

@@ -713,29 +713,36 @@ export default function LiveChatPage() {
                     return (
                       <div
                         key={msg.id}
-                        className={`flex ${isStaff ? 'justify-end' : 'justify-start'}`}
+                        className={`flex ${isStaff ? 'justify-end' : 'justify-start'} group`}
                       >
                         {!isStaff && (
                           <div className="w-8 h-8 rounded-full bg-primary-200 dark:bg-primary-800 flex items-center justify-center font-semibold text-xs text-primary-700 dark:text-primary-200 mr-2 flex-shrink-0 mt-1">
                             {getUserInitial(selectedSession)}
                           </div>
                         )}
-                        <div
-                          className={`max-w-[70%] px-4 py-2.5 rounded-2xl ${
-                            isStaff
-                              ? 'bg-primary-600 text-white rounded-br-md'
-                              : 'bg-white dark:bg-secondary-700 text-secondary-900 dark:text-gray-100 shadow-sm rounded-bl-md'
-                          }`}
-                        >
+                        <div className="flex flex-col max-w-[70%]">
                           {!isStaff && msg.sender_name && (
-                            <p className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-0.5">
+                            <p className="text-[10px] font-medium text-primary-600 dark:text-primary-400 mb-0.5 ml-1">
                               {msg.sender_name}
                             </p>
                           )}
-                          <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                          {isStaff && (
+                            <p className="text-[10px] font-medium text-green-600 dark:text-green-400 mb-0.5 mr-1 text-right">
+                              You (Agent)
+                            </p>
+                          )}
+                          <div
+                            className={`px-4 py-2.5 rounded-2xl ${
+                              isStaff
+                                ? 'bg-primary-600 text-white rounded-br-sm'
+                                : 'bg-white dark:bg-secondary-700 text-secondary-900 dark:text-gray-100 shadow-sm border border-gray-100 dark:border-secondary-600 rounded-bl-sm'
+                            }`}
+                          >
+                            <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                          </div>
                           <p
-                            className={`text-[10px] mt-1 ${
-                              isStaff ? 'text-white/60' : 'text-secondary-400 dark:text-gray-500'
+                            className={`text-[10px] mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity ${
+                              isStaff ? 'text-secondary-400 dark:text-gray-500 text-right mr-1' : 'text-secondary-400 dark:text-gray-500 ml-1'
                             }`}
                           >
                             {formatTime(msg.created_at)}
@@ -753,15 +760,20 @@ export default function LiveChatPage() {
 
                 {/* Typing indicator */}
                 {typingIndicator && selectedSession.status === 'active' && (
-                  <div className="flex justify-start">
-                    <div className="w-8 h-8 rounded-full bg-primary-200 dark:bg-primary-800 flex items-center justify-center font-semibold text-xs text-primary-700 dark:text-primary-200 mr-2 flex-shrink-0 mt-1">
+                  <div className="flex items-end gap-2">
+                    <div className="w-8 h-8 rounded-full bg-primary-200 dark:bg-primary-800 flex items-center justify-center font-semibold text-xs text-primary-700 dark:text-primary-200 flex-shrink-0">
                       {getUserInitial(selectedSession)}
                     </div>
-                    <div className="bg-white dark:bg-secondary-700 shadow-sm rounded-2xl rounded-bl-md px-4 py-3">
-                      <div className="flex gap-1">
-                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <div>
+                      <p className="text-[10px] text-secondary-400 dark:text-gray-500 mb-1 ml-1">
+                        {getUserDisplayName(selectedSession)} is typing...
+                      </p>
+                      <div className="bg-white dark:bg-secondary-700 shadow-sm rounded-2xl rounded-bl-md px-4 py-3">
+                        <div className="flex gap-1.5">
+                          <div className="w-2 h-2 bg-secondary-400 dark:bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <div className="w-2 h-2 bg-secondary-400 dark:bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <div className="w-2 h-2 bg-secondary-400 dark:bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                        </div>
                       </div>
                     </div>
                   </div>
