@@ -110,6 +110,16 @@ export default function ProfileScreen() {
       onPress: () => router.push('/profile/rewards'),
     },
     {
+      icon: 'account-multiple-plus',
+      label: 'Invite Friends',
+      onPress: () => router.push('/referral'),
+    },
+    {
+      icon: 'shield-check',
+      label: 'Travel Insurance',
+      onPress: () => router.push('/insurance'),
+    },
+    {
       icon: 'help-circle',
       label: 'Support',
       onPress: () => router.push('/support'),

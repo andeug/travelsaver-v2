@@ -168,6 +168,22 @@ export default function HomeScreen() {
     { icon: 'account-group', label: 'Community', onPress: () => router.push('/community') },
   ];
 
+  const moreServices: Array<{
+    icon: string;
+    label: string;
+    onPress: () => void;
+    color: string;
+  }> = [
+    { icon: 'shield-check', label: 'Insurance', onPress: () => router.push('/insurance'), color: '#3B82F6' },
+    { icon: 'currency-usd', label: 'Currency', onPress: () => router.push('/currency'), color: '#10B981' },
+    { icon: 'weather-sunny', label: 'Weather', onPress: () => router.push('/weather'), color: '#F59E0B' },
+    { icon: 'account-multiple-plus', label: 'Referrals', onPress: () => router.push('/referral'), color: '#8B5CF6' },
+    { icon: 'compare-horizontal', label: 'Compare', onPress: () => router.push('/compare'), color: '#EC4899' },
+    { icon: 'clipboard-check', label: 'Checklist', onPress: () => router.push('/checklist'), color: '#14B8A6' },
+    { icon: 'calendar-clock', label: 'Itinerary', onPress: () => router.push('/itinerary'), color: '#F97316' },
+    { icon: 'tag-multiple', label: 'Deals', onPress: () => router.push('/(tabs)/destinations'), color: '#EF4444' },
+  ];
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
@@ -444,6 +460,26 @@ export default function HomeScreen() {
               </TouchableOpacity>
             ))}
           </View>
+        </View>
+
+        {/* More Services */}
+        <View style={[styles.sectionWhite, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.sectionTitle, { paddingHorizontal: 16, marginBottom: 12, color: theme.text }]}>More Services</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12 }}>
+            {moreServices.map((service, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={{ alignItems: 'center', marginHorizontal: 8, width: 72 }}
+                onPress={service.onPress}
+                activeOpacity={0.7}
+              >
+                <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: `${service.color}15`, justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                  <MaterialCommunityIcons name={service.icon as any} size={24} color={service.color} />
+                </View>
+                <Text style={{ fontSize: 11, color: theme.textSecondary, textAlign: 'center' }} numberOfLines={1}>{service.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
 
         {/* Recent Transactions */}
