@@ -35,7 +35,12 @@ export function WishlistPage() {
     },
   })
 
-  const rawItems: any[] = data?.data ?? []
+  const wishlistRaw = data?.data
+  const rawItems: any[] = Array.isArray(wishlistRaw)
+    ? wishlistRaw
+    : Array.isArray(wishlistRaw?.items)
+    ? wishlistRaw.items
+    : []
 
   const sorted = [...rawItems].sort((a: any, b: any) => {
     if (sortBy === 'price') return (a.price_per_night ?? 0) - (b.price_per_night ?? 0)

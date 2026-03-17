@@ -53,7 +53,12 @@ export function ComparePage() {
     enabled: searchQuery.length >= 2,
   })
 
-  const searchResults: CompareDestination[] = (data?.data ?? []) as CompareDestination[]
+  const compareRaw = data?.data
+  const searchResults: CompareDestination[] = (Array.isArray(compareRaw)
+    ? compareRaw
+    : Array.isArray(compareRaw?.items)
+    ? compareRaw.items
+    : []) as CompareDestination[]
 
   const filledSlots = compareSlots.filter(Boolean) as CompareDestination[]
 

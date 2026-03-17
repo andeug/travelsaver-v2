@@ -11,9 +11,10 @@ from sqlalchemy import select, func, desc
 
 from app.core.database import get_db
 from app.models.user import User, UserRole, StaffProfile, ActivityLog
-from app.models.booking import Booking
+from app.models.booking import Booking, BookingStatus
 from app.models.support import Ticket, TicketStatus
 from app.models.content import ThemeConfig
+from app.models.savings import SavingsGoal, Wallet
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -77,6 +78,7 @@ class StaffProfileUpdate(BaseModel):
 
 
 class AdminDashboardResponse(BaseModel):
+    # Legacy fields (kept for backward-compat)
     total_users: int
     total_staff: int
     total_bookings: int
@@ -85,6 +87,18 @@ class AdminDashboardResponse(BaseModel):
     new_users_today: int
     pending_tickets: int
     system_health: str
+    # Additional fields expected by the admin portal DashboardPage
+    active_bookings: int
+    revenue_today: float
+    revenue_week: float
+    revenue_mtd: float
+    savings_balance: float
+    wallet_balance: float
+    conversion_rate: float = 0.0
+    prev_total_users: int = 0
+    prev_active_bookings: int = 0
+    prev_revenue_mtd: float = 0.0
+    prev_savings_balance: float = 0.0
 
 
 class UserListResponse(BaseModel):
@@ -132,7 +146,10 @@ async def get_admin_dashboard(
     """Get admin dashboard overview."""
     from datetime import timedelta, timezone as tz
 
-    today_start = datetime.now(tz.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    now = datetime.now(tz.utc)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_start = today_start - timedelta(days=now.weekday())
+    month_start = today_start.replace(day=1)
 
     # Count users
     user_count_stmt = select(func.count(User.id))
@@ -144,15 +161,53 @@ async def get_admin_dashboard(
     staff_result = await db.execute(staff_count_stmt)
     total_staff = staff_result.scalar() or 0
 
-    # Count bookings
+    # Count total bookings
     bookings_count_stmt = select(func.count(Booking.id))
     bookings_result = await db.execute(bookings_count_stmt)
     total_bookings = bookings_result.scalar() or 0
 
-    # Calculate total revenue
+    # Count active bookings (pending or confirmed)
+    active_bookings_stmt = select(func.count(Booking.id)).where(
+        Booking.status.in_([BookingStatus.PENDING, BookingStatus.CONFIRMED])
+    )
+    active_bookings_result = await db.execute(active_bookings_stmt)
+    active_bookings = active_bookings_result.scalar() or 0
+
+    # Calculate total revenue (all time)
     revenue_stmt = select(func.sum(Booking.paid_amount))
     revenue_result = await db.execute(revenue_stmt)
     total_revenue = revenue_result.scalar() or 0.0
+
+    # Revenue today
+    revenue_today_stmt = select(func.sum(Booking.paid_amount)).where(
+        Booking.created_at >= today_start
+    )
+    revenue_today_result = await db.execute(revenue_today_stmt)
+    revenue_today = revenue_today_result.scalar() or 0.0
+
+    # Revenue this week
+    revenue_week_stmt = select(func.sum(Booking.paid_amount)).where(
+        Booking.created_at >= week_start
+    )
+    revenue_week_result = await db.execute(revenue_week_stmt)
+    revenue_week = revenue_week_result.scalar() or 0.0
+
+    # Revenue month-to-date
+    revenue_mtd_stmt = select(func.sum(Booking.paid_amount)).where(
+        Booking.created_at >= month_start
+    )
+    revenue_mtd_result = await db.execute(revenue_mtd_stmt)
+    revenue_mtd = revenue_mtd_result.scalar() or 0.0
+
+    # Total savings balance across all goals
+    savings_stmt = select(func.sum(SavingsGoal.current_amount))
+    savings_result = await db.execute(savings_stmt)
+    savings_balance = savings_result.scalar() or 0.0
+
+    # Total wallet balance across all wallets
+    wallet_stmt = select(func.sum(Wallet.balance))
+    wallet_result = await db.execute(wallet_stmt)
+    wallet_balance = wallet_result.scalar() or 0.0
 
     # Active users today (users who logged in today)
     active_stmt = select(func.count(User.id)).where(User.last_login >= today_start)
@@ -178,6 +233,12 @@ async def get_admin_dashboard(
         new_users_today=new_users_today,
         pending_tickets=pending_tickets,
         system_health="healthy",
+        active_bookings=active_bookings,
+        revenue_today=revenue_today,
+        revenue_week=revenue_week,
+        revenue_mtd=revenue_mtd,
+        savings_balance=savings_balance,
+        wallet_balance=wallet_balance,
     )
 
 
@@ -480,3 +541,151 @@ async def end_maintenance(
         "message": "Maintenance mode ended",
         "timestamp": datetime.now(),
     }
+
+
+# ── Partners endpoints ──────────────────────────────────────────────────────
+@router.get("/partners")
+async def list_partners(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    type_filter: Optional[str] = Query(None, alias="type"),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """List partners (backed by tourism guides + destinations)."""
+    from app.models.guide import TourismGuide, GuideStatus, GuideBooking
+    from app.models.destination import Destination
+    from app.models.payment import PaymentTransaction
+
+    stmt = select(TourismGuide)
+    if status_filter and status_filter != "all":
+        try:
+            stmt = stmt.where(TourismGuide.status == GuideStatus(status_filter.upper()))
+        except ValueError:
+            pass
+    if search:
+        stmt = stmt.where(
+            TourismGuide.name.ilike(f"%{search}%")
+        )
+    stmt = stmt.offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    guides = result.scalars().all()
+
+    partners = []
+    for g in guides:
+        # Count bookings for this guide
+        bc_stmt = select(func.count(GuideBooking.id)).where(GuideBooking.guide_id == g.id)
+        bc_result = await db.execute(bc_stmt)
+        bookings_count = bc_result.scalar() or 0
+
+        # Map guide status to partner status
+        status_map = {
+            "ACTIVE": "active",
+            "INACTIVE": "suspended",
+            "PENDING": "pending",
+        }
+        raw_status = g.status.value if hasattr(g.status, "value") else str(g.status)
+        partner_status = status_map.get(raw_status.upper(), "active")
+        full_name = f"{g.first_name} {g.last_name}".strip()
+        email = g.email or f"info@{full_name.lower().replace(' ', '')}.co.ke"
+
+        # Infer partner type from specializations
+        specs_lower = (g.specializations or "").lower()
+        if any(kw in specs_lower for kw in ["hotel", "accommodation", "lodge", "resort", "hospitality"]):
+            partner_type = "hotel"
+        elif any(kw in specs_lower for kw in ["transport", "car rental", "airport", "shuttle", "driver", "transfers"]):
+            partner_type = "transport"
+        else:
+            partner_type = "tour"
+
+        partners.append({
+            "id": str(g.id),
+            "name": full_name or "Unknown",
+            "type": partner_type,
+            "status": partner_status,
+            "location": f"{g.city}, {g.country}" if g.city else (g.country or "Kenya"),
+            "rating": float(g.rating or 4.0),
+            "bookings_count": bookings_count,
+            "email": email,
+            "phone": g.phone or "+254700000000",
+            "description": g.bio or "",
+            "commission_rate": 15.0,
+            "contract_start": g.created_at.isoformat() if g.created_at else datetime.now().isoformat(),
+            "contract_end": (g.created_at.replace(year=g.created_at.year + 2) if g.created_at else datetime.now()).isoformat(),
+            "revenue_generated": float(bookings_count * (g.daily_rate or 5000)),
+            "response_time": "< 2 hours",
+            "cancellation_rate": 2.5,
+            "created_at": g.created_at.isoformat() if g.created_at else datetime.now().isoformat(),
+        })
+
+    total_stmt = select(func.count(TourismGuide.id))
+    total_result = await db.execute(total_stmt)
+    total = total_result.scalar() or 0
+
+    return {"items": partners, "total": total, "skip": skip, "limit": limit}
+
+
+@router.post("/partners", status_code=201)
+async def create_partner(
+    data: dict,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Create a new partner (as a tourism guide)."""
+    from app.models.guide import TourismGuide, GuideStatus
+    full_name = data.get("name", "Unknown Partner")
+    name_parts = full_name.split(" ", 1)
+    first_name = name_parts[0]
+    last_name = name_parts[1] if len(name_parts) > 1 else ""
+    location = data.get("location", "")
+    loc_parts = location.split(",") if location else []
+    city = loc_parts[0].strip() if loc_parts else ""
+    country = loc_parts[1].strip() if len(loc_parts) > 1 else "Kenya"
+    guide = TourismGuide(
+        first_name=first_name,
+        last_name=last_name,
+        email=data.get("email", f"info@{full_name.lower().replace(' ', '')}.co.ke"),
+        phone=data.get("phone", ""),
+        bio=data.get("description", ""),
+        city=city,
+        country=country,
+        languages="English",
+        hourly_rate=float(data.get("commission_rate", 10)) * 100,
+        daily_rate=float(data.get("price_per_day", 5000)),
+        status=GuideStatus.AVAILABLE,
+        is_verified=False,
+    )
+    db.add(guide)
+    await db.commit()
+    await db.refresh(guide)
+    return {"id": str(guide.id), "name": guide.full_name, "status": "pending", "message": "Partner created"}
+
+
+@router.put("/partners/{partner_id}/status")
+async def update_partner_status(
+    partner_id: str,
+    data: dict,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Update partner status."""
+    from app.models.guide import TourismGuide, GuideStatus
+    try:
+        pid = UUID(partner_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid partner ID")
+
+    result = await db.execute(select(TourismGuide).where(TourismGuide.id == pid))
+    guide = result.scalar_one_or_none()
+    if not guide:
+        raise HTTPException(status_code=404, detail="Partner not found")
+
+    new_status = data.get("status", "active").upper()
+    try:
+        guide.status = GuideStatus(new_status)
+    except ValueError:
+        guide.status = GuideStatus.ACTIVE
+    await db.commit()
+    return {"message": f"Partner status updated to {new_status.lower()}"}

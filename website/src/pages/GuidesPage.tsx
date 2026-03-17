@@ -247,7 +247,12 @@ export function GuidesPage() {
       }),
   })
 
-  const guides: Guide[] = data?.data ?? []
+  const guidesRaw = data?.data
+  const guides: Guide[] = Array.isArray(guidesRaw)
+    ? guidesRaw
+    : Array.isArray(guidesRaw?.items)
+    ? guidesRaw.items
+    : []
 
   const locations = Array.from(
     new Set(

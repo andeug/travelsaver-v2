@@ -54,7 +54,12 @@ export function DestinationsPage() {
     queryFn: () => destinationsApi.list({ search: searchQuery || undefined, limit: 50 }),
   })
 
-  const allDestinations: any[] = data?.data ?? []
+  const destRaw = data?.data
+  const allDestinations: any[] = Array.isArray(destRaw)
+    ? destRaw
+    : Array.isArray(destRaw?.items)
+    ? destRaw.items
+    : []
 
   // Extract unique countries for the filter sidebar
   const countries = Array.from(new Set(allDestinations.map((d: any) => d.country).filter(Boolean))).sort()

@@ -100,7 +100,12 @@ export function NotificationsPage() {
     },
   })
 
-  const notifications = Array.isArray(notifData?.data) ? notifData.data : []
+  const notifRaw = notifData?.data
+  const notifications = Array.isArray(notifRaw)
+    ? notifRaw
+    : Array.isArray(notifRaw?.items)
+    ? notifRaw.items
+    : []
   const unreadCount = statsData?.data?.unread_count ?? notifications.filter((n: any) => !n.is_read).length
 
   const grouped = groupByDate(notifications)

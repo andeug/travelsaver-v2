@@ -86,7 +86,12 @@ export function SavingsPage() {
   })
 
   const walletBalance = walletData?.data?.balance ?? 0
-  const featuredDestinations = destinationsData?.data ?? []
+  const destRaw = destinationsData?.data
+  const featuredDestinations = Array.isArray(destRaw)
+    ? destRaw
+    : Array.isArray(destRaw?.items)
+    ? destRaw.items
+    : []
 
   const createGoalMutation = useMutation({
     mutationFn: (data: { name: string; description: string; target_amount: number; deadline: string }) =>
@@ -120,7 +125,12 @@ export function SavingsPage() {
     },
   })
 
-  const goals = Array.isArray(goalsData?.data) ? goalsData.data : []
+  const goalsRaw = goalsData?.data
+  const goals = Array.isArray(goalsRaw)
+    ? goalsRaw
+    : Array.isArray(goalsRaw?.items)
+    ? goalsRaw.items
+    : []
 
   const COLORS = ['#0F766E', '#10B981', '#F59E0B', '#6366F1', '#EC4899', '#EF4444']
   const GRADIENT_COLORS = [

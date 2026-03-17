@@ -31,6 +31,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
+import { adminApi } from '../../services/api'
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -546,17 +547,20 @@ export default function PartnersPage() {
 
   // Use React Query with mock data fallback
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['partners', typeFilter, statusFilter],
-    queryFn: async () => {
-      // In production, this would be an API call
-      return { data: generateMockPartners() }
-    },
+    queryKey: ['partners', typeFilter, statusFilter, searchTerm],
+    queryFn: () => adminApi.partners({
+      status: statusFilter !== 'all' ? statusFilter : undefined,
+      type: typeFilter !== 'all' ? typeFilter : undefined,
+      search: searchTerm || undefined,
+      limit: 50,
+    }),
     staleTime: 1000 * 60 * 5,
   })
 
   const allPartners: Partner[] = useMemo(() => {
     const raw = data?.data
     if (Array.isArray(raw)) return raw
+    if (raw?.items && Array.isArray(raw.items)) return raw.items
     return []
   }, [data])
 

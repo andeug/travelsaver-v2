@@ -121,5 +121,11 @@ celery_app.conf.update(
     },
 )
 
-# Auto-discover tasks in the app.tasks package
-celery_app.autodiscover_tasks(["app.tasks"])
+# Explicitly import task modules so Celery registers the @celery_app.task decorators.
+# autodiscover_tasks(["app.tasks"]) looks for a tasks.py inside each listed package;
+# since our tasks are split into separate modules within app/tasks/, we import them
+# directly here.
+import app.tasks.notification_tasks  # noqa: F401, E402
+import app.tasks.booking_tasks       # noqa: F401, E402
+import app.tasks.analytics_tasks     # noqa: F401, E402
+import app.tasks.scheduled_tasks     # noqa: F401, E402

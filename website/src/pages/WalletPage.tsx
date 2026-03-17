@@ -171,7 +171,12 @@ export function WalletPage() {
 
   const wallet = walletData?.data
   const balanceInfo = balanceData?.data
-  const transactions = transactionsData?.data || []
+  const transactionsRaw = transactionsData?.data
+  const transactions = Array.isArray(transactionsRaw)
+    ? transactionsRaw
+    : Array.isArray(transactionsRaw?.items)
+    ? transactionsRaw.items
+    : []
 
   const balance = wallet?.balance ?? balanceInfo?.balance ?? 0
   const currency = wallet?.currency || 'KES'

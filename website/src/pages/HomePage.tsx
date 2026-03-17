@@ -85,7 +85,12 @@ export function HomePage() {
     queryFn: () => destinationsApi.featured(),
   })
 
-  const destinations = data?.data ?? []
+  const destRaw = data?.data
+  const destinations = Array.isArray(destRaw)
+    ? destRaw
+    : Array.isArray(destRaw?.items)
+    ? destRaw.items
+    : []
 
   // Auto-advance carousel
   useEffect(() => {

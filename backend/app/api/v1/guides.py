@@ -102,7 +102,7 @@ class GuideReviewResponse(BaseModel):
 class GuideBookingResponse(BaseModel):
     id: UUID
     guide_id: UUID
-    booking_id: UUID
+    booking_id: Optional[UUID]
     user_id: UUID
     start_date: datetime
     end_date: datetime
@@ -377,12 +377,12 @@ async def book_guide(
             detail="Guide is not available for booking",
         )
 
-    # For now, create a simple guide booking without a booking reference
-    # In production, this would be linked to a main booking
+    # booking_id is optional; it can be linked to a main bookings record later
+    # if the caller provides one (e.g. after a package booking is confirmed).
     booking = GuideBooking(
         guide_id=guide_id,
         user_id=current_user.id,
-        booking_id=UUID(int=0),  # Placeholder, would be linked to real booking
+        booking_id=None,
         start_date=booking_data.start_date,
         end_date=booking_data.end_date,
         total_cost=booking_data.total_cost,

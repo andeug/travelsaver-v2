@@ -117,7 +117,12 @@ export function DealsPage() {
     queryFn: () => destinationsApi.list({ limit: 50 }),
   })
 
-  const allDestinations = (data?.data ?? []) as Deal[]
+  const dealsRaw = data?.data
+  const allDestinations = (Array.isArray(dealsRaw)
+    ? dealsRaw
+    : Array.isArray(dealsRaw?.items)
+    ? dealsRaw.items
+    : []) as Deal[]
 
   // Augment with deal data
   const deals: Deal[] = useMemo(() => {

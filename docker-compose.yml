@@ -131,6 +131,7 @@ services:
       CORS_ORIGINS: '["http://localhost:3010","http://localhost:3011","http://localhost:8880"]'
       DEBUG: "true"
       ENVIRONMENT: development
+      PYTHONPATH: /app
     depends_on:
       db:
         condition: service_healthy
@@ -156,6 +157,7 @@ services:
       CORS_ORIGINS: '["http://localhost:3010","http://localhost:3011","http://localhost:8880"]'
       DEBUG: "true"
       ENVIRONMENT: development
+      PYTHONPATH: /app
     depends_on:
       db:
         condition: service_healthy

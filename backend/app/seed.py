@@ -594,6 +594,18 @@ async def seed_database(session: AsyncSession):
         ("Sipho", "Dlamini", "sipho.dlamini@guides.za", "+27821000002", '["safari","bush walks","tracking"]', "Zulu,English,Afrikaans", "South Africa", "Hoedspruit", 12, 1300, 9000, 4.8, 15),
         ("Abebe", "Tadesse", "abebe.tadesse@guides.et", "+251911000001", '["cultural","history","trekking"]', "Amharic,English", "Ethiopia", "Lalibela", 8, 700, 5000, 4.7, 18),
         ("Nalini", "Pillay", "nalini.pillay@guides.mu", "+230571000001", '["island tours","water sports","cultural"]', "French,English,Creole", "Mauritius", "Port Louis", 6, 1000, 7000, 4.6, 17),
+        # ── Hotel & Accommodation Partners ──
+        ("Sarova", "Hotels", "partnerships@sarova.co.ke", "+254711200001", '["hotel","accommodation","hospitality","luxury lodging"]', "English,Swahili", "Kenya", "Nairobi", 30, 5000, 35000, 4.8, 0),
+        ("Serena", "Hotels", "partners@serena.co.ke", "+254711200002", '["hotel","accommodation","lodge","resort","hospitality"]', "English,Swahili,French", "Kenya", "Nairobi", 40, 6000, 45000, 4.9, 0),
+        ("Hemingways", "Resorts", "info@hemingways.co.ke", "+254711200003", '["hotel","accommodation","lodge","resort"]', "English,Swahili", "Kenya", "Watamu", 25, 4500, 30000, 4.7, 1),
+        ("Sopa", "Lodges", "reservations@sopalodges.com", "+254711200004", '["hotel","accommodation","lodge","safari lodge"]', "English,Swahili", "Kenya", "Naivasha", 28, 4000, 28000, 4.6, 0),
+        ("Zawadi", "Camp", "info@zawadi.co.tz", "+255711200001", '["hotel","accommodation","luxury lodge","camp"]', "English,Swahili", "Tanzania", "Serengeti", 15, 8000, 55000, 4.9, 9),
+        # ── Transport Partners ──
+        ("Kenya", "Airways", "cargo@kenya-airways.com", "+254711300001", '["transport","airport transfers","flights","shuttle"]', "English,Swahili", "Kenya", "Nairobi", 50, 10000, 70000, 4.5, 0),
+        ("Nairobi", "Shuttle", "bookings@nairobishuttle.co.ke", "+254711300002", '["transport","airport transfers","car rental","shuttle","driver"]', "English,Swahili", "Kenya", "Nairobi", 10, 1500, 12000, 4.7, 0),
+        ("Mombasa", "Transfers", "info@mombasatransfers.co.ke", "+254711300003", '["transport","airport transfers","shuttle","transfers","driver"]', "English,Swahili", "Kenya", "Mombasa", 12, 1200, 9000, 4.6, 1),
+        ("Avis", "East Africa", "reservations@avis.co.ke", "+254711300004", '["transport","car rental","driver","transfers"]', "English,Swahili", "Kenya", "Nairobi", 20, 2000, 15000, 4.4, 0),
+        ("Kilimanjaro", "Transfers", "info@kilitransfers.co.tz", "+255711300001", '["transport","airport transfers","shuttle","transfers"]', "English,Swahili", "Tanzania", "Arusha", 15, 1800, 13000, 4.7, 10),
     ]
 
     guide_objs = []
@@ -606,7 +618,7 @@ async def seed_database(session: AsyncSession):
             experience_years=exp,
             hourly_rate=float(h_rate), daily_rate=float(d_rate),
             rating=rating,
-            bio=f"{first} {last} is an experienced guide specializing in African adventures. With {exp} years of experience, they offer unforgettable experiences.",
+            bio=f"{first} {last} is a trusted travel partner specializing in African travel services. With {exp} years of experience, they offer premium, reliable, and unforgettable experiences.",
             status=GuideStatus.AVAILABLE,
             is_featured=rating >= 4.8,
             is_verified=True,

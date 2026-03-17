@@ -356,6 +356,97 @@ async def send_newsletter(subscribers: List[Dict[str, Any]], content: Dict[str, 
         raise
 
 
+def _get_smtp_config() -> Optional[Dict[str, Any]]:
+    """
+    Return SMTP configuration from environment variables, or None if not configured.
+
+    Required env vars (all must be present for SMTP to be enabled):
+        SMTP_HOST      - e.g. smtp.gmail.com
+        SMTP_PORT      - e.g. 587
+        SMTP_USER      - sender username / address
+        SMTP_PASSWORD  - sender password / app-password
+
+    Optional:
+        SMTP_FROM      - display From address (defaults to SMTP_USER)
+        SMTP_USE_TLS   - "true"/"false", defaults to True when port is 587 or 465
+    """
+    import os
+
+    host = os.getenv("SMTP_HOST") or getattr(settings, "SMTP_HOST", "")
+    port_str = os.getenv("SMTP_PORT") or str(getattr(settings, "SMTP_PORT", ""))
+    user = os.getenv("SMTP_USER") or getattr(settings, "SMTP_USERNAME", "")
+    password = os.getenv("SMTP_PASSWORD") or getattr(settings, "SMTP_PASSWORD", "")
+
+    # Treat placeholder/default values as absent
+    placeholder_values = {"", "your-email@gmail.com", "your-app-password", "smtp.gmail.com"}
+    if not host or host in placeholder_values:
+        return None
+    if not user or user in placeholder_values:
+        return None
+    if not password or password in placeholder_values:
+        return None
+
+    try:
+        port = int(port_str) if port_str else 587
+    except ValueError:
+        port = 587
+
+    smtp_from = os.getenv("SMTP_FROM") or getattr(settings, "SMTP_FROM_EMAIL", user)
+    use_tls_env = os.getenv("SMTP_USE_TLS", "").lower()
+    if use_tls_env in ("true", "1", "yes"):
+        use_tls = True
+    elif use_tls_env in ("false", "0", "no"):
+        use_tls = False
+    else:
+        # Default: TLS on standard submission ports
+        use_tls = port in (587, 465)
+
+    return {
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+        "from": smtp_from,
+        "use_tls": use_tls,
+    }
+
+
+def _send_email_via_smtp(
+    smtp_cfg: Dict[str, Any],
+    to_email: str,
+    subject: str,
+    body_text: str,
+    body_html: str,
+) -> None:
+    """Send an email synchronously via smtplib (called from the async wrapper)."""
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = smtp_cfg["from"]
+    msg["To"] = to_email
+
+    msg.attach(MIMEText(body_text, "plain", "utf-8"))
+    msg.attach(MIMEText(body_html, "html", "utf-8"))
+
+    host = smtp_cfg["host"]
+    port = smtp_cfg["port"]
+    use_tls = smtp_cfg["use_tls"]
+
+    if port == 465:
+        # SMTP_SSL (implicit TLS)
+        with smtplib.SMTP_SSL(host, port) as server:
+            server.login(smtp_cfg["user"], smtp_cfg["password"])
+            server.sendmail(smtp_cfg["from"], [to_email], msg.as_string())
+    else:
+        # Standard SMTP with optional STARTTLS
+        with smtplib.SMTP(host, port) as server:
+            server.ehlo()
+            if use_tls:
+                server.starttls()
+                server.ehlo()
+            server.login(smtp_cfg["user"], smtp_cfg["password"])
+            server.sendmail(smtp_cfg["from"], [to_email], msg.as_string())
+
+
 async def _send_email(
     to_email: str,
     subject: str,
@@ -363,26 +454,48 @@ async def _send_email(
     body_html: str
 ) -> Dict[str, Any]:
     """
-    Internal method to send an email (mock implementation).
-    In production, this would use SMTP or a service like SendGrid.
+    Send an email using SMTP when env vars are configured, otherwise fall back
+    to console logging (development mode).
+
+    SMTP is enabled when all of these env vars are present and non-placeholder:
+        SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD
+
+    Falls back to console logging when any of those are absent/placeholder,
+    allowing the application to run in development without any email config.
     """
-    try:
-        # Mock email sending - in production, use actual SMTP or email service
-        if settings.DEBUG:
-            logger.info(f"[MOCK EMAIL] To: {to_email}")
-            logger.info(f"[MOCK EMAIL] Subject: {subject}")
-            logger.info(f"[MOCK EMAIL] Body (text): {body_text[:100]}...")
-        else:
-            # Actual SMTP implementation would go here
-            pass
+    import asyncio
 
-        return {
-            "status": "sent",
-            "to": to_email,
-            "subject": subject,
-            "timestamp": datetime.utcnow().isoformat()
-        }
+    smtp_cfg = _get_smtp_config()
 
-    except Exception as e:
-        logger.error(f"Error sending email to {to_email}: {e}")
-        raise
+    if smtp_cfg:
+        try:
+            # smtplib is blocking; run it in a thread pool so we don't block the
+            # async event loop.
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(
+                None,
+                _send_email_via_smtp,
+                smtp_cfg,
+                to_email,
+                subject,
+                body_text,
+                body_html,
+            )
+            logger.info(f"[SMTP] Email sent to {to_email} via {smtp_cfg['host']}:{smtp_cfg['port']}")
+        except Exception as e:
+            logger.error(f"[SMTP] Failed to send email to {to_email}: {e}")
+            raise
+    else:
+        # Development fallback: log to console
+        logger.info(f"[EMAIL:DEV] To: {to_email}")
+        logger.info(f"[EMAIL:DEV] Subject: {subject}")
+        logger.info(f"[EMAIL:DEV] Body (text): {body_text[:200].strip()}...")
+        logger.debug(f"[EMAIL:DEV] Body (html): {body_html[:200].strip()}...")
+
+    return {
+        "status": "sent",
+        "to": to_email,
+        "subject": subject,
+        "transport": "smtp" if smtp_cfg else "console",
+        "timestamp": datetime.utcnow().isoformat()
+    }
