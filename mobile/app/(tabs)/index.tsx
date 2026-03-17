@@ -8,10 +8,13 @@ import {
   RefreshControl,
   FlatList,
   Dimensions,
+  Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -40,6 +43,21 @@ function getTimeOfDayGreeting(): string {
 function getFirstName(fullName: string | undefined): string {
   if (!fullName) return 'Traveler';
   return fullName.split(' ')[0];
+}
+
+function getDestinationImageUrl(dest: any): string | null {
+  // Try images array (backend returns DestinationImage objects with .url)
+  if (dest.images && Array.isArray(dest.images) && dest.images.length > 0) {
+    const primary = dest.images.find((img: any) => img.is_primary);
+    return (primary || dest.images[0]).url || null;
+  }
+  // Try gallery array (string URLs)
+  if (dest.gallery && Array.isArray(dest.gallery) && dest.gallery.length > 0) {
+    return dest.gallery[0];
+  }
+  // Try direct image_url field
+  if (dest.image_url) return dest.image_url;
+  return null;
 }
 
 export default function HomeScreen() {
@@ -159,13 +177,14 @@ export default function HomeScreen() {
     icon: keyof typeof MaterialCommunityIcons.glyphMap;
     label: string;
     onPress: () => void;
+    gradient: readonly [string, string];
   }> = [
-    { icon: 'airplane-takeoff', label: 'Book Trip', onPress: () => router.push('/(tabs)/destinations') },
-    { icon: 'plus-circle', label: 'Top Up', onPress: () => router.push('/wallet/topup') },
-    { icon: 'piggy-bank', label: 'Save', onPress: () => router.push('/(tabs)/savings') },
-    { icon: 'robot', label: 'AI Planner', onPress: () => router.push('/ai-planner') },
-    { icon: 'compass-outline', label: 'Guides', onPress: () => router.push('/guides') },
-    { icon: 'account-group', label: 'Community', onPress: () => router.push('/community') },
+    { icon: 'airplane-takeoff', label: 'Book Trip', onPress: () => router.push('/(tabs)/destinations'), gradient: ['#0F766E', '#14B8A6'] as const },
+    { icon: 'plus-circle', label: 'Top Up', onPress: () => router.push('/wallet/topup'), gradient: ['#3B82F6', '#60A5FA'] as const },
+    { icon: 'piggy-bank', label: 'Save', onPress: () => router.push('/(tabs)/savings'), gradient: ['#10B981', '#34D399'] as const },
+    { icon: 'robot', label: 'AI Planner', onPress: () => router.push('/ai-planner'), gradient: ['#8B5CF6', '#A78BFA'] as const },
+    { icon: 'compass-outline', label: 'Guides', onPress: () => router.push('/guides'), gradient: ['#F59E0B', '#FBBF24'] as const },
+    { icon: 'account-group', label: 'Community', onPress: () => router.push('/community'), gradient: ['#EC4899', '#F472B6'] as const },
   ];
 
   const moreServices: Array<{
@@ -188,12 +207,24 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-        <View style={[styles.header, { backgroundColor: theme.surface }]}>
-          <View>
-            <SkeletonLoader width={200} height={20} borderRadius={6} />
-            <SkeletonLoader width={160} height={14} borderRadius={4} style={{ marginTop: 8 }} />
+        <LinearGradient
+          colors={[COLORS.primary, COLORS.primaryLight]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.gradientHeader, { paddingBottom: 24 }]}
+        >
+          <View style={styles.headerTop}>
+            <View style={styles.headerLeft}>
+              <View style={styles.avatarCircle}>
+                <SkeletonLoader width={40} height={40} borderRadius={20} />
+              </View>
+              <View>
+                <SkeletonLoader width={120} height={14} borderRadius={4} />
+                <SkeletonLoader width={80} height={18} borderRadius={4} style={{ marginTop: 6 }} />
+              </View>
+            </View>
           </View>
-        </View>
+        </LinearGradient>
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={{ marginHorizontal: 16, marginTop: 16 }}>
             <SkeletonLoader width="100%" height={100} borderRadius={16} />
@@ -244,28 +275,58 @@ export default function HomeScreen() {
             <Text style={styles.sectionErrorText}>Some sections failed to load. Pull to refresh.</Text>
           </View>
         )}
-        {/* Header with greeting */}
-        <View style={[styles.header, { backgroundColor: theme.surface }]}>
-          <View>
-            <Text style={[styles.greeting, { color: theme.text }]}>
-              {getTimeOfDayGreeting()}, {getFirstName(user?.name)}!
-            </Text>
-            <Text style={[styles.subheading, { color: theme.textSecondary }]}>Ready for your next adventure?</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.iconButton}>
-              <MaterialCommunityIcons name="bell-outline" size={28} color={theme.primary} />
-              {unreadCount > 0 && (
-                <View style={[styles.notifBadge, { borderColor: theme.surface }]}>
-                  <Text style={styles.notifBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+        {/* Gradient Header */}
+        <LinearGradient
+          colors={[COLORS.primary, COLORS.primaryLight]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.gradientHeader}
+        >
+          <View style={styles.headerTop}>
+            <View style={styles.headerLeft}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarText}>
+                  {(user?.name || 'T').charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View>
+                <Text style={styles.greetingWhite}>
+                  {getTimeOfDayGreeting()}
+                </Text>
+                <Text style={styles.nameWhite}>
+                  {getFirstName(user?.name)}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.iconButton}>
+                <View style={styles.headerIconBg}>
+                  <MaterialCommunityIcons name="bell-outline" size={22} color="#FFFFFF" />
                 </View>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push('/chat')} style={styles.iconButton}>
-              <MaterialCommunityIcons name="chat" size={28} color={theme.primary} />
-            </TouchableOpacity>
+                {unreadCount > 0 && (
+                  <View style={styles.notifBadge}>
+                    <Text style={styles.notifBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push('/chat')} style={styles.iconButton}>
+                <View style={styles.headerIconBg}>
+                  <MaterialCommunityIcons name="chat-outline" size={22} color="#FFFFFF" />
+                </View>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+
+          {/* Search Bar */}
+          <TouchableOpacity
+            style={styles.searchBar}
+            onPress={() => router.push('/(tabs)/destinations')}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray400} />
+            <Text style={styles.searchPlaceholder}>Search destinations, guides, deals...</Text>
+          </TouchableOpacity>
+        </LinearGradient>
 
         {/* Quick Stats Row */}
         <View style={[styles.statsRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
@@ -353,10 +414,23 @@ export default function HomeScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={[styles.destinationImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
-                    <MaterialCommunityIcons name="image-area" size={40} color={theme.textSecondary} />
-                    {item.image_url && (
-                      <Text style={[styles.imageOverlayText, { color: theme.textSecondary, backgroundColor: `${theme.surface}CC` }]} numberOfLines={1}>{item.country}</Text>
+                    {getDestinationImageUrl(item) ? (
+                      <Image
+                        source={{ uri: getDestinationImageUrl(item)! }}
+                        style={styles.destinationImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <MaterialCommunityIcons name="image-area" size={40} color={theme.textSecondary} />
                     )}
+                    <LinearGradient
+                      colors={['transparent', 'rgba(0,0,0,0.55)']}
+                      style={styles.imageGradientOverlay}
+                    >
+                      {item.country && (
+                        <Text style={styles.imageCountryText} numberOfLines={1}>{item.country}</Text>
+                      )}
+                    </LinearGradient>
                   </View>
                   <View style={styles.destinationCardBody}>
                     <Text style={[styles.destinationCardName, { color: theme.text }]} numberOfLines={1}>{item.name}</Text>
@@ -377,6 +451,36 @@ export default function HomeScreen() {
             />
           )}
         </View>
+
+        {/* Share Trip Promo Card */}
+        <TouchableOpacity
+          style={styles.shareTripCard}
+          onPress={() => router.push('/buddies')}
+          activeOpacity={0.85}
+        >
+          <LinearGradient
+            colors={['#8B5CF6', '#6D28D9']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.shareTripGradient}
+          >
+            <View style={styles.shareTripContent}>
+              <View style={styles.shareTripLeft}>
+                <Text style={styles.shareTripTitle}>Travel with friends!</Text>
+                <Text style={styles.shareTripSubtitle}>
+                  Share your trip plans and split costs with travel buddies.
+                </Text>
+                <View style={styles.shareTripButton}>
+                  <Text style={styles.shareTripButtonText}>Find Buddies</Text>
+                  <MaterialCommunityIcons name="arrow-right" size={16} color="#8B5CF6" />
+                </View>
+              </View>
+              <View style={styles.shareTripIconContainer}>
+                <MaterialCommunityIcons name="account-multiple-plus" size={48} color="#FFFFFF30" />
+              </View>
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
 
         {/* Active Bookings */}
         <View style={[styles.sectionWhite, { backgroundColor: theme.surface }]}>
@@ -454,10 +558,15 @@ export default function HomeScreen() {
                 accessibilityLabel={action.label}
                 accessibilityRole="button"
               >
-                <View style={[styles.quickActionIcon, { backgroundColor: `${theme.primary}10` }]}>
-                  <MaterialCommunityIcons name={action.icon} size={28} color={theme.primary} />
-                </View>
-                <Text style={[styles.quickActionLabel, { color: theme.textSecondary }]}>{action.label}</Text>
+                <LinearGradient
+                  colors={action.gradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.quickActionIcon}
+                >
+                  <MaterialCommunityIcons name={action.icon} size={26} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={[styles.quickActionLabel, { color: theme.text }]}>{action.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -546,22 +655,65 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  // Header
-  header: {
+  // Gradient Header
+  gradientHeader: {
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingTop: Platform.OS === 'ios' ? 8 : 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 16,
   },
-  greeting: { fontSize: 20, fontWeight: '700', marginBottom: 4 },
-  subheading: { fontSize: 13 },
-  headerActions: { flexDirection: 'row', gap: 16 },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  avatarText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  greetingWhite: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '500',
+  },
+  nameWhite: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginTop: 1,
+  },
+  headerActions: { flexDirection: 'row', gap: 12 },
   iconButton: { position: 'relative' },
+  headerIconBg: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   notifBadge: {
     position: 'absolute',
-    top: -4,
-    right: -6,
+    top: -2,
+    right: -4,
     backgroundColor: COLORS.error,
     borderRadius: 10,
     minWidth: 18,
@@ -570,8 +722,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
+    borderColor: COLORS.primary,
   },
   notifBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+
+  // Search Bar
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+    ...SHADOWS.small,
+  },
+  searchPlaceholder: {
+    fontSize: 14,
+    color: COLORS.gray400,
+    flex: 1,
+  },
 
   // Quick Stats Row
   statsRow: {
@@ -592,8 +762,8 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 14, fontWeight: '700' },
 
   // Sections
-  section: { marginTop: 16 },
-  sectionWhite: { marginTop: 12, paddingVertical: 16 },
+  section: { marginTop: 20 },
+  sectionWhite: { marginTop: 16, paddingVertical: 18, borderRadius: 0 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -608,25 +778,42 @@ const styles = StyleSheet.create({
   carouselContent: { paddingHorizontal: 16, gap: 12 },
   destinationCard: {
     width: CARD_WIDTH,
-    borderRadius: 14,
+    borderRadius: 18,
     overflow: 'hidden',
     ...SHADOWS.medium,
   },
   destinationImagePlaceholder: {
     width: '100%',
-    height: 120,
+    height: 140,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
   },
-  imageOverlayText: {
+  destinationImage: {
+    width: '100%',
+    height: '100%',
     position: 'absolute',
-    bottom: 8,
-    left: 10,
-    fontSize: 11,
-    fontWeight: '600',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
+    top: 0,
+    left: 0,
+  },
+  imageGradientOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+    justifyContent: 'flex-end',
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  imageCountryText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0,0,0,0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   destinationCardBody: { padding: 12 },
   destinationCardName: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
@@ -672,13 +859,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   quickActionIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 54,
+    height: 54,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
+    ...SHADOWS.small,
   },
-  quickActionLabel: { fontSize: 12, fontWeight: '600' },
+  quickActionLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
 
   // Transactions
   transactionRow: {
@@ -719,6 +907,55 @@ const styles = StyleSheet.create({
   promoText: { flex: 1 },
   promoTitle: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
   promoSubtitle: { fontSize: 12, color: '#FFFFFFB0', lineHeight: 17 },
+
+  // Share Trip Card
+  shareTripCard: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 18,
+    overflow: 'hidden',
+    ...SHADOWS.medium,
+  },
+  shareTripGradient: {
+    padding: 20,
+  },
+  shareTripContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  shareTripLeft: {
+    flex: 1,
+  },
+  shareTripTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 6,
+  },
+  shareTripSubtitle: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.8)',
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  shareTripButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 6,
+  },
+  shareTripButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#8B5CF6',
+  },
+  shareTripIconContainer: {
+    marginLeft: 12,
+  },
 
   // Offline & Error Banners
   offlineBanner: {

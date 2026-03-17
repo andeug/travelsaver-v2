@@ -25,6 +25,7 @@ import { WSManager } from '../services/websocket';
 import { StorageService } from '../services/storage';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { encryptMessage, decryptMessage, isEncryptionAvailable } from '../services/encryption';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -76,10 +77,14 @@ export default function ChatScreen() {
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [sessionRating, setSessionRating] = useState<SessionRating>({ rating: 0, comment: '' });
 
+  const [encryptionActive, setEncryptionActive] = useState(false);
+
   const flatListRef = useRef<FlatList>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wsRef = useRef<WSManager | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isUserTypingRef = useRef(false);
   const localIdCounterRef = useRef(0);
 
   // ── Load sessions ─────────────────────────────────────────────
@@ -126,19 +131,29 @@ export default function ChatScreen() {
       setConnectionStatus('connected');
     });
 
-    ws.on('message', (event) => {
+    ws.on('message', async (event) => {
       const data = event.data;
       if (!data) return;
 
       // New message from server
-      if (data.type === 'chat_message' || data.id) {
+      if (data.type === 'message' || data.id) {
+        // Decrypt content if it was encrypted
+        let messageContent = data.content || '';
+        if (data.encrypted && messageContent) {
+          try {
+            messageContent = await decryptMessage(messageContent, sid);
+          } catch (err) {
+            console.warn('[Chat] Failed to decrypt message:', err);
+          }
+        }
+
         const newMsg: ExtendedChatMessage = {
           id: data.id || data.message_id,
           session_id: sid,
           sender_id: data.sender_id || '',
           sender: data.sender,
           sender_name: data.sender_name,
-          content: data.content || '',
+          content: messageContent,
           message_type: data.message_type,
           created_at: data.created_at || new Date().toISOString(),
           delivery_status: 'delivered',
@@ -178,14 +193,34 @@ export default function ChatScreen() {
     ws.on('typing', (event) => {
       const data = event.data;
       if (data?.sender_id !== user?.id) {
-        setAgentTyping(true);
-        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-        typingTimeoutRef.current = setTimeout(() => setAgentTyping(false), 3000);
+        if (data?.type === 'typing_stop') {
+          setAgentTyping(false);
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        } else {
+          // typing_start or generic typing
+          setAgentTyping(true);
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = setTimeout(() => setAgentTyping(false), 5000);
+        }
       }
     });
 
     ws.on('delivery_status', (event) => {
       const data = event.data;
+
+      // Handle message_ack from server (confirms message was received)
+      if (data?.type === 'message_ack' && data?.local_id) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.local_id === data.local_id
+              ? { ...m, id: data.message_id || m.id, delivery_status: 'sent' }
+              : m
+          )
+        );
+        return;
+      }
+
+      // Handle explicit delivery status updates
       if (data?.message_id && data?.status) {
         setMessages((prev) =>
           prev.map((m) =>
@@ -265,6 +300,7 @@ export default function ChatScreen() {
       wsRef.current = null;
       if (pollingRef.current) clearInterval(pollingRef.current);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      if (userTypingTimeoutRef.current) clearTimeout(userTypingTimeoutRef.current);
     };
   }, []);
 
@@ -298,6 +334,9 @@ export default function ChatScreen() {
       console.error('Failed to load messages:', e);
     }
 
+    // Initialize encryption
+    setEncryptionActive(isEncryptionAvailable());
+
     // Connect WebSocket
     if (session.status !== 'closed') {
       connectWebSocket(session.id);
@@ -320,6 +359,7 @@ export default function ChatScreen() {
     try {
       const session = await SupportService.createChatSession();
       setSessionId(session.id);
+      setEncryptionActive(isEncryptionAvailable());
       connectWebSocket(session.id);
     } catch (error) {
       console.error('Failed to create session:', error);
@@ -341,17 +381,62 @@ export default function ChatScreen() {
     loadSessions();
   };
 
+  // ── Typing indicators ────────────────────────────────────────
+
+  const sendTypingStart = useCallback(() => {
+    if (useWebSocket && wsRef.current?.isConnected && !isUserTypingRef.current) {
+      isUserTypingRef.current = true;
+      wsRef.current.send({ type: 'typing_start' });
+    }
+  }, [useWebSocket]);
+
+  const sendTypingStop = useCallback(() => {
+    if (useWebSocket && wsRef.current?.isConnected && isUserTypingRef.current) {
+      isUserTypingRef.current = false;
+      wsRef.current.send({ type: 'typing_stop' });
+    }
+  }, [useWebSocket]);
+
+  const handleTextChange = useCallback((text: string) => {
+    setInputText(text);
+
+    if (text.trim().length > 0) {
+      sendTypingStart();
+      // Reset the typing stop timer
+      if (userTypingTimeoutRef.current) clearTimeout(userTypingTimeoutRef.current);
+      userTypingTimeoutRef.current = setTimeout(() => {
+        sendTypingStop();
+      }, 2000);
+    } else {
+      sendTypingStop();
+      if (userTypingTimeoutRef.current) clearTimeout(userTypingTimeoutRef.current);
+    }
+  }, [sendTypingStart, sendTypingStop]);
+
   // ── Send message ──────────────────────────────────────────────
 
   const handleSend = async () => {
     if (!inputText.trim() || !sessionId || sending) return;
     const content = inputText.trim();
     setInputText('');
+    sendTypingStop();
     setSending(true);
 
     const localId = `local_${Date.now()}_${++localIdCounterRef.current}`;
 
-    // Optimistic update
+    // Encrypt content if encryption is active
+    let wireContent = content;
+    let isEncrypted = false;
+    if (encryptionActive && sessionId) {
+      try {
+        wireContent = await encryptMessage(content, sessionId);
+        isEncrypted = true;
+      } catch (err) {
+        console.warn('[Chat] Encryption failed, sending plaintext:', err);
+      }
+    }
+
+    // Optimistic update (show plaintext locally)
     const optimisticMsg: ExtendedChatMessage = {
       id: localId,
       session_id: sessionId,
@@ -368,14 +453,13 @@ export default function ChatScreen() {
     // Try WebSocket first
     if (useWebSocket && wsRef.current?.isConnected) {
       const sent = wsRef.current.send({
-        type: 'chat_message',
-        content,
+        type: 'text',
+        content: wireContent,
         local_id: localId,
+        encrypted: isEncrypted,
       });
       if (sent) {
-        setMessages((prev) =>
-          prev.map((m) => (m.local_id === localId ? { ...m, delivery_status: 'sent' } : m))
-        );
+        // Keep as 'sending' until we get message_ack from server
         setSending(false);
         return;
       }
@@ -383,11 +467,11 @@ export default function ChatScreen() {
 
     // Fallback to HTTP
     try {
-      const sentMessage = await SupportService.sendChatMessage(sessionId, content);
+      const sentMessage = await SupportService.sendChatMessage(sessionId, wireContent);
       setMessages((prev) =>
         prev.map((m) =>
           m.local_id === localId
-            ? { ...sentMessage, delivery_status: 'sent', local_id: localId }
+            ? { ...sentMessage, delivery_status: 'sent', local_id: localId, content }
             : m
         )
       );
@@ -664,6 +748,11 @@ export default function ChatScreen() {
             )}
           </View>
           <View style={[styles.timestampRow, isUser ? styles.userTimestampRow : styles.supportTimestampRow]}>
+            {encryptionActive && (
+              <View style={styles.encryptedBadge}>
+                <MaterialCommunityIcons name="lock" size={10} color={COLORS.success} />
+              </View>
+            )}
             <Text
               style={[
                 styles.timestamp,
@@ -915,7 +1004,12 @@ export default function ChatScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={[styles.title, { color: theme.text }]}>Live Chat</Text>
+          <View style={styles.headerTitleRow}>
+            <Text style={[styles.title, { color: theme.text }]}>Live Chat</Text>
+            {encryptionActive && (
+              <MaterialCommunityIcons name="lock" size={16} color={COLORS.success} style={{ marginLeft: 6 }} />
+            )}
+          </View>
           <View style={styles.onlineIndicator}>
             <View
               style={[
@@ -931,6 +1025,9 @@ export default function ChatScreen() {
             >
               {isClosed ? 'Session Closed' : getConnectionStatusText()}
             </Text>
+            {encryptionActive && (
+              <Text style={styles.encryptedHeaderText}>Encrypted</Text>
+            )}
           </View>
         </View>
         <View style={{ width: 24 }} />
@@ -1000,7 +1097,7 @@ export default function ChatScreen() {
               placeholder="Type a message..."
               placeholderTextColor={COLORS.gray400}
               value={inputText}
-              onChangeText={setInputText}
+              onChangeText={handleTextChange}
               multiline
               maxLength={500}
             />
@@ -1051,6 +1148,8 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.gray100,
   },
   headerCenter: { alignItems: 'center' },
+  headerTitleRow: { flexDirection: 'row', alignItems: 'center' },
+  encryptedHeaderText: { fontSize: 10, color: COLORS.success, fontWeight: '600', marginLeft: 6 },
   title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
   onlineIndicator: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   onlineDot: { width: 8, height: 8, borderRadius: 4 },
@@ -1179,6 +1278,7 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 8,
   },
+  encryptedBadge: { marginRight: 4 },
   timestampRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   userTimestampRow: { justifyContent: 'flex-end' },
   supportTimestampRow: { justifyContent: 'flex-start' },

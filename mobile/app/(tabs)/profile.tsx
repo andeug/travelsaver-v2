@@ -5,16 +5,18 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
   Alert,
   RefreshControl,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAppStore } from '../../stores/appStore';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
 import { ApiClient } from '../../services/api';
 import { StorageService } from '../../services/storage';
@@ -29,7 +31,9 @@ const TIER_LEVELS = [
 ];
 
 export default function ProfileScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  const storeTheme = useAppStore((s) => s.theme);
+  const setStoreTheme = useAppStore((s) => s.setTheme);
   const router = useRouter();
   const { user, logout } = useAuth();
   const [profileError, setProfileError] = React.useState<string | null>(null);
@@ -93,6 +97,13 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const toggleTheme = () => {
+    setStoreTheme(storeTheme === 'dark' ? 'light' : 'dark');
+  };
+
+  const userName = user?.name || 'User';
+  const userInitial = userName.charAt(0).toUpperCase();
+
   const menuItems = [
     {
       icon: 'pencil',
@@ -118,6 +129,11 @@ export default function ProfileScreen() {
       icon: 'shield-check',
       label: 'Travel Insurance',
       onPress: () => router.push('/insurance'),
+    },
+    {
+      icon: 'lock-reset',
+      label: 'Change Password',
+      onPress: () => router.push('/profile/change-password'),
     },
     {
       icon: 'help-circle',
@@ -161,71 +177,73 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* Profile Header */}
-        <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
-          <View style={styles.profileContent}>
-            <View style={styles.avatarContainer}>
-              <Image
-                source={{
-                  uri: user?.avatar ||
-                    'https://via.placeholder.com/100?text=' +
-                    (user?.name?.charAt(0) || 'U'),
-                }}
-                style={styles.avatar}
-              />
-              <View style={styles.tierBadge}>
-                <Text style={styles.tierBadgeText}>
-                  {currentTier.charAt(0).toUpperCase()}
-                </Text>
+        {/* Profile Header with Gradient */}
+        <LinearGradient
+          colors={[COLORS.primary, COLORS.primaryLight]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.profileGradient}
+        >
+          <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
+            <View style={styles.profileContent}>
+              <View style={styles.avatarContainer}>
+                <View style={[styles.avatar, { backgroundColor: `${theme.primary}25` }]}>
+                  <Text style={[styles.avatarInitial, { color: theme.primary }]}>{userInitial}</Text>
+                </View>
+                <View style={[styles.tierBadge, { borderColor: theme.card }]}>
+                  <Text style={styles.tierBadgeText}>
+                    {currentTier.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <View style={styles.profileInfo}>
-              <Text style={styles.userName}>{user?.name || 'User'}</Text>
-              <Text style={styles.userEmail}>{user?.email}</Text>
-              <View style={styles.tierContainer}>
+              <View style={styles.profileInfo}>
+                <Text style={[styles.userName, { color: theme.text }]}>{userName}</Text>
+                <Text style={[styles.userEmail, { color: theme.textSecondary }]}>{user?.email}</Text>
+                <View style={styles.tierContainer}>
+                  <MaterialCommunityIcons
+                    name="crown"
+                    size={14}
+                    color={COLORS.accentDark}
+                  />
+                  <Text style={styles.tierName}>
+                    {currentTier.charAt(0).toUpperCase() + currentTier.slice(1)}{' '}
+                    Member
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.editButton, { backgroundColor: `${theme.primary}15` }]}
+                onPress={() => router.push('/profile/edit')}
+              >
                 <MaterialCommunityIcons
-                  name="crown"
-                  size={14}
-                  color={COLORS.accentDark}
+                  name="pencil"
+                  size={18}
+                  color={theme.primary}
                 />
-                <Text style={styles.tierName}>
-                  {currentTier.charAt(0).toUpperCase() + currentTier.slice(1)}{' '}
-                  Member
-                </Text>
-              </View>
+              </TouchableOpacity>
             </View>
-
-            <TouchableOpacity
-              style={styles.editButton}
-              onPress={() => router.push('/profile/edit')}
-            >
-              <MaterialCommunityIcons
-                name="pencil"
-                size={18}
-                color={COLORS.primary}
-              />
-            </TouchableOpacity>
           </View>
-        </View>
+        </LinearGradient>
 
         {/* Stats */}
         <View style={[styles.statsContainer, { backgroundColor: theme.card }]}>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user?.tripsCount || 0}</Text>
-            <Text style={styles.statLabel}>Trips</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>{user?.tripsCount || 0}</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Trips</Text>
           </View>
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
               KES {(user?.totalSavings || 0).toLocaleString()}
             </Text>
-            <Text style={styles.statLabel}>Saved</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Saved</Text>
           </View>
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{points}</Text>
-            <Text style={styles.statLabel}>Points</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>{points}</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Points</Text>
           </View>
         </View>
 
@@ -233,16 +251,16 @@ export default function ProfileScreen() {
         {currentTierIndex < TIER_LEVELS.length - 1 && (
           <View style={[styles.tierSection, { backgroundColor: theme.card }]}>
             <View style={styles.tierHeader}>
-              <Text style={styles.tierProgressLabel}>
+              <Text style={[styles.tierProgressLabel, { color: theme.text }]}>
                 {TIER_LEVELS[currentTierIndex].name} →{' '}
                 {TIER_LEVELS[nextTierIndex].name}
               </Text>
-              <Text style={styles.tierPoints}>
+              <Text style={[styles.tierPoints, { color: theme.textSecondary }]}>
                 {Math.round(currentTierPoints)}/{pointsForNextTier} points
               </Text>
             </View>
-            <View style={styles.tierProgressTrack}>
-              <View style={[styles.tierProgressFill, { width: `${tierProgress}%` }]} />
+            <View style={[styles.tierProgressTrack, { backgroundColor: theme.border }]}>
+              <View style={[styles.tierProgressFill, { width: `${tierProgress}%`, backgroundColor: theme.primary }]} />
             </View>
           </View>
         )}
@@ -255,7 +273,7 @@ export default function ProfileScreen() {
               style={[
                 styles.menuItem,
                 index !== menuItems.length - 1 &&
-                styles.menuItemBorder,
+                [styles.menuItemBorder, { borderBottomColor: theme.border }],
               ]}
               onPress={item.onPress}
             >
@@ -263,35 +281,59 @@ export default function ProfileScreen() {
                 <MaterialCommunityIcons
                   name={item.icon as any}
                   size={24}
-                  color={COLORS.primary}
+                  color={theme.primary}
                   style={styles.menuIcon}
                 />
-                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
               </View>
               <MaterialCommunityIcons
                 name="chevron-right"
                 size={24}
-                color={COLORS.gray300}
+                color={theme.textSecondary}
               />
             </TouchableOpacity>
           ))}
+
+          {/* Dark Mode Toggle */}
+          <View
+            style={[
+              styles.menuItem,
+              { borderTopWidth: 1, borderTopColor: theme.border },
+            ]}
+          >
+            <View style={styles.menuItemContent}>
+              <MaterialCommunityIcons
+                name={isDark ? 'weather-night' : 'white-balance-sunny'}
+                size={24}
+                color={theme.primary}
+                style={styles.menuIcon}
+              />
+              <Text style={[styles.menuLabel, { color: theme.text }]}>Dark Mode</Text>
+            </View>
+            <Switch
+              value={isDark}
+              onValueChange={toggleTheme}
+              trackColor={{ false: theme.border, true: `${theme.primary}60` }}
+              thumbColor={isDark ? theme.primary : '#f4f3f4'}
+            />
+          </View>
         </View>
 
         {/* Logout Button */}
         <TouchableOpacity
-          style={styles.logoutButton}
+          style={[styles.logoutButton, { backgroundColor: `${theme.error}15` }]}
           onPress={handleLogout}
         >
           <MaterialCommunityIcons
             name="logout"
             size={20}
-            color={COLORS.error}
+            color={theme.error}
           />
-          <Text style={styles.logoutText}>Logout</Text>
+          <Text style={[styles.logoutText, { color: theme.error }]}>Logout</Text>
         </TouchableOpacity>
 
-        <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
-          <Text style={styles.appVersion}>TravelSaver v1.0.0</Text>
+        <View style={[styles.footer, { borderTopColor: theme.border }]}>
+          <Text style={[styles.appVersion, { color: theme.textSecondary }]}>TravelSaver v2.0.0</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -301,27 +343,26 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.gray50,
   },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: COLORS.gray900,
+  },
+  profileGradient: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 4,
+    borderRadius: 16,
+    padding: 3,
   },
   profileCard: {
-    marginHorizontal: 16,
-    marginVertical: 16,
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
+    borderRadius: 14,
     padding: 20,
-    ...SHADOWS.medium,
   },
   profileContent: {
     flexDirection: 'row',
@@ -335,7 +376,12 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: `${COLORS.primary}20`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarInitial: {
+    fontSize: 32,
+    fontWeight: '700',
   },
   tierBadge: {
     position: 'absolute',
@@ -348,12 +394,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: COLORS.white,
   },
   tierBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.white,
+    color: '#FFFFFF',
   },
   profileInfo: {
     flex: 1,
@@ -361,12 +406,10 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.gray900,
     marginBottom: 4,
   },
   userEmail: {
     fontSize: 13,
-    color: COLORS.gray500,
     marginBottom: 8,
   },
   tierContainer: {
@@ -383,14 +426,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: `${COLORS.primary}10`,
     justifyContent: 'center',
     alignItems: 'center',
   },
   statsContainer: {
     marginHorizontal: 16,
     marginVertical: 12,
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -405,23 +446,19 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.primary,
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
-    color: COLORS.gray600,
     fontWeight: '600',
   },
   divider: {
     width: 1,
     height: 40,
-    backgroundColor: COLORS.gray200,
   },
   tierSection: {
     marginHorizontal: 16,
     marginVertical: 12,
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     ...SHADOWS.small,
@@ -435,27 +472,22 @@ const styles = StyleSheet.create({
   tierProgressLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.gray900,
   },
   tierPoints: {
     fontSize: 12,
-    color: COLORS.gray600,
     fontWeight: '600',
   },
   tierProgressTrack: {
     height: 8,
-    backgroundColor: COLORS.gray100,
     borderRadius: 4,
   },
   tierProgressFill: {
     height: 8,
-    backgroundColor: COLORS.accentDark,
     borderRadius: 4,
   },
   menuSection: {
     marginVertical: 12,
     marginHorizontal: 16,
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     overflow: 'hidden',
     ...SHADOWS.small,
@@ -469,7 +501,6 @@ const styles = StyleSheet.create({
   },
   menuItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   menuItemContent: {
     flexDirection: 'row',
@@ -480,12 +511,10 @@ const styles = StyleSheet.create({
   menuLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.gray900,
   },
   logoutButton: {
     marginHorizontal: 16,
     marginVertical: 12,
-    backgroundColor: `${COLORS.error}15`,
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -497,18 +526,15 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.error,
   },
   footer: {
     alignItems: 'center',
     paddingVertical: 20,
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
     marginTop: 20,
   },
   appVersion: {
     fontSize: 12,
-    color: COLORS.gray500,
     fontWeight: '500',
   },
 });

@@ -168,8 +168,14 @@ export class WSManager {
         }
 
         // Handle typing indicator
-        if (data.type === 'typing') {
+        if (data.type === 'typing' || data.type === 'typing_start' || data.type === 'typing_stop') {
           this.emit('typing', data);
+          return;
+        }
+
+        // Handle message acknowledgement
+        if (data.type === 'message_ack') {
+          this.emit('delivery_status', data);
           return;
         }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useMemo, useState } from 'react';
+import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,11 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS } from '../constants/colors';
 import { useNotificationsStore } from '../stores/notificationsStore';
@@ -124,10 +126,96 @@ const FILTER_CHIPS: { key: string; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
+// ── Animated Notification Row ──────────────────────────────────────────────
+
+function AnimatedNotificationRow({
+  notification,
+  index,
+  onPress,
+  theme,
+  isDark,
+}: {
+  notification: Notification;
+  index: number;
+  onPress: (n: Notification) => void;
+  theme: any;
+  isDark: boolean;
+}) {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(12)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 350,
+        delay: index * 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 350,
+        delay: index * 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  const iconName = getNotificationIcon(notification.type);
+  const iconColor = getNotificationColor(notification.type);
+
+  return (
+    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY }] }}>
+      <TouchableOpacity
+        style={[
+          styles.notificationRow,
+          { backgroundColor: theme.card, borderBottomColor: theme.border },
+        ]}
+        onPress={() => onPress(notification)}
+        activeOpacity={0.7}
+      >
+        {/* Unread left gradient hint */}
+        {!notification.read && (
+          <LinearGradient
+            colors={[`${theme.primary}20`, 'transparent']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.unreadGradientHint}
+          />
+        )}
+        <View style={[styles.iconContainer, { backgroundColor: `${iconColor}15` }]}>
+          <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
+        </View>
+        <View style={styles.contentContainer}>
+          <View style={styles.titleRow}>
+            <Text
+              style={[
+                styles.notifTitle,
+                { color: theme.text },
+                !notification.read && styles.unreadText,
+              ]}
+              numberOfLines={1}
+            >
+              {notification.title}
+            </Text>
+            <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
+              {formatTime(notification.created_at)}
+            </Text>
+          </View>
+          <Text style={[styles.notifBody, { color: theme.textSecondary }]} numberOfLines={2}>
+            {notification.body}
+          </Text>
+        </View>
+        {!notification.read && <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} />}
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function NotificationsScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const router = useRouter();
   const { id: deepLinkNotificationId } = useLocalSearchParams<{ id?: string }>();
   const {
@@ -175,6 +263,15 @@ export default function NotificationsScreen() {
     [markAsRead, router]
   );
 
+  // Count notifications per type for badge display
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: notifications.length };
+    for (const n of notifications) {
+      counts[n.type] = (counts[n.type] || 0) + 1;
+    }
+    return counts;
+  }, [notifications]);
+
   // Filter notifications by active chip
   const filteredNotifications = useMemo(() => {
     if (activeFilter === 'all') return notifications;
@@ -205,41 +302,27 @@ export default function NotificationsScreen() {
     return result;
   }, [filteredNotifications]);
 
+  // Track item index for animation staggering
+  let itemIndex = 0;
+
   const renderItem = ({ item }: { item: ListItem }) => {
     if (item.type === 'header') {
       return (
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>{item.title}</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{item.title}</Text>
         </View>
       );
     }
 
-    const { notification } = item;
-    const iconName = getNotificationIcon(notification.type);
-    const iconColor = getNotificationColor(notification.type);
-
+    const currentIndex = itemIndex++;
     return (
-      <TouchableOpacity
-        style={[styles.notificationRow, !notification.read && styles.unreadRow, { backgroundColor: theme.card, borderBottomColor: theme.border }]}
-        onPress={() => handlePress(notification)}
-        activeOpacity={0.7}
-      >
-        <View style={[styles.iconContainer, { backgroundColor: `${iconColor}15` }]}>
-          <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
-        </View>
-        <View style={styles.contentContainer}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.notifTitle, !notification.read && styles.unreadText]} numberOfLines={1}>
-              {notification.title}
-            </Text>
-            <Text style={styles.timestamp}>{formatTime(notification.created_at)}</Text>
-          </View>
-          <Text style={styles.notifBody} numberOfLines={2}>
-            {notification.body}
-          </Text>
-        </View>
-        {!notification.read && <View style={styles.unreadDot} />}
-      </TouchableOpacity>
+      <AnimatedNotificationRow
+        notification={item.notification}
+        index={currentIndex}
+        onPress={handlePress}
+        theme={theme}
+        isDark={isDark}
+      />
     );
   };
 
@@ -248,44 +331,73 @@ export default function NotificationsScreen() {
     return item.notification.id;
   };
 
+  const handleClearAll = useCallback(() => {
+    // Mark all as read as a clear-all action
+    markAllRead();
+  }, [markAllRead]);
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.text }]}>Notifications</Text>
         {unreadCount > 0 ? (
-          <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
-            <Text style={styles.markAllText}>Mark All Read</Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
+              <Text style={[styles.markAllText, { color: theme.primary }]}>Mark All Read</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleClearAll} style={styles.clearAllButton}>
+              <Text style={[styles.clearAllText, { color: theme.error }]}>Clear All</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <View style={styles.headerPlaceholder} />
         )}
       </View>
 
-      {/* Filter Chips */}
+      {/* Filter Chips with count badges */}
       <View style={[styles.filterRow, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-          {FILTER_CHIPS.map((chip) => (
-            <TouchableOpacity
-              key={chip.key}
-              style={[
-                styles.filterChip,
-                activeFilter === chip.key && styles.filterChipActive,
-              ]}
-              onPress={() => setActiveFilter(chip.key)}
-            >
-              <Text
+          {FILTER_CHIPS.map((chip) => {
+            const isActive = activeFilter === chip.key;
+            const count = typeCounts[chip.key] || 0;
+
+            return (
+              <TouchableOpacity
+                key={chip.key}
                 style={[
-                  styles.filterChipText,
-                  activeFilter === chip.key && styles.filterChipTextActive,
+                  styles.filterChip,
+                  {
+                    backgroundColor: isActive ? theme.primary : (isDark ? theme.surface : COLORS.gray50),
+                    borderColor: isActive ? theme.primary : theme.border,
+                  },
                 ]}
+                onPress={() => setActiveFilter(chip.key)}
               >
-                {chip.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: isActive ? COLORS.white : theme.textSecondary },
+                  ]}
+                >
+                  {chip.label}
+                </Text>
+                {count > 0 && (
+                  <View style={[
+                    styles.chipBadge,
+                    { backgroundColor: isActive ? 'rgba(255,255,255,0.3)' : `${theme.primary}20` },
+                  ]}>
+                    <Text style={[
+                      styles.chipBadgeText,
+                      { color: isActive ? COLORS.white : theme.primary },
+                    ]}>{count}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -296,15 +408,25 @@ export default function NotificationsScreen() {
         />
       ) : isLoading && notifications.length === 0 ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : notifications.length === 0 ? (
         <View style={styles.centerContainer}>
-          <MaterialCommunityIcons name="bell-off-outline" size={64} color={COLORS.gray300} />
-          <Text style={styles.emptyTitle}>No notifications</Text>
-          <Text style={styles.emptySubtitle}>
+          {/* Improved empty state with illustration-style layout */}
+          <View style={[styles.emptyIllustration, { backgroundColor: `${theme.primary}10` }]}>
+            <MaterialCommunityIcons name="bell-check-outline" size={48} color={theme.primary} />
+          </View>
+          <Text style={[styles.emptyTitle, { color: theme.text }]}>All caught up!</Text>
+          <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
             You're all caught up! We'll notify you when something important happens.
           </Text>
+          <TouchableOpacity
+            style={[styles.emptyAction, { backgroundColor: `${theme.primary}10` }]}
+            onPress={() => router.push('/(tabs)/destinations')}
+          >
+            <MaterialCommunityIcons name="compass-outline" size={18} color={theme.primary} />
+            <Text style={[styles.emptyActionText, { color: theme.primary }]}>Explore Destinations</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
@@ -317,9 +439,11 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             activeFilter !== 'all' ? (
               <View style={styles.centerContainer}>
-                <MaterialCommunityIcons name="filter-off-outline" size={48} color={COLORS.gray300} />
-                <Text style={styles.emptyTitle}>No {FILTER_CHIPS.find(c => c.key === activeFilter)?.label} notifications</Text>
-                <Text style={styles.emptySubtitle}>Try selecting a different filter.</Text>
+                <View style={[styles.emptyIllustration, { backgroundColor: `${theme.primary}10` }]}>
+                  <MaterialCommunityIcons name="filter-off-outline" size={40} color={theme.primary} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>No {FILTER_CHIPS.find(c => c.key === activeFilter)?.label} notifications</Text>
+                <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>Try selecting a different filter.</Text>
               </View>
             ) : null
           }
@@ -334,7 +458,6 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.gray50,
   },
   header: {
     flexDirection: 'row',
@@ -342,9 +465,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   backButton: {
     padding: 4,
@@ -352,7 +473,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.gray900,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   markAllButton: {
     paddingVertical: 4,
@@ -361,15 +486,20 @@ const styles = StyleSheet.create({
   markAllText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.primary,
+  },
+  clearAllButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  clearAllText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   headerPlaceholder: {
     width: 80,
   },
   filterRow: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
-    backgroundColor: COLORS.white,
   },
   filterScroll: {
     paddingHorizontal: 16,
@@ -377,22 +507,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: COLORS.gray100,
-    marginRight: 8,
-  },
-  filterChipActive: {
-    backgroundColor: COLORS.primary,
+    borderWidth: 1,
+    marginRight: 4,
+    gap: 6,
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.gray600,
   },
-  filterChipTextActive: {
-    color: COLORS.white,
+  chipBadge: {
+    minWidth: 20,
+    height: 18,
+    borderRadius: 9,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 5,
+  },
+  chipBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   centerContainer: {
     flex: 1,
@@ -400,18 +538,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 40,
   },
+  emptyIllustration: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.gray700,
     marginTop: 16,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.gray500,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
+  },
+  emptyAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 20,
+    gap: 6,
+  },
+  emptyActionText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   listContent: {
     paddingBottom: 20,
@@ -424,21 +581,24 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.gray500,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   notificationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
+    position: 'relative',
+    overflow: 'hidden',
   },
-  unreadRow: {
-    backgroundColor: `${COLORS.primary}05`,
+  unreadGradientHint: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 6,
   },
   iconContainer: {
     width: 40,
@@ -461,7 +621,6 @@ const styles = StyleSheet.create({
   notifTitle: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.gray900,
     flex: 1,
     marginRight: 8,
   },
@@ -470,17 +629,14 @@ const styles = StyleSheet.create({
   },
   timestamp: {
     fontSize: 11,
-    color: COLORS.gray400,
   },
   notifBody: {
     fontSize: 13,
-    color: COLORS.gray500,
     lineHeight: 18,
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.primary,
   },
 });

@@ -1,10 +1,13 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { useNotificationsStore } from '../../stores/notificationsStore';
 import { useTheme } from '../../contexts/ThemeContext';
+import { COLORS } from '../../constants/colors';
 
 function NotificationBellButton() {
   const router = useRouter();
@@ -29,9 +32,54 @@ function NotificationBellButton() {
   );
 }
 
+function WalletTabButton({ children, onPress, accessibilityState }: any) {
+  const { theme } = useTheme();
+  const focused = accessibilityState?.selected;
+  const insets = useSafeAreaInsets();
+
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onPress?.();
+  };
+
+  return (
+    <TouchableOpacity
+      onPress={handlePress}
+      activeOpacity={0.8}
+      style={[styles.walletTabButtonContainer, { marginBottom: insets.bottom > 0 ? 0 : 4 }]}
+    >
+      <View
+        style={[
+          styles.walletTabCircle,
+          {
+            backgroundColor: focused ? COLORS.primary : theme.primary,
+            shadowColor: COLORS.primary,
+          },
+        ]}
+      >
+        <MaterialCommunityIcons name="wallet" size={28} color="#FFFFFF" />
+      </View>
+      <Text
+        style={[
+          styles.walletTabLabel,
+          { color: focused ? theme.primary : theme.textSecondary },
+        ]}
+      >
+        Wallet
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function TabsLayout() {
   const getUnreadCount = useNotificationsStore((s) => s.getUnreadCount);
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  // Dynamically calculate tab bar dimensions based on device safe area
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
+  const TAB_BAR_CONTENT_HEIGHT = 56;
+  const tabBarHeight = TAB_BAR_CONTENT_HEIGHT + bottomInset;
 
   // Poll unread count on mount and periodically
   useEffect(() => {
@@ -41,6 +89,10 @@ export default function TabsLayout() {
     }, 60000); // refresh every 60s
     return () => clearInterval(interval);
   }, [getUnreadCount]);
+
+  const handleTabPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
 
   return (
     <Tabs
@@ -60,19 +112,24 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: {
           backgroundColor: theme.surface,
-          borderTopColor: theme.border,
-          borderTopWidth: 1,
-          height: 90,
-          paddingBottom: 28,
+          borderTopWidth: 0,
+          height: tabBarHeight,
+          paddingBottom: bottomInset,
           paddingTop: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.08,
+          shadowRadius: 8,
+          elevation: 10,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
-          marginTop: 4,
+          marginTop: 2,
         },
       }}
     >
+      {/* Tab 1: Home */}
       <Tabs.Screen
         name="index"
         options={{
@@ -82,16 +139,35 @@ export default function TabsLayout() {
             <MaterialCommunityIcons name="compass" size={size} color={color} />
           ),
         }}
+        listeners={{
+          tabPress: handleTabPress,
+        }}
       />
+
+      {/* Tab 2: Explore (Destinations) */}
       <Tabs.Screen
         name="destinations"
         options={{
-          title: 'Destinations',
+          title: 'Explore',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="map" size={size} color={color} />
+            <MaterialCommunityIcons name="map-search-outline" size={size} color={color} />
           ),
         }}
+        listeners={{
+          tabPress: handleTabPress,
+        }}
       />
+
+      {/* Tab 3: Wallet (center, prominent) */}
+      <Tabs.Screen
+        name="wallet"
+        options={{
+          title: 'Wallet',
+          tabBarButton: (props) => <WalletTabButton {...props} />,
+        }}
+      />
+
+      {/* Tab 4: Savings */}
       <Tabs.Screen
         name="savings"
         options={{
@@ -100,32 +176,33 @@ export default function TabsLayout() {
             <MaterialCommunityIcons name="piggy-bank" size={size} color={color} />
           ),
         }}
-      />
-      <Tabs.Screen
-        name="community"
-        options={{
-          title: 'Community',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-group" size={size} color={color} />
-          ),
+        listeners={{
+          tabPress: handleTabPress,
         }}
       />
-      <Tabs.Screen
-        name="wallet"
-        options={{
-          title: 'Wallet',
-          href: null,
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="wallet" size={size} color={color} />
-          ),
-        }}
-      />
+
+      {/* Tab 5: Profile */}
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account" size={size} color={color} />
+            <MaterialCommunityIcons name="account-circle-outline" size={size} color={color} />
+          ),
+        }}
+        listeners={{
+          tabPress: handleTabPress,
+        }}
+      />
+
+      {/* Hidden tabs - accessible via navigation but not shown in tab bar */}
+      <Tabs.Screen
+        name="community"
+        options={{
+          title: 'Community',
+          href: null,
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="account-group" size={size} color={color} />
           ),
         }}
       />
@@ -155,5 +232,27 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
+  },
+  walletTabButtonContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    top: -14,
+    width: 64,
+  },
+  walletTabCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  walletTabLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 4,
   },
 });

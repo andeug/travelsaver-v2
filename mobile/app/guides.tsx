@@ -9,15 +9,29 @@ import {
   RefreshControl,
   TextInput,
   Alert,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SHADOWS } from '../constants/colors';
 import { GuidesService, Guide } from '../services/guides';
 import { useTheme } from '../contexts/ThemeContext';
 import { ErrorFallback } from '../components/ErrorFallback';
 import { SkeletonLoader } from '../components/SkeletonLoader';
+
+const LANGUAGE_ICONS: Record<string, string> = {
+  English: 'EN',
+  Swahili: 'SW',
+  French: 'FR',
+  German: 'DE',
+  Spanish: 'ES',
+  Italian: 'IT',
+  Japanese: 'JA',
+  Chinese: 'ZH',
+  Arabic: 'AR',
+};
 
 export default function GuidesScreen() {
   const { theme } = useTheme();
@@ -101,34 +115,60 @@ export default function GuidesScreen() {
         );
       } else {
         stars.push(
-          <MaterialCommunityIcons key={i} name="star-outline" size={14} color={COLORS.gray300} />
+          <MaterialCommunityIcons key={i} name="star-outline" size={14} color={theme.border} />
         );
       }
     }
     return stars;
   };
 
+  const renderLanguageBadges = (languages: string[] | undefined) => {
+    if (!languages || languages.length === 0) return null;
+    return (
+      <View style={styles.languageBadgesRow}>
+        {languages.slice(0, 3).map((lang) => (
+          <View key={lang} style={[styles.languageBadge, { backgroundColor: `${COLORS.info}15`, borderColor: `${COLORS.info}30` }]}>
+            <MaterialCommunityIcons name="translate" size={10} color={COLORS.info} />
+            <Text style={[styles.languageBadgeText, { color: COLORS.info }]}>
+              {LANGUAGE_ICONS[lang] || lang.substring(0, 2).toUpperCase()}
+            </Text>
+          </View>
+        ))}
+        {languages.length > 3 && (
+          <Text style={[styles.languageMore, { color: theme.textSecondary }]}>+{languages.length - 3}</Text>
+        )}
+      </View>
+    );
+  };
+
   const renderFeaturedGuide = (guide: Guide) => (
     <TouchableOpacity
       key={guide.id}
-      style={[styles.featuredCard, { backgroundColor: theme.background }]}
+      style={[styles.featuredCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
       onPress={() => setSelectedGuide(guide)}
       activeOpacity={0.7}
     >
+      <LinearGradient
+        colors={[`${COLORS.primary}15`, `${COLORS.accent}10`, 'transparent']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.featuredGradientBorder}
+      />
       <View style={styles.featuredAvatarContainer}>
         <MaterialCommunityIcons name="account" size={36} color={COLORS.primary} />
       </View>
-      <Text style={styles.featuredName} numberOfLines={1}>
+      <Text style={[styles.featuredName, { color: theme.text }]} numberOfLines={1}>
         {guide.name || guide.title}
       </Text>
       {guide.destination_name ? (
-        <Text style={styles.featuredLocation} numberOfLines={1}>
+        <Text style={[styles.featuredLocation, { color: theme.textSecondary }]} numberOfLines={1}>
           {guide.destination_name}
         </Text>
       ) : null}
       <View style={styles.featuredRating}>
         {renderStars(guide.rating || 0)}
       </View>
+      {renderLanguageBadges(guide.languages)}
       <Text style={styles.featuredPrice}>
         KES {(guide.price_per_day || 0).toLocaleString()}/day
       </Text>
@@ -138,7 +178,7 @@ export default function GuidesScreen() {
   const renderGuideCard = (guide: Guide) => (
     <TouchableOpacity
       key={guide.id}
-      style={styles.guideCard}
+      style={[styles.guideCard, { backgroundColor: theme.card, borderColor: theme.border }]}
       onPress={() => setSelectedGuide(guide)}
       activeOpacity={0.7}
     >
@@ -146,19 +186,20 @@ export default function GuidesScreen() {
         <MaterialCommunityIcons name="account" size={32} color={COLORS.primary} />
       </View>
       <View style={styles.guideInfo}>
-        <Text style={styles.guideName}>{guide.name || guide.title}</Text>
+        <Text style={[styles.guideName, { color: theme.text }]}>{guide.name || guide.title}</Text>
         {guide.destination_name ? (
           <View style={styles.guideLocationRow}>
-            <MaterialCommunityIcons name="map-marker" size={12} color={COLORS.gray500} />
-            <Text style={styles.guideLocation}>{guide.destination_name}</Text>
+            <MaterialCommunityIcons name="map-marker" size={12} color={theme.textSecondary} />
+            <Text style={[styles.guideLocation, { color: theme.textSecondary }]}>{guide.destination_name}</Text>
           </View>
         ) : null}
         <View style={styles.guideMetaRow}>
           <View style={styles.ratingRow}>
             {renderStars(guide.rating || 0)}
-            <Text style={styles.reviewCount}>({guide.review_count || 0})</Text>
+            <Text style={[styles.reviewCount, { color: theme.textSecondary }]}>({guide.review_count || 0})</Text>
           </View>
         </View>
+        {renderLanguageBadges(guide.languages)}
         {guide.specialties && guide.specialties.length > 0 ? (
           <View style={styles.specialtiesRow}>
             {guide.specialties.slice(0, 2).map((s) => (
@@ -171,14 +212,14 @@ export default function GuidesScreen() {
       </View>
       <View style={styles.guidePriceColumn}>
         <Text style={styles.guidePrice}>KES {(guide.price_per_day || 0).toLocaleString()}</Text>
-        <Text style={styles.guidePriceLabel}>/day</Text>
+        <Text style={[styles.guidePriceLabel, { color: theme.textSecondary }]}>/day</Text>
         {guide.is_available ? (
           <View style={styles.availableBadge}>
             <Text style={styles.availableText}>Available</Text>
           </View>
         ) : (
-          <View style={[styles.availableBadge, { backgroundColor: `${COLORS.gray400}20` }]}>
-            <Text style={[styles.availableText, { color: COLORS.gray500 }]}>Busy</Text>
+          <View style={[styles.availableBadge, { backgroundColor: `${theme.textSecondary}20` }]}>
+            <Text style={[styles.availableText, { color: theme.textSecondary }]}>Busy</Text>
           </View>
         )}
       </View>
@@ -189,7 +230,7 @@ export default function GuidesScreen() {
     <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.text }]}>Travel Guides</Text>
         <View style={{ width: 40 }} />
@@ -239,17 +280,17 @@ export default function GuidesScreen() {
       >
           {/* Search */}
           <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
+            <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} style={{ marginRight: 8 }} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: theme.text }]}
               placeholder="Search guides by name or destination..."
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery ? (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <MaterialCommunityIcons name="close" size={20} color={COLORS.gray500} />
+                <MaterialCommunityIcons name="close" size={20} color={theme.textSecondary} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -276,14 +317,14 @@ export default function GuidesScreen() {
               <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 {searchQuery ? 'Search Results' : 'All Guides'}
               </Text>
-              <Text style={styles.resultCount}>{guides.length} guides</Text>
+              <Text style={[styles.resultCount, { color: theme.textSecondary }]}>{guides.length} guides</Text>
             </View>
 
             {guides.length === 0 ? (
               <View style={styles.emptyState}>
-                <MaterialCommunityIcons name="account-search" size={48} color={COLORS.gray400} />
-                <Text style={styles.emptyTitle}>No guides found</Text>
-                <Text style={styles.emptySubtitle}>
+                <MaterialCommunityIcons name="account-search" size={48} color={theme.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>No guides found</Text>
+                <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
                   {searchQuery ? 'Try a different search term' : 'Check back later for available guides'}
                 </Text>
               </View>
@@ -294,108 +335,127 @@ export default function GuidesScreen() {
             )}
           </View>
 
-          {/* Guide Detail (inline instead of navigation) */}
-          {selectedGuide ? (
-            <View style={styles.detailOverlay}>
-              <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
-                <View style={styles.detailHeader}>
-                  <TouchableOpacity onPress={() => setSelectedGuide(null)}>
-                    <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
-                  </TouchableOpacity>
-                  <Text style={styles.detailTitle}>Guide Profile</Text>
-                  <View style={{ width: 24 }} />
-                </View>
-
-                <View style={styles.detailAvatarSection}>
-                  <View style={styles.detailAvatar}>
-                    <MaterialCommunityIcons name="account" size={48} color={COLORS.primary} />
-                  </View>
-                  <Text style={styles.detailName}>{selectedGuide.name || selectedGuide.title}</Text>
-                  {selectedGuide.destination_name ? (
-                    <View style={styles.guideLocationRow}>
-                      <MaterialCommunityIcons name="map-marker" size={14} color={COLORS.gray500} />
-                      <Text style={styles.detailLocation}>{selectedGuide.destination_name}</Text>
-                    </View>
-                  ) : null}
-                  <View style={[styles.ratingRow, { marginTop: 8 }]}>
-                    {renderStars(selectedGuide.rating || 0)}
-                    <Text style={styles.reviewCount}>({selectedGuide.review_count || 0} reviews)</Text>
-                  </View>
-                </View>
-
-                {selectedGuide.bio ? (
-                  <Text style={styles.detailBio}>{selectedGuide.bio}</Text>
-                ) : null}
-
-                <View style={styles.detailStats}>
-                  <View style={styles.detailStat}>
-                    <Text style={styles.detailStatValue}>{selectedGuide.experience_years || 0}</Text>
-                    <Text style={styles.detailStatLabel}>Years Exp.</Text>
-                  </View>
-                  <View style={styles.detailStat}>
-                    <Text style={styles.detailStatValue}>{selectedGuide.review_count || 0}</Text>
-                    <Text style={styles.detailStatLabel}>Reviews</Text>
-                  </View>
-                  <View style={styles.detailStat}>
-                    <Text style={styles.detailStatValue}>
-                      {(selectedGuide.languages || []).length || 1}
-                    </Text>
-                    <Text style={styles.detailStatLabel}>Languages</Text>
-                  </View>
-                </View>
-
-                {selectedGuide.specialties && selectedGuide.specialties.length > 0 ? (
-                  <View style={styles.detailSpecialties}>
-                    <Text style={styles.detailSubtitle}>Specialties</Text>
-                    <View style={styles.specialtiesRow}>
-                      {selectedGuide.specialties.map((s) => (
-                        <View key={s} style={styles.specialtyChip}>
-                          <Text style={styles.specialtyText}>{s}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-
-                <View style={styles.detailPriceRow}>
-                  <View>
-                    <Text style={styles.detailPriceLabel}>Price per day</Text>
-                    <Text style={styles.detailPriceValue}>
-                      KES {(selectedGuide.price_per_day || 0).toLocaleString()}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[
-                      styles.bookButton,
-                      !selectedGuide.is_available && styles.bookButtonDisabled,
-                    ]}
-                    onPress={() => handleBookGuide(selectedGuide)}
-                    disabled={!selectedGuide.is_available}
-                  >
-                    <Text style={styles.bookButtonText}>
-                      {selectedGuide.is_available ? 'Book Guide' : 'Unavailable'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          ) : null}
-
           <View style={{ height: 32 }} />
       </ScrollView>
+
+      {/* Guide Detail Modal (bottom sheet style) */}
+      <Modal
+        visible={!!selectedGuide}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSelectedGuide(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <View style={styles.modalHandle} />
+
+            <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+              <View style={styles.detailHeader}>
+                <TouchableOpacity onPress={() => setSelectedGuide(null)}>
+                  <MaterialCommunityIcons name="close" size={24} color={theme.textSecondary} />
+                </TouchableOpacity>
+                <Text style={[styles.detailTitle, { color: theme.text }]}>Guide Profile</Text>
+                <View style={{ width: 24 }} />
+              </View>
+
+              {selectedGuide && (
+                <>
+                  <LinearGradient
+                    colors={[`${COLORS.primary}20`, `${COLORS.accent}10`, 'transparent']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.detailAvatarGradient}
+                  >
+                    <View style={styles.detailAvatarSection}>
+                      <View style={styles.detailAvatar}>
+                        <MaterialCommunityIcons name="account" size={48} color={COLORS.primary} />
+                      </View>
+                      <Text style={[styles.detailName, { color: theme.text }]}>{selectedGuide.name || selectedGuide.title}</Text>
+                      {selectedGuide.destination_name ? (
+                        <View style={styles.guideLocationRow}>
+                          <MaterialCommunityIcons name="map-marker" size={14} color={theme.textSecondary} />
+                          <Text style={[styles.detailLocation, { color: theme.textSecondary }]}>{selectedGuide.destination_name}</Text>
+                        </View>
+                      ) : null}
+                      <View style={[styles.ratingRow, { marginTop: 8 }]}>
+                        {renderStars(selectedGuide.rating || 0)}
+                        <Text style={[styles.reviewCount, { color: theme.textSecondary }]}>({selectedGuide.review_count || 0} reviews)</Text>
+                      </View>
+                      {renderLanguageBadges(selectedGuide.languages)}
+                    </View>
+                  </LinearGradient>
+
+                  {selectedGuide.bio ? (
+                    <Text style={[styles.detailBio, { color: theme.textSecondary }]}>{selectedGuide.bio}</Text>
+                  ) : null}
+
+                  <View style={[styles.detailStats, { borderColor: theme.border }]}>
+                    <View style={styles.detailStat}>
+                      <Text style={[styles.detailStatValue, { color: theme.text }]}>{selectedGuide.experience_years || 0}</Text>
+                      <Text style={[styles.detailStatLabel, { color: theme.textSecondary }]}>Years Exp.</Text>
+                    </View>
+                    <View style={styles.detailStat}>
+                      <Text style={[styles.detailStatValue, { color: theme.text }]}>{selectedGuide.review_count || 0}</Text>
+                      <Text style={[styles.detailStatLabel, { color: theme.textSecondary }]}>Reviews</Text>
+                    </View>
+                    <View style={styles.detailStat}>
+                      <Text style={[styles.detailStatValue, { color: theme.text }]}>
+                        {(selectedGuide.languages || []).length || 1}
+                      </Text>
+                      <Text style={[styles.detailStatLabel, { color: theme.textSecondary }]}>Languages</Text>
+                    </View>
+                  </View>
+
+                  {selectedGuide.specialties && selectedGuide.specialties.length > 0 ? (
+                    <View style={styles.detailSpecialties}>
+                      <Text style={[styles.detailSubtitle, { color: theme.text }]}>Specialties</Text>
+                      <View style={styles.specialtiesRow}>
+                        {selectedGuide.specialties.map((s) => (
+                          <View key={s} style={styles.specialtyChip}>
+                            <Text style={styles.specialtyText}>{s}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <View style={[styles.detailPriceRow, { borderTopColor: theme.border }]}>
+                    <View>
+                      <Text style={[styles.detailPriceLabel, { color: theme.textSecondary }]}>Price per day</Text>
+                      <Text style={styles.detailPriceValue}>
+                        KES {(selectedGuide.price_per_day || 0).toLocaleString()}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={[
+                        styles.bookButton,
+                        !selectedGuide.is_available && styles.bookButtonDisabled,
+                      ]}
+                      onPress={() => handleBookGuide(selectedGuide)}
+                      disabled={!selectedGuide.is_available}
+                    >
+                      <Text style={styles.bookButtonText}>
+                        {selectedGuide.is_available ? 'Book Guide' : 'Unavailable'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   centered: { justifyContent: 'center', alignItems: 'center' },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   headerRow: {
     flexDirection: 'row',
@@ -408,22 +468,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
+  title: { fontSize: 20, fontWeight: '700' },
 
   // Error / Empty
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  errorText: { fontSize: 15, color: COLORS.gray600, marginTop: 12, textAlign: 'center' },
-  retryButton: {
-    marginTop: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-  },
-  retryText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
-  emptySubtitle: { fontSize: 13, color: COLORS.gray500, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtitle: { fontSize: 13, marginTop: 4, textAlign: 'center' },
 
   // Search
   searchContainer: {
@@ -432,17 +483,14 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 12,
     paddingHorizontal: 12,
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
   },
-  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: COLORS.gray900 },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
 
   // Featured Section
   featuredSection: {
     marginVertical: 12,
-    backgroundColor: COLORS.white,
     paddingVertical: 12,
   },
   sectionHeader: {
@@ -452,16 +500,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  resultCount: { fontSize: 13, color: COLORS.gray500, fontWeight: '600' },
+  sectionTitle: { fontSize: 18, fontWeight: '700' },
+  resultCount: { fontSize: 13, fontWeight: '600' },
   featuredCard: {
     width: 150,
-    backgroundColor: COLORS.gray50,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.gray200,
+    overflow: 'hidden',
+  },
+  featuredGradientBorder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 12,
   },
   featuredAvatarContainer: {
     width: 60,
@@ -472,22 +527,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  featuredName: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, textAlign: 'center' },
-  featuredLocation: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  featuredName: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  featuredLocation: { fontSize: 12, marginTop: 2 },
   featuredRating: { flexDirection: 'row', marginTop: 6, gap: 1 },
   featuredPrice: { fontSize: 12, fontWeight: '600', color: COLORS.primary, marginTop: 6 },
+
+  // Language badges
+  languageBadgesRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
+  languageBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  languageBadgeText: { fontSize: 9, fontWeight: '700' },
+  languageMore: { fontSize: 10, fontWeight: '600' },
 
   // Guide List
   listSection: { marginVertical: 8 },
   guidesList: { paddingHorizontal: 16 },
   guideCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: COLORS.gray100,
   },
   guideAvatarContainer: {
     width: 56,
@@ -499,12 +566,12 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   guideInfo: { flex: 1 },
-  guideName: { fontSize: 15, fontWeight: '700', color: COLORS.gray900 },
+  guideName: { fontSize: 15, fontWeight: '700' },
   guideLocationRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
-  guideLocation: { fontSize: 12, color: COLORS.gray500 },
+  guideLocation: { fontSize: 12 },
   guideMetaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  reviewCount: { fontSize: 12, color: COLORS.gray500, marginLeft: 4 },
+  reviewCount: { fontSize: 12, marginLeft: 4 },
   specialtiesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 },
   specialtyChip: {
     backgroundColor: `${COLORS.secondary}10`,
@@ -515,7 +582,7 @@ const styles = StyleSheet.create({
   specialtyText: { fontSize: 11, color: COLORS.secondary, fontWeight: '500' },
   guidePriceColumn: { alignItems: 'flex-end', justifyContent: 'center' },
   guidePrice: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
-  guidePriceLabel: { fontSize: 11, color: COLORS.gray500 },
+  guidePriceLabel: { fontSize: 11 },
   availableBadge: {
     backgroundColor: `${COLORS.success}15`,
     paddingHorizontal: 8,
@@ -525,26 +592,40 @@ const styles = StyleSheet.create({
   },
   availableText: { fontSize: 11, fontWeight: '600', color: COLORS.success },
 
-  // Guide Detail (overlay card)
-  detailOverlay: {
-    marginHorizontal: 16,
-    marginTop: 16,
+  // Modal (bottom sheet style)
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalContent: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 12,
+    paddingBottom: 40,
+    maxHeight: '90%',
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D1D5DB',
+    alignSelf: 'center',
     marginBottom: 8,
   },
-  detailCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 20,
-    ...SHADOWS.medium,
-  },
+
+  // Guide Detail
   detailHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
+    paddingHorizontal: 20,
   },
-  detailTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  detailAvatarSection: { alignItems: 'center', marginBottom: 16 },
+  detailTitle: { fontSize: 18, fontWeight: '700' },
+  detailAvatarGradient: {
+    borderRadius: 12,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingVertical: 20,
+  },
+  detailAvatarSection: { alignItems: 'center' },
   detailAvatar: {
     width: 80,
     height: 80,
@@ -554,14 +635,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  detailName: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
-  detailLocation: { fontSize: 13, color: COLORS.gray500 },
+  detailName: { fontSize: 20, fontWeight: '700' },
+  detailLocation: { fontSize: 13 },
   detailBio: {
     fontSize: 14,
-    color: COLORS.gray700,
     lineHeight: 20,
     marginBottom: 16,
     textAlign: 'center',
+    paddingHorizontal: 20,
   },
   detailStats: {
     flexDirection: 'row',
@@ -569,23 +650,23 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: COLORS.gray100,
     marginBottom: 16,
+    marginHorizontal: 20,
   },
   detailStat: { alignItems: 'center' },
-  detailStatValue: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  detailStatLabel: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
-  detailSpecialties: { marginBottom: 16 },
-  detailSubtitle: { fontSize: 14, fontWeight: '600', color: COLORS.gray700, marginBottom: 8 },
+  detailStatValue: { fontSize: 18, fontWeight: '700' },
+  detailStatLabel: { fontSize: 12, marginTop: 2 },
+  detailSpecialties: { marginBottom: 16, paddingHorizontal: 20 },
+  detailSubtitle: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
   detailPriceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
+    paddingHorizontal: 20,
   },
-  detailPriceLabel: { fontSize: 12, color: COLORS.gray500 },
+  detailPriceLabel: { fontSize: 12 },
   detailPriceValue: { fontSize: 20, fontWeight: '700', color: COLORS.primary },
   bookButton: {
     backgroundColor: COLORS.primary,
@@ -593,6 +674,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  bookButtonDisabled: { backgroundColor: COLORS.gray300 },
+  bookButtonDisabled: { backgroundColor: '#D1D5DB' },
   bookButtonText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
 });

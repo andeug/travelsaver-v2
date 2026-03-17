@@ -194,7 +194,7 @@ export default function AIPlannerScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.text }]}>AI Travel Planner</Text>
         <TouchableOpacity onPress={() => {
@@ -220,30 +220,37 @@ export default function AIPlannerScreen() {
               key={message.id}
               style={[
                 styles.messageBubble,
-                message.type === 'user' ? styles.userMessage : styles.aiMessage,
+                message.type === 'user'
+                  ? styles.userMessage
+                  : [styles.aiMessage, { backgroundColor: theme.card, borderColor: theme.border }],
               ]}
             >
               {message.type === 'ai' && (
                 <MaterialCommunityIcons name="robot" size={16} color={COLORS.primary} style={{ marginBottom: 4 }} />
               )}
-              <Text style={[styles.messageText, message.type === 'user' ? styles.userMessageText : styles.aiMessageText]}>
+              <Text style={[
+                styles.messageText,
+                message.type === 'user'
+                  ? styles.userMessageText
+                  : [styles.aiMessageText, { color: theme.text }],
+              ]}>
                 {message.text}
               </Text>
             </View>
           ))}
 
           {isLoading && (
-            <View style={[styles.messageBubble, styles.aiMessage]}>
+            <View style={[styles.messageBubble, styles.aiMessage, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.aiMessageText}>Planning your trip...</Text>
+                <Text style={[styles.aiMessageText, { color: theme.text }]}>Planning your trip...</Text>
               </View>
             </View>
           )}
 
           {showQuickOptions && (
             <View style={[styles.quickOptions, { backgroundColor: theme.card, borderColor: theme.border }]}>
-              <Text style={styles.quickTitle}>Quick suggestions:</Text>
+              <Text style={[styles.quickTitle, { color: theme.textSecondary }]}>Quick suggestions:</Text>
               {quickPrompts.map((prompt, i) => (
                 <TouchableOpacity
                   key={i}
@@ -258,11 +265,11 @@ export default function AIPlannerScreen() {
         </ScrollView>
 
         <View style={[styles.inputArea, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
-          <View style={styles.inputContainer}>
+          <View style={[styles.inputContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: theme.text }]}
               placeholder="Ask about destinations, budget, itinerary..."
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={inputText}
               onChangeText={setInputText}
               multiline
@@ -273,7 +280,7 @@ export default function AIPlannerScreen() {
               <MaterialCommunityIcons
                 name="send"
                 size={24}
-                color={inputText.trim() && !isLoading ? COLORS.primary : COLORS.gray300}
+                color={inputText.trim() && !isLoading ? COLORS.primary : theme.border}
               />
             </TouchableOpacity>
           </View>
@@ -284,26 +291,26 @@ export default function AIPlannerScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 16, paddingVertical: 16,
-    backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.gray100,
+    borderBottomWidth: 1,
   },
-  title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
+  title: { fontSize: 20, fontWeight: '700' },
   keyboardAvoid: { flex: 1 },
   messagesContainer: { flex: 1, paddingVertical: 16, paddingHorizontal: 16 },
   messageBubble: { marginVertical: 6, maxWidth: '85%', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16 },
   userMessage: { alignSelf: 'flex-end', backgroundColor: COLORS.primary, borderBottomRightRadius: 4 },
-  aiMessage: { alignSelf: 'flex-start', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.gray200, borderBottomLeftRadius: 4 },
+  aiMessage: { alignSelf: 'flex-start', borderWidth: 1, borderBottomLeftRadius: 4 },
   messageText: { fontSize: 14, lineHeight: 21 },
   userMessageText: { color: COLORS.white, fontWeight: '500' },
-  aiMessageText: { color: COLORS.gray900 },
-  quickOptions: { marginTop: 12, padding: 12, backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.gray200 },
-  quickTitle: { fontSize: 13, fontWeight: '600', color: COLORS.gray600, marginBottom: 8 },
+  aiMessageText: { },
+  quickOptions: { marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1 },
+  quickTitle: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
   quickButton: { backgroundColor: `${COLORS.primary}10`, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 8, borderWidth: 1, borderColor: `${COLORS.primary}30` },
   quickButtonText: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
-  inputArea: { backgroundColor: COLORS.white, borderTopWidth: 1, borderTopColor: COLORS.gray100, paddingHorizontal: 12, paddingVertical: 12 },
-  inputContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: COLORS.gray50, borderRadius: 24, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1, borderColor: COLORS.gray200 },
-  input: { flex: 1, minHeight: 40, maxHeight: 100, paddingVertical: 8, fontSize: 14, color: COLORS.gray900 },
+  inputArea: { borderTopWidth: 1, paddingHorizontal: 12, paddingVertical: 12 },
+  inputContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderRadius: 24, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1 },
+  input: { flex: 1, minHeight: 40, maxHeight: 100, paddingVertical: 8, fontSize: 14 },
 });

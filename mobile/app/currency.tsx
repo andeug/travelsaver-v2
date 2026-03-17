@@ -142,10 +142,10 @@ export default function CurrencyScreen() {
       {(['converter', 'rates', 'alerts'] as TabKey[]).map((tab) => (
         <TouchableOpacity
           key={tab}
-          style={[styles.tab, activeTab === tab && styles.tabActive]}
+          style={[styles.tab, { backgroundColor: theme.surface }, activeTab === tab && styles.tabActive]}
           onPress={() => setActiveTab(tab)}
         >
-          <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+          <Text style={[styles.tabText, { color: theme.textSecondary }, activeTab === tab && styles.tabTextActive]}>
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </Text>
         </TouchableOpacity>
@@ -160,10 +160,10 @@ export default function CurrencyScreen() {
   ) => (
     <View style={styles.pickerOverlay}>
       <View style={[styles.pickerCard, { backgroundColor: theme.card }]}>
-        <View style={styles.pickerHeader}>
-          <Text style={styles.pickerTitle}>Select Currency</Text>
+        <View style={[styles.pickerHeader, { borderBottomColor: theme.border }]}>
+          <Text style={[styles.pickerTitle, { color: theme.text }]}>Select Currency</Text>
           <TouchableOpacity onPress={onClose}>
-            <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
+            <MaterialCommunityIcons name="close" size={24} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
         <ScrollView style={styles.pickerList}>
@@ -179,8 +179,8 @@ export default function CurrencyScreen() {
                 onClose();
               }}
             >
-              <Text style={styles.pickerCode}>{cur.code}</Text>
-              <Text style={styles.pickerName}>{cur.name}</Text>
+              <Text style={[styles.pickerCode, { color: theme.text }]}>{cur.code}</Text>
+              <Text style={[styles.pickerName, { color: theme.textSecondary }]}>{cur.name}</Text>
               {selected === cur.code && (
                 <MaterialCommunityIcons name="check" size={20} color={COLORS.primary} />
               )}
@@ -194,9 +194,9 @@ export default function CurrencyScreen() {
   const renderConverter = () => (
     <View>
       <View style={[styles.converterCard, { backgroundColor: theme.card }]}>
-        <Text style={styles.converterLabel}>Amount</Text>
+        <Text style={[styles.converterLabel, { color: theme.textSecondary }]}>Amount</Text>
         <TextInput
-          style={styles.converterInput}
+          style={[styles.converterInput, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
           value={amount}
           onChangeText={(text) => {
             setAmount(text);
@@ -204,16 +204,16 @@ export default function CurrencyScreen() {
           }}
           keyboardType="numeric"
           placeholder="Enter amount"
-          placeholderTextColor={COLORS.gray400}
+          placeholderTextColor={theme.textSecondary}
         />
 
         <View style={styles.currencyRow}>
           <TouchableOpacity
-            style={styles.currencySelector}
+            style={[styles.currencySelector, { backgroundColor: theme.background, borderColor: theme.border }]}
             onPress={() => setShowFromPicker(true)}
           >
-            <Text style={styles.currencyCode}>{fromCurrency}</Text>
-            <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.gray500} />
+            <Text style={[styles.currencyCode, { color: theme.text }]}>{fromCurrency}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.swapButton} onPress={handleSwapCurrencies}>
@@ -221,11 +221,11 @@ export default function CurrencyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.currencySelector}
+            style={[styles.currencySelector, { backgroundColor: theme.background, borderColor: theme.border }]}
             onPress={() => setShowToPicker(true)}
           >
-            <Text style={styles.currencyCode}>{toCurrency}</Text>
-            <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.gray500} />
+            <Text style={[styles.currencyCode, { color: theme.text }]}>{toCurrency}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -242,15 +242,15 @@ export default function CurrencyScreen() {
         </TouchableOpacity>
 
         {conversionResult && (
-          <View style={styles.resultContainer}>
-            <Text style={styles.resultAmount}>
+          <View style={[styles.resultContainer, { borderTopColor: theme.border }]}>
+            <Text style={[styles.resultAmount, { color: theme.textSecondary }]}>
               {conversionResult.from} {conversionResult.amount.toLocaleString()}
             </Text>
-            <MaterialCommunityIcons name="equal" size={20} color={COLORS.gray400} />
+            <MaterialCommunityIcons name="equal" size={20} color={theme.textSecondary} />
             <Text style={styles.resultConverted}>
               {conversionResult.to} {conversionResult.converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Text>
-            <Text style={styles.resultRate}>
+            <Text style={[styles.resultRate, { color: theme.textSecondary }]}>
               Rate: 1 {conversionResult.from} = {conversionResult.rate.toFixed(6)} {conversionResult.to}
             </Text>
           </View>
@@ -259,7 +259,7 @@ export default function CurrencyScreen() {
 
       {/* Historical chart placeholder */}
       <View style={[styles.chartCard, { backgroundColor: theme.card }]}>
-        <Text style={styles.chartTitle}>
+        <Text style={[styles.chartTitle, { color: theme.text }]}>
           {fromCurrency}/{toCurrency} Rate History
         </Text>
         <View style={styles.chartPlaceholder}>
@@ -268,7 +268,7 @@ export default function CurrencyScreen() {
               <View key={i} style={[styles.chartBar, { height: h }]} />
             ))}
           </View>
-          <Text style={styles.chartNote}>30-day trend</Text>
+          <Text style={[styles.chartNote, { color: theme.textSecondary }]}>30-day trend</Text>
         </View>
       </View>
     </View>
@@ -278,9 +278,9 @@ export default function CurrencyScreen() {
     if (!rates) {
       return (
         <View style={styles.emptyState}>
-          <MaterialCommunityIcons name="currency-usd-off" size={48} color={COLORS.gray400} />
-          <Text style={styles.emptyTitle}>No rates available</Text>
-          <Text style={styles.emptySubtitle}>Exchange rates could not be loaded</Text>
+          <MaterialCommunityIcons name="currency-usd-off" size={48} color={theme.textSecondary} />
+          <Text style={[styles.emptyTitle, { color: theme.text }]}>No rates available</Text>
+          <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>Exchange rates could not be loaded</Text>
         </View>
       );
     }
@@ -297,23 +297,23 @@ export default function CurrencyScreen() {
         <View style={styles.ratesHeaderRow}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Live Rates</Text>
           {rates.updated_at && (
-            <Text style={styles.ratesUpdated}>
+            <Text style={[styles.ratesUpdated, { color: theme.textSecondary }]}>
               Updated {new Date(rates.updated_at).toLocaleTimeString()}
             </Text>
           )}
         </View>
-        <Text style={styles.ratesBase}>Base: {rates.base}</Text>
+        <Text style={[styles.ratesBase, { color: theme.textSecondary }]}>Base: {rates.base}</Text>
 
         {favoriteRates.length > 0 && (
           <View style={styles.ratesSection}>
-            <Text style={styles.ratesSectionLabel}>Favorites</Text>
+            <Text style={[styles.ratesSectionLabel, { color: theme.textSecondary }]}>Favorites</Text>
             {favoriteRates.map(([code, rate]) => (
               <View key={code} style={[styles.rateRow, { backgroundColor: theme.card }]}>
                 <TouchableOpacity onPress={() => toggleFavorite(code)}>
                   <MaterialCommunityIcons name="star" size={20} color={COLORS.accent} />
                 </TouchableOpacity>
-                <Text style={styles.rateCode}>{code}</Text>
-                <Text style={styles.rateName}>
+                <Text style={[styles.rateCode, { color: theme.text }]}>{code}</Text>
+                <Text style={[styles.rateName, { color: theme.textSecondary }]}>
                   {CURRENCIES.find((c) => c.code === code)?.name || code}
                 </Text>
                 <Text style={styles.rateValue}>{rate.toFixed(4)}</Text>
@@ -324,14 +324,14 @@ export default function CurrencyScreen() {
 
         {otherRates.length > 0 && (
           <View style={styles.ratesSection}>
-            <Text style={styles.ratesSectionLabel}>All Currencies</Text>
+            <Text style={[styles.ratesSectionLabel, { color: theme.textSecondary }]}>All Currencies</Text>
             {otherRates.map(([code, rate]) => (
               <View key={code} style={[styles.rateRow, { backgroundColor: theme.card }]}>
                 <TouchableOpacity onPress={() => toggleFavorite(code)}>
-                  <MaterialCommunityIcons name="star-outline" size={20} color={COLORS.gray300} />
+                  <MaterialCommunityIcons name="star-outline" size={20} color={theme.border} />
                 </TouchableOpacity>
-                <Text style={styles.rateCode}>{code}</Text>
-                <Text style={styles.rateName}>
+                <Text style={[styles.rateCode, { color: theme.text }]}>{code}</Text>
+                <Text style={[styles.rateName, { color: theme.textSecondary }]}>
                   {CURRENCIES.find((c) => c.code === code)?.name || code}
                 </Text>
                 <Text style={styles.rateValue}>{rate.toFixed(4)}</Text>
@@ -346,47 +346,48 @@ export default function CurrencyScreen() {
   const renderAlerts = () => (
     <View>
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Rate Alerts</Text>
-      <Text style={styles.alertSubtext}>
+      <Text style={[styles.alertSubtext, { color: theme.textSecondary }]}>
         Get notified when an exchange rate reaches your target.
       </Text>
 
       <View style={[styles.alertForm, { backgroundColor: theme.card }]}>
         <View style={styles.alertPairRow}>
           <View style={styles.alertPairCol}>
-            <Text style={styles.alertLabel}>From</Text>
-            <TouchableOpacity style={styles.alertCurrencyBtn}>
-              <Text style={styles.alertCurrencyText}>{alertFrom}</Text>
+            <Text style={[styles.alertLabel, { color: theme.textSecondary }]}>From</Text>
+            <TouchableOpacity style={[styles.alertCurrencyBtn, { backgroundColor: theme.background, borderColor: theme.border }]}>
+              <Text style={[styles.alertCurrencyText, { color: theme.text }]}>{alertFrom}</Text>
             </TouchableOpacity>
           </View>
           <MaterialCommunityIcons
             name="arrow-right"
             size={20}
-            color={COLORS.gray400}
+            color={theme.textSecondary}
             style={{ marginTop: 24 }}
           />
           <View style={styles.alertPairCol}>
-            <Text style={styles.alertLabel}>To</Text>
-            <TouchableOpacity style={styles.alertCurrencyBtn}>
-              <Text style={styles.alertCurrencyText}>{alertTo}</Text>
+            <Text style={[styles.alertLabel, { color: theme.textSecondary }]}>To</Text>
+            <TouchableOpacity style={[styles.alertCurrencyBtn, { backgroundColor: theme.background, borderColor: theme.border }]}>
+              <Text style={[styles.alertCurrencyText, { color: theme.text }]}>{alertTo}</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        <Text style={styles.alertLabel}>Target Rate</Text>
+        <Text style={[styles.alertLabel, { color: theme.textSecondary }]}>Target Rate</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
           value={alertTarget}
           onChangeText={setAlertTarget}
           keyboardType="numeric"
           placeholder="e.g. 0.0075"
-          placeholderTextColor={COLORS.gray400}
+          placeholderTextColor={theme.textSecondary}
         />
 
-        <Text style={styles.alertLabel}>Notify when rate goes</Text>
+        <Text style={[styles.alertLabel, { color: theme.textSecondary }]}>Notify when rate goes</Text>
         <View style={styles.alertDirectionRow}>
           <TouchableOpacity
             style={[
               styles.alertDirectionBtn,
+              { backgroundColor: theme.surface },
               alertDirection === 'above' && styles.alertDirectionActive,
             ]}
             onPress={() => setAlertDirection('above')}
@@ -394,11 +395,12 @@ export default function CurrencyScreen() {
             <MaterialCommunityIcons
               name="trending-up"
               size={18}
-              color={alertDirection === 'above' ? COLORS.white : COLORS.gray600}
+              color={alertDirection === 'above' ? COLORS.white : theme.textSecondary}
             />
             <Text
               style={[
                 styles.alertDirectionText,
+                { color: theme.textSecondary },
                 alertDirection === 'above' && styles.alertDirectionTextActive,
               ]}
             >
@@ -408,6 +410,7 @@ export default function CurrencyScreen() {
           <TouchableOpacity
             style={[
               styles.alertDirectionBtn,
+              { backgroundColor: theme.surface },
               alertDirection === 'below' && styles.alertDirectionActive,
             ]}
             onPress={() => setAlertDirection('below')}
@@ -415,11 +418,12 @@ export default function CurrencyScreen() {
             <MaterialCommunityIcons
               name="trending-down"
               size={18}
-              color={alertDirection === 'below' ? COLORS.white : COLORS.gray600}
+              color={alertDirection === 'below' ? COLORS.white : theme.textSecondary}
             />
             <Text
               style={[
                 styles.alertDirectionText,
+                { color: theme.textSecondary },
                 alertDirection === 'below' && styles.alertDirectionTextActive,
               ]}
             >
@@ -456,7 +460,7 @@ export default function CurrencyScreen() {
       return (
         <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, { color: theme.textSecondary }]}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchRates}>
             <Text style={styles.retryText}>Try Again</Text>
           </TouchableOpacity>
@@ -478,7 +482,7 @@ export default function CurrencyScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.text }]}>Currency Exchange</Text>
         <View style={{ width: 40 }} />
@@ -510,7 +514,7 @@ export default function CurrencyScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
   header: {
     flexDirection: 'row',
@@ -518,18 +522,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
+  headerTitle: { fontSize: 20, fontWeight: '700' },
   content: { padding: 16 },
 
   // Tabs
   tabs: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
@@ -538,35 +539,30 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: COLORS.gray100,
     alignItems: 'center',
   },
   tabActive: { backgroundColor: COLORS.primary },
-  tabText: { fontSize: 13, fontWeight: '600', color: COLORS.gray600 },
+  tabText: { fontSize: 13, fontWeight: '600' },
   tabTextActive: { color: COLORS.white },
 
   // Section
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900, marginBottom: 8 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
 
   // Converter
   converterCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
     ...SHADOWS.small,
   },
-  converterLabel: { fontSize: 13, fontWeight: '600', color: COLORS.gray600, marginBottom: 6 },
+  converterLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
   converterInput: {
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 14,
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.gray900,
-    backgroundColor: COLORS.gray50,
     marginBottom: 16,
   },
   currencyRow: {
@@ -581,13 +577,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
-    backgroundColor: COLORS.gray50,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     gap: 4,
   },
-  currencyCode: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
+  currencyCode: { fontSize: 16, fontWeight: '700' },
   swapButton: {
     width: 40,
     height: 40,
@@ -608,22 +602,20 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
     alignItems: 'center',
     gap: 4,
   },
-  resultAmount: { fontSize: 16, color: COLORS.gray600 },
+  resultAmount: { fontSize: 16 },
   resultConverted: { fontSize: 28, fontWeight: '700', color: COLORS.primary },
-  resultRate: { fontSize: 12, color: COLORS.gray500, marginTop: 4 },
+  resultRate: { fontSize: 12, marginTop: 4 },
 
   // Chart
   chartCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     ...SHADOWS.small,
   },
-  chartTitle: { fontSize: 15, fontWeight: '700', color: COLORS.gray900, marginBottom: 16 },
+  chartTitle: { fontSize: 15, fontWeight: '700', marginBottom: 16 },
   chartPlaceholder: { alignItems: 'center' },
   chartLine: {
     flexDirection: 'row',
@@ -639,7 +631,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     minWidth: 12,
   },
-  chartNote: { fontSize: 12, color: COLORS.gray400, marginTop: 8 },
+  chartNote: { fontSize: 12, marginTop: 8 },
 
   // Rates
   ratesHeaderRow: {
@@ -647,13 +639,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  ratesUpdated: { fontSize: 11, color: COLORS.gray400 },
-  ratesBase: { fontSize: 13, color: COLORS.gray500, marginBottom: 12 },
+  ratesUpdated: { fontSize: 11 },
+  ratesBase: { fontSize: 13, marginBottom: 12 },
   ratesSection: { marginBottom: 16 },
   ratesSectionLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.gray500,
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -661,21 +652,19 @@ const styles = StyleSheet.create({
   rateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 12,
     marginBottom: 4,
     gap: 10,
   },
-  rateCode: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, width: 40 },
-  rateName: { flex: 1, fontSize: 13, color: COLORS.gray600 },
+  rateCode: { fontSize: 14, fontWeight: '700', width: 40 },
+  rateName: { flex: 1, fontSize: 13 },
   rateValue: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
 
   // Alerts
-  alertSubtext: { fontSize: 13, color: COLORS.gray500, marginBottom: 16 },
+  alertSubtext: { fontSize: 13, marginBottom: 16 },
   alertForm: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     ...SHADOWS.small,
@@ -688,17 +677,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   alertPairCol: { flex: 1 },
-  alertLabel: { fontSize: 13, fontWeight: '600', color: COLORS.gray600, marginBottom: 6 },
+  alertLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
   alertCurrencyBtn: {
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.gray50,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     alignItems: 'center',
   },
-  alertCurrencyText: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
+  alertCurrencyText: { fontSize: 16, fontWeight: '700' },
   alertDirectionRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   alertDirectionBtn: {
     flex: 1,
@@ -708,20 +695,16 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: COLORS.gray100,
   },
   alertDirectionActive: { backgroundColor: COLORS.primary },
-  alertDirectionText: { fontSize: 14, fontWeight: '600', color: COLORS.gray600 },
+  alertDirectionText: { fontSize: 14, fontWeight: '600' },
   alertDirectionTextActive: { color: COLORS.white },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 14,
-    color: COLORS.gray900,
-    backgroundColor: COLORS.gray50,
     marginBottom: 16,
   },
   submitButton: {
@@ -745,7 +728,6 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   pickerCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 16,
     maxHeight: 400,
     ...SHADOWS.large,
@@ -756,9 +738,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
-  pickerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
+  pickerTitle: { fontSize: 16, fontWeight: '700' },
   pickerList: { padding: 8 },
   pickerItem: {
     flexDirection: 'row',
@@ -769,12 +750,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   pickerItemSelected: { backgroundColor: `${COLORS.primary}10` },
-  pickerCode: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, width: 40 },
-  pickerName: { flex: 1, fontSize: 14, color: COLORS.gray600 },
+  pickerCode: { fontSize: 14, fontWeight: '700', width: 40 },
+  pickerName: { flex: 1, fontSize: 14 },
 
   // Error / Empty
   errorContainer: { alignItems: 'center', paddingVertical: 60 },
-  errorText: { fontSize: 15, color: COLORS.gray600, marginTop: 12, textAlign: 'center' },
+  errorText: { fontSize: 15, marginTop: 12, textAlign: 'center' },
   retryButton: {
     marginTop: 16,
     paddingHorizontal: 24,
@@ -784,6 +765,6 @@ const styles = StyleSheet.create({
   },
   retryText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
-  emptySubtitle: { fontSize: 13, color: COLORS.gray500, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtitle: { fontSize: 13, marginTop: 4, textAlign: 'center' },
 });

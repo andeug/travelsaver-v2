@@ -160,21 +160,21 @@ export default function ReferralScreen() {
             <Text style={styles.statValue}>
               {stats?.total_invites_sent ?? 0}
             </Text>
-            <Text style={[styles.statLabel, { color: theme.text }]}>Invites Sent</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Invites Sent</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.statItem}>
             <Text style={styles.statValue}>
               {stats?.successful_referrals ?? 0}
             </Text>
-            <Text style={[styles.statLabel, { color: theme.text }]}>Joined</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Joined</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.statItem}>
             <Text style={[styles.statValue, { color: COLORS.success }]}>
               KES {(stats?.total_earned ?? 0).toLocaleString()}
             </Text>
-            <Text style={[styles.statLabel, { color: theme.text }]}>Earned</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Earned</Text>
           </View>
         </View>
 
@@ -186,16 +186,16 @@ export default function ReferralScreen() {
               Rewards Breakdown
             </Text>
           </View>
-          <View style={styles.rewardRow}>
-            <Text style={styles.rewardRowLabel}>Per successful referral</Text>
+          <View style={[styles.rewardRow, { borderBottomColor: theme.border }]}>
+            <Text style={[styles.rewardRowLabel, { color: theme.textSecondary }]}>Per successful referral</Text>
             <Text style={styles.rewardRowValue}>KES {REWARD_PER_REFERRAL}</Text>
           </View>
-          <View style={styles.rewardRow}>
-            <Text style={styles.rewardRowLabel}>Your friend gets</Text>
+          <View style={[styles.rewardRow, { borderBottomColor: theme.border }]}>
+            <Text style={[styles.rewardRowLabel, { color: theme.textSecondary }]}>Your friend gets</Text>
             <Text style={styles.rewardRowValue}>KES 200</Text>
           </View>
           <View style={[styles.rewardRow, { borderBottomWidth: 0 }]}>
-            <Text style={styles.rewardRowLabel}>Max referrals</Text>
+            <Text style={[styles.rewardRowLabel, { color: theme.textSecondary }]}>Max referrals</Text>
             <Text style={styles.rewardRowValue}>Unlimited</Text>
           </View>
         </View>
@@ -220,7 +220,7 @@ export default function ReferralScreen() {
                 </View>
                 <View style={styles.friendInfo}>
                   <Text style={[styles.friendName, { color: theme.text }]}>{friend.name}</Text>
-                  <Text style={styles.friendDate}>
+                  <Text style={[styles.friendDate, { color: theme.textSecondary }]}>
                     {new Date(friend.referred_at).toLocaleDateString()}
                   </Text>
                 </View>
@@ -273,7 +273,7 @@ export default function ReferralScreen() {
                 key={index}
                 style={[
                   styles.howItWorksStep,
-                  index < 2 && styles.howItWorksStepBorder,
+                  index < 2 && [styles.howItWorksStepBorder, { borderBottomColor: theme.border }],
                 ]}
               >
                 <View style={styles.stepIconContainer}>
@@ -288,7 +288,7 @@ export default function ReferralScreen() {
                 </View>
                 <View style={styles.stepContent}>
                   <Text style={[styles.stepTitle, { color: theme.text }]}>{step.title}</Text>
-                  <Text style={styles.stepDescription}>{step.description}</Text>
+                  <Text style={[styles.stepDescription, { color: theme.textSecondary }]}>{step.description}</Text>
                 </View>
               </View>
             ))}
@@ -401,12 +401,10 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.gray600,
   },
   statDivider: {
     width: 1,
     height: 40,
-    backgroundColor: COLORS.gray200,
   },
   // Reward Breakdown
   rewardBreakdown: {
@@ -431,11 +429,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   rewardRowLabel: {
     fontSize: 14,
-    color: COLORS.gray600,
   },
   rewardRowValue: {
     fontSize: 14,
@@ -477,7 +473,6 @@ const styles = StyleSheet.create({
   },
   friendDate: {
     fontSize: 11,
-    color: COLORS.gray500,
     marginTop: 2,
   },
   statusBadge: {
@@ -501,7 +496,6 @@ const styles = StyleSheet.create({
   },
   howItWorksStepBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   stepIconContainer: {
     alignItems: 'center',
@@ -532,7 +526,6 @@ const styles = StyleSheet.create({
   },
   stepDescription: {
     fontSize: 13,
-    color: COLORS.gray500,
     lineHeight: 18,
   },
 });

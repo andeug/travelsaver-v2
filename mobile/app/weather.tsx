@@ -78,7 +78,7 @@ function getWeatherIcon(condition: string): keyof typeof MaterialCommunityIcons.
 
 function getWeatherColor(condition: string): string {
   const key = condition.toLowerCase().replace(/\s+/g, '_');
-  return WEATHER_COLORS[key] || COLORS.gray500;
+  return WEATHER_COLORS[key] || '#6B7280';
 }
 
 function getPackRecommendations(forecast: WeatherForecast[]): string[] {
@@ -182,7 +182,7 @@ export default function WeatherScreen() {
         style={[styles.destChip, { backgroundColor: theme.card, borderColor: theme.border }, isSelected && styles.destChipActive]}
         onPress={() => setSelectedDest(dest)}
       >
-        <Text style={[styles.destChipText, isSelected && styles.destChipTextActive]}>
+        <Text style={[styles.destChipText, { color: theme.textSecondary }, isSelected && styles.destChipTextActive]}>
           {dest.name}
         </Text>
       </TouchableOpacity>
@@ -193,8 +193,8 @@ export default function WeatherScreen() {
     if (!dest.current) {
       return (
         <View style={[styles.currentCard, { backgroundColor: theme.card }]}>
-          <MaterialCommunityIcons name="weather-cloudy-alert" size={48} color={COLORS.gray400} />
-          <Text style={styles.noDataText}>No weather data available for {dest.name}</Text>
+          <MaterialCommunityIcons name="weather-cloudy-alert" size={48} color={theme.textSecondary} />
+          <Text style={[styles.noDataText, { color: theme.textSecondary }]}>No weather data available for {dest.name}</Text>
         </View>
       );
     }
@@ -205,39 +205,39 @@ export default function WeatherScreen() {
 
     return (
       <View style={[styles.currentCard, { backgroundColor: theme.card }]}>
-        <Text style={styles.currentLocation}>{dest.name}</Text>
+        <Text style={[styles.currentLocation, { color: theme.textSecondary }]}>{dest.name}</Text>
         <View style={styles.currentMain}>
           <MaterialCommunityIcons name={icon} size={64} color={color} />
           <View style={styles.currentTempCol}>
-            <Text style={styles.currentTemp}>{Math.round(current.temp_high)}</Text>
-            <Text style={styles.currentTempUnit}>°C</Text>
+            <Text style={[styles.currentTemp, { color: theme.text }]}>{Math.round(current.temp_high)}</Text>
+            <Text style={[styles.currentTempUnit, { color: theme.textSecondary }]}>°C</Text>
           </View>
         </View>
-        <Text style={styles.currentCondition}>{current.condition}</Text>
-        <Text style={styles.currentRange}>
+        <Text style={[styles.currentCondition, { color: theme.textSecondary }]}>{current.condition}</Text>
+        <Text style={[styles.currentRange, { color: theme.textSecondary }]}>
           H: {Math.round(current.temp_high)}° L: {Math.round(current.temp_low)}°
         </Text>
 
-        <View style={styles.currentDetails}>
+        <View style={[styles.currentDetails, { borderTopColor: theme.border }]}>
           <View style={styles.currentDetailItem}>
             <MaterialCommunityIcons name="water-percent" size={20} color={COLORS.info} />
-            <Text style={styles.currentDetailLabel}>Humidity</Text>
-            <Text style={styles.currentDetailValue}>{current.humidity}%</Text>
+            <Text style={[styles.currentDetailLabel, { color: theme.textSecondary }]}>Humidity</Text>
+            <Text style={[styles.currentDetailValue, { color: theme.text }]}>{current.humidity}%</Text>
           </View>
           <View style={styles.currentDetailItem}>
-            <MaterialCommunityIcons name="weather-windy" size={20} color={COLORS.gray500} />
-            <Text style={styles.currentDetailLabel}>Wind</Text>
-            <Text style={styles.currentDetailValue}>{current.wind_speed} km/h</Text>
+            <MaterialCommunityIcons name="weather-windy" size={20} color={theme.textSecondary} />
+            <Text style={[styles.currentDetailLabel, { color: theme.textSecondary }]}>Wind</Text>
+            <Text style={[styles.currentDetailValue, { color: theme.text }]}>{current.wind_speed} km/h</Text>
           </View>
           <View style={styles.currentDetailItem}>
             <MaterialCommunityIcons name="weather-rainy" size={20} color={COLORS.info} />
-            <Text style={styles.currentDetailLabel}>Rain</Text>
-            <Text style={styles.currentDetailValue}>{current.rain_chance}%</Text>
+            <Text style={[styles.currentDetailLabel, { color: theme.textSecondary }]}>Rain</Text>
+            <Text style={[styles.currentDetailValue, { color: theme.text }]}>{current.rain_chance}%</Text>
           </View>
           <View style={styles.currentDetailItem}>
             <MaterialCommunityIcons name="white-balance-sunny" size={20} color={COLORS.accent} />
-            <Text style={styles.currentDetailLabel}>UV Index</Text>
-            <Text style={styles.currentDetailValue}>
+            <Text style={[styles.currentDetailLabel, { color: theme.textSecondary }]}>UV Index</Text>
+            <Text style={[styles.currentDetailValue, { color: theme.text }]}>
               {current.temp_high > 30 ? 'High' : current.temp_high > 25 ? 'Moderate' : 'Low'}
             </Text>
           </View>
@@ -264,10 +264,10 @@ export default function WeatherScreen() {
 
             return (
               <View key={idx} style={styles.forecastDay}>
-                <Text style={styles.forecastDayLabel}>{dateStr}</Text>
+                <Text style={[styles.forecastDayLabel, { color: theme.textSecondary }]}>{dateStr}</Text>
                 <MaterialCommunityIcons name={icon} size={28} color={color} />
-                <Text style={styles.forecastHigh}>{Math.round(day.temp_high)}°</Text>
-                <Text style={styles.forecastLow}>{Math.round(day.temp_low)}°</Text>
+                <Text style={[styles.forecastHigh, { color: theme.text }]}>{Math.round(day.temp_high)}°</Text>
+                <Text style={[styles.forecastLow, { color: theme.textSecondary }]}>{Math.round(day.temp_low)}°</Text>
                 {day.rain_chance > 30 && (
                   <View style={styles.forecastRainBadge}>
                     <Text style={styles.forecastRainText}>{day.rain_chance}%</Text>
@@ -293,14 +293,14 @@ export default function WeatherScreen() {
             <View key={advisory.id} style={[styles.advisoryCard, { borderLeftColor: severityColor, borderLeftWidth: 3, backgroundColor: theme.card }]}>
               <View style={styles.advisoryHeader}>
                 <MaterialCommunityIcons name="alert-circle" size={18} color={severityColor} />
-                <Text style={styles.advisoryTitle}>{advisory.title}</Text>
+                <Text style={[styles.advisoryTitle, { color: theme.text }]}>{advisory.title}</Text>
                 <View style={[styles.severityBadge, { backgroundColor: `${severityColor}15` }]}>
                   <Text style={[styles.severityText, { color: severityColor }]}>
                     {advisory.severity.toUpperCase()}
                   </Text>
                 </View>
               </View>
-              <Text style={styles.advisoryDescription}>{advisory.description}</Text>
+              <Text style={[styles.advisoryDescription, { color: theme.textSecondary }]}>{advisory.description}</Text>
             </View>
           );
         })}
@@ -320,7 +320,7 @@ export default function WeatherScreen() {
           {recs.map((rec, idx) => (
             <View key={idx} style={styles.packRow}>
               <MaterialCommunityIcons name="check-circle" size={18} color={COLORS.success} />
-              <Text style={styles.packText}>{rec}</Text>
+              <Text style={[styles.packText, { color: theme.textSecondary }]}>{rec}</Text>
             </View>
           ))}
         </View>
@@ -331,7 +331,7 @@ export default function WeatherScreen() {
   const header = (
     <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
       <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-        <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+        <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
       </TouchableOpacity>
       <Text style={[styles.title, { color: theme.text }]}>Weather</Text>
       <View style={{ width: 40 }} />
@@ -383,17 +383,17 @@ export default function WeatherScreen() {
       >
           {/* Search */}
           <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
+            <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} style={{ marginRight: 8 }} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: theme.text }]}
               placeholder="Search destinations..."
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery ? (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <MaterialCommunityIcons name="close" size={20} color={COLORS.gray500} />
+                <MaterialCommunityIcons name="close" size={20} color={theme.textSecondary} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -419,9 +419,9 @@ export default function WeatherScreen() {
 
           {!selectedDest && destinations.length === 0 && (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="weather-cloudy-alert" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyTitle}>No destinations saved</Text>
-              <Text style={styles.emptySubtitle}>
+              <MaterialCommunityIcons name="weather-cloudy-alert" size={48} color={theme.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>No destinations saved</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
                 Add destinations to see their weather forecasts
               </Text>
             </View>
@@ -434,7 +434,7 @@ export default function WeatherScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   centered: { justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',
@@ -442,12 +442,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
+  title: { fontSize: 20, fontWeight: '700' },
   weatherContent: { paddingHorizontal: 16 },
 
   // Search
@@ -457,12 +455,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 12,
     paddingHorizontal: 12,
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
   },
-  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: COLORS.gray900 },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
 
   // Destination chips
   destChipRow: { paddingHorizontal: 16, gap: 8, marginBottom: 12 },
@@ -470,60 +466,55 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
   },
   destChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  destChipText: { fontSize: 14, fontWeight: '600', color: COLORS.gray700 },
+  destChipText: { fontSize: 14, fontWeight: '600' },
   destChipTextActive: { color: COLORS.white },
 
   // Section title
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900, marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
 
   // Current weather
   currentCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
     alignItems: 'center',
     ...SHADOWS.small,
   },
-  currentLocation: { fontSize: 16, fontWeight: '600', color: COLORS.gray600, marginBottom: 8 },
+  currentLocation: { fontSize: 16, fontWeight: '600', marginBottom: 8 },
   currentMain: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 8 },
   currentTempCol: { flexDirection: 'row', alignItems: 'flex-start' },
-  currentTemp: { fontSize: 56, fontWeight: '700', color: COLORS.gray900 },
-  currentTempUnit: { fontSize: 20, fontWeight: '600', color: COLORS.gray500, marginTop: 8 },
-  currentCondition: { fontSize: 16, color: COLORS.gray600, marginBottom: 4 },
-  currentRange: { fontSize: 14, color: COLORS.gray500, marginBottom: 16 },
+  currentTemp: { fontSize: 56, fontWeight: '700' },
+  currentTempUnit: { fontSize: 20, fontWeight: '600', marginTop: 8 },
+  currentCondition: { fontSize: 16, marginBottom: 4 },
+  currentRange: { fontSize: 14, marginBottom: 16 },
   currentDetails: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     width: '100%',
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
   },
   currentDetailItem: { alignItems: 'center', gap: 4 },
-  currentDetailLabel: { fontSize: 11, color: COLORS.gray500 },
-  currentDetailValue: { fontSize: 13, fontWeight: '700', color: COLORS.gray900 },
-  noDataText: { fontSize: 14, color: COLORS.gray500, marginTop: 12, textAlign: 'center' },
+  currentDetailLabel: { fontSize: 11 },
+  currentDetailValue: { fontSize: 13, fontWeight: '700' },
+  noDataText: { fontSize: 14, marginTop: 12, textAlign: 'center' },
 
   // Forecast
   forecastSection: { marginBottom: 16 },
   forecastRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 12,
     ...SHADOWS.small,
   },
   forecastDay: { alignItems: 'center', flex: 1, gap: 4 },
-  forecastDayLabel: { fontSize: 12, fontWeight: '600', color: COLORS.gray600 },
-  forecastHigh: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
-  forecastLow: { fontSize: 12, color: COLORS.gray400 },
+  forecastDayLabel: { fontSize: 12, fontWeight: '600' },
+  forecastHigh: { fontSize: 14, fontWeight: '700' },
+  forecastLow: { fontSize: 12 },
   forecastRainBadge: {
     backgroundColor: `${COLORS.info}15`,
     paddingHorizontal: 6,
@@ -535,41 +526,30 @@ const styles = StyleSheet.create({
   // Advisories
   advisorySection: { marginBottom: 16 },
   advisoryCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 10,
     padding: 14,
     marginBottom: 8,
     ...SHADOWS.small,
   },
   advisoryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  advisoryTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
+  advisoryTitle: { flex: 1, fontSize: 14, fontWeight: '700' },
   severityBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   severityText: { fontSize: 10, fontWeight: '700' },
-  advisoryDescription: { fontSize: 13, color: COLORS.gray700, lineHeight: 19 },
+  advisoryDescription: { fontSize: 13, lineHeight: 19 },
 
   // Pack recommendations
   packSection: { marginBottom: 16 },
   packCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     ...SHADOWS.small,
   },
   packRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  packText: { fontSize: 14, color: COLORS.gray700, flex: 1 },
+  packText: { fontSize: 14, flex: 1 },
 
   // Error / Empty
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  errorText: { fontSize: 15, color: COLORS.gray600, marginTop: 12, textAlign: 'center' },
-  retryButton: {
-    marginTop: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-  },
-  retryText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
-  emptySubtitle: { fontSize: 13, color: COLORS.gray500, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtitle: { fontSize: 13, marginTop: 4, textAlign: 'center' },
 });

@@ -175,10 +175,10 @@ export default function InsuranceScreen() {
       {(['plans', 'policies', 'claims'] as TabKey[]).map((tab) => (
         <TouchableOpacity
           key={tab}
-          style={[styles.tab, activeTab === tab && styles.tabActive]}
+          style={[styles.tab, { backgroundColor: theme.surface }, activeTab === tab && styles.tabActive]}
           onPress={() => setActiveTab(tab)}
         >
-          <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+          <Text style={[styles.tabText, { color: theme.textSecondary }, activeTab === tab && styles.tabTextActive]}>
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </Text>
         </TouchableOpacity>
@@ -192,14 +192,14 @@ export default function InsuranceScreen() {
     const benefits = PLAN_BENEFITS[plan.tier] || [];
 
     return (
-      <View key={plan.tier} style={[styles.planCard, { borderTopColor: color, borderTopWidth: 3 }]}>
+      <View key={plan.tier} style={[styles.planCard, { backgroundColor: theme.card, borderTopColor: color, borderTopWidth: 3 }]}>
         <View style={styles.planHeader}>
           <View style={[styles.planIconContainer, { backgroundColor: `${color}15` }]}>
             <MaterialCommunityIcons name={icon} size={28} color={color} />
           </View>
           <View style={styles.planHeaderText}>
-            <Text style={styles.planTier}>{plan.tier.charAt(0).toUpperCase() + plan.tier.slice(1)}</Text>
-            <Text style={styles.planCoverage}>{plan.coverage}</Text>
+            <Text style={[styles.planTier, { color: theme.text }]}>{plan.tier.charAt(0).toUpperCase() + plan.tier.slice(1)}</Text>
+            <Text style={[styles.planCoverage, { color: theme.textSecondary }]}>{plan.coverage}</Text>
           </View>
         </View>
 
@@ -207,7 +207,7 @@ export default function InsuranceScreen() {
           <Text style={[styles.planPrice, { color }]}>
             {plan.currency} {plan.premium.toLocaleString()}
           </Text>
-          <Text style={styles.planPriceSub}>
+          <Text style={[styles.planPriceSub, { color: theme.textSecondary }]}>
             / {plan.duration_days} days, {plan.travelers} traveler{plan.travelers > 1 ? 's' : ''}
           </Text>
         </View>
@@ -216,7 +216,7 @@ export default function InsuranceScreen() {
           {benefits.map((benefit, idx) => (
             <View key={idx} style={styles.benefitRow}>
               <MaterialCommunityIcons name="check-circle" size={16} color={COLORS.success} />
-              <Text style={styles.benefitText}>{benefit}</Text>
+              <Text style={[styles.benefitText, { color: theme.textSecondary }]}>{benefit}</Text>
             </View>
           ))}
         </View>
@@ -242,9 +242,9 @@ export default function InsuranceScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View>
             {/* Header row */}
-            <View style={styles.compareRow}>
+            <View style={[styles.compareRow, { borderBottomColor: theme.border }]}>
               <View style={[styles.compareCell, styles.compareLabelCell]}>
-                <Text style={styles.compareHeaderText}>Feature</Text>
+                <Text style={[styles.compareHeaderText, { color: theme.text }]}>Feature</Text>
               </View>
               {plans.map((plan) => (
                 <View key={plan.tier} style={styles.compareCell}>
@@ -256,22 +256,22 @@ export default function InsuranceScreen() {
             </View>
 
             {/* Price row */}
-            <View style={styles.compareRow}>
+            <View style={[styles.compareRow, { borderBottomColor: theme.border }]}>
               <View style={[styles.compareCell, styles.compareLabelCell]}>
-                <Text style={styles.compareLabelText}>Price</Text>
+                <Text style={[styles.compareLabelText, { color: theme.textSecondary }]}>Price</Text>
               </View>
               {plans.map((plan) => (
                 <View key={plan.tier} style={styles.compareCell}>
-                  <Text style={styles.compareValueText}>KES {plan.premium.toLocaleString()}</Text>
+                  <Text style={[styles.compareValueText, { color: theme.text }]}>KES {plan.premium.toLocaleString()}</Text>
                 </View>
               ))}
             </View>
 
             {/* Benefit rows */}
             {allBenefits.map((benefit, idx) => (
-              <View key={idx} style={[styles.compareRow, idx % 2 === 0 ? styles.compareRowAlt : undefined]}>
+              <View key={idx} style={[styles.compareRow, { borderBottomColor: theme.border }, idx % 2 === 0 ? { backgroundColor: theme.background } : undefined]}>
                 <View style={[styles.compareCell, styles.compareLabelCell]}>
-                  <Text style={styles.compareLabelText}>{benefit}</Text>
+                  <Text style={[styles.compareLabelText, { color: theme.textSecondary }]}>{benefit}</Text>
                 </View>
                 {plans.map((plan) => {
                   const has = (PLAN_BENEFITS[plan.tier] || []).includes(benefit);
@@ -280,7 +280,7 @@ export default function InsuranceScreen() {
                       <MaterialCommunityIcons
                         name={has ? 'check-circle' : 'close-circle-outline'}
                         size={18}
-                        color={has ? COLORS.success : COLORS.gray300}
+                        color={has ? COLORS.success : theme.border}
                       />
                     </View>
                   );
@@ -298,24 +298,24 @@ export default function InsuranceScreen() {
     return (
       <View key={policy.id} style={[styles.policyCard, { backgroundColor: theme.card }]}>
         <View style={styles.policyHeader}>
-          <View style={[styles.policyBadge, { backgroundColor: isActive ? `${COLORS.success}15` : `${COLORS.gray400}15` }]}>
-            <Text style={[styles.policyBadgeText, { color: isActive ? COLORS.success : COLORS.gray500 }]}>
+          <View style={[styles.policyBadge, { backgroundColor: isActive ? `${COLORS.success}15` : `${theme.textSecondary}15` }]}>
+            <Text style={[styles.policyBadgeText, { color: isActive ? COLORS.success : theme.textSecondary }]}>
               {policy.status.toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.policyTier}>
+          <Text style={[styles.policyTier, { color: theme.text }]}>
             {policy.tier.charAt(0).toUpperCase() + policy.tier.slice(1)}
           </Text>
         </View>
         <View style={styles.policyDetails}>
           <View style={styles.policyDetailRow}>
-            <Text style={styles.policyLabel}>Premium</Text>
-            <Text style={styles.policyValue}>KES {policy.premium.toLocaleString()}</Text>
+            <Text style={[styles.policyLabel, { color: theme.textSecondary }]}>Premium</Text>
+            <Text style={[styles.policyValue, { color: theme.text }]}>KES {policy.premium.toLocaleString()}</Text>
           </View>
           {policy.coverage_start && (
             <View style={styles.policyDetailRow}>
-              <Text style={styles.policyLabel}>Coverage</Text>
-              <Text style={styles.policyValue}>
+              <Text style={[styles.policyLabel, { color: theme.textSecondary }]}>Coverage</Text>
+              <Text style={[styles.policyValue, { color: theme.text }]}>
                 {new Date(policy.coverage_start).toLocaleDateString()} -{' '}
                 {policy.coverage_end ? new Date(policy.coverage_end).toLocaleDateString() : 'Ongoing'}
               </Text>
@@ -340,10 +340,10 @@ export default function InsuranceScreen() {
             {claim.status.toUpperCase()}
           </Text>
         </View>
-        <Text style={styles.claimAmount}>KES {claim.amount.toLocaleString()}</Text>
+        <Text style={[styles.claimAmount, { color: theme.text }]}>KES {claim.amount.toLocaleString()}</Text>
       </View>
-      <Text style={styles.claimDescription}>{claim.description}</Text>
-      <Text style={styles.claimDate}>{new Date(claim.created_at).toLocaleDateString()}</Text>
+      <Text style={[styles.claimDescription, { color: theme.textSecondary }]}>{claim.description}</Text>
+      <Text style={[styles.claimDate, { color: theme.textSecondary }]}>{new Date(claim.created_at).toLocaleDateString()}</Text>
     </View>
   );
 
@@ -382,9 +382,9 @@ export default function InsuranceScreen() {
 
           {plans.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="shield-off-outline" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyTitle}>No plans available</Text>
-              <Text style={styles.emptySubtitle}>Check back later for insurance plans</Text>
+              <MaterialCommunityIcons name="shield-off-outline" size={48} color={theme.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>No plans available</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>Check back later for insurance plans</Text>
             </View>
           ) : comparePlans ? (
             renderCompareTable()
@@ -401,9 +401,9 @@ export default function InsuranceScreen() {
           <Text style={[styles.sectionTitle, { color: theme.text }]}>My Policies</Text>
           {policies.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="shield-outline" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyTitle}>No policies yet</Text>
-              <Text style={styles.emptySubtitle}>Purchase an insurance plan to get started</Text>
+              <MaterialCommunityIcons name="shield-outline" size={48} color={theme.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>No policies yet</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>Purchase an insurance plan to get started</Text>
             </View>
           ) : (
             policies.map(renderPolicyCard)
@@ -428,18 +428,18 @@ export default function InsuranceScreen() {
 
         {showClaimForm && (
           <View style={[styles.claimForm, { backgroundColor: theme.card }]}>
-            <Text style={styles.formTitle}>Submit a Claim</Text>
+            <Text style={[styles.formTitle, { color: theme.text }]}>Submit a Claim</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
               placeholder="Policy ID"
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={claimPolicyId}
               onChangeText={setClaimPolicyId}
             />
             <TextInput
-              style={[styles.input, styles.textArea]}
+              style={[styles.input, styles.textArea, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
               placeholder="Describe what happened..."
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={claimDescription}
               onChangeText={setClaimDescription}
               multiline
@@ -447,9 +447,9 @@ export default function InsuranceScreen() {
               textAlignVertical="top"
             />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
               placeholder="Claim amount (KES)"
-              placeholderTextColor={COLORS.gray400}
+              placeholderTextColor={theme.textSecondary}
               value={claimAmount}
               onChangeText={setClaimAmount}
               keyboardType="numeric"
@@ -470,9 +470,9 @@ export default function InsuranceScreen() {
 
         {claims.length === 0 ? (
           <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="file-document-outline" size={48} color={COLORS.gray400} />
-            <Text style={styles.emptyTitle}>No claims</Text>
-            <Text style={styles.emptySubtitle}>You have not submitted any claims</Text>
+            <MaterialCommunityIcons name="file-document-outline" size={48} color={theme.textSecondary} />
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>No claims</Text>
+            <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>You have not submitted any claims</Text>
           </View>
         ) : (
           claims.map(renderClaimCard)
@@ -485,7 +485,7 @@ export default function InsuranceScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: theme.text }]}>Travel Insurance</Text>
         <View style={{ width: 40 }} />
@@ -512,7 +512,7 @@ export default function InsuranceScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
   header: {
     flexDirection: 'row',
@@ -520,18 +520,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 20, fontWeight: '700', color: COLORS.gray900 },
+  title: { fontSize: 20, fontWeight: '700' },
   content: { padding: 16 },
 
   // Tabs
   tabs: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
@@ -540,11 +537,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: COLORS.gray100,
     alignItems: 'center',
   },
   tabActive: { backgroundColor: COLORS.primary },
-  tabText: { fontSize: 13, fontWeight: '600', color: COLORS.gray600 },
+  tabText: { fontSize: 13, fontWeight: '600' },
   tabTextActive: { color: COLORS.white },
 
   // Section
@@ -554,12 +550,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900, marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
   compareToggle: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
 
   // Plan Card
   planCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
@@ -575,14 +570,14 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   planHeaderText: { flex: 1 },
-  planTier: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  planCoverage: { fontSize: 13, color: COLORS.gray500, marginTop: 2 },
+  planTier: { fontSize: 18, fontWeight: '700' },
+  planCoverage: { fontSize: 13, marginTop: 2 },
   planPriceRow: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 12 },
   planPrice: { fontSize: 24, fontWeight: '700' },
-  planPriceSub: { fontSize: 13, color: COLORS.gray500, marginLeft: 4 },
+  planPriceSub: { fontSize: 13, marginLeft: 4 },
   benefitsList: { marginBottom: 16 },
   benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  benefitText: { fontSize: 13, color: COLORS.gray700, flex: 1 },
+  benefitText: { fontSize: 13, flex: 1 },
   purchaseButton: {
     paddingVertical: 14,
     borderRadius: 10,
@@ -592,8 +587,7 @@ const styles = StyleSheet.create({
 
   // Compare
   compareContainer: { marginBottom: 16 },
-  compareRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.gray100 },
-  compareRowAlt: { backgroundColor: COLORS.gray50 },
+  compareRow: { flexDirection: 'row', borderBottomWidth: 1 },
   compareCell: {
     width: 100,
     paddingVertical: 10,
@@ -602,13 +596,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   compareLabelCell: { width: 140, alignItems: 'flex-start' },
-  compareHeaderText: { fontSize: 13, fontWeight: '700', color: COLORS.gray900 },
-  compareLabelText: { fontSize: 12, color: COLORS.gray700 },
-  compareValueText: { fontSize: 12, fontWeight: '600', color: COLORS.gray900 },
+  compareHeaderText: { fontSize: 13, fontWeight: '700' },
+  compareLabelText: { fontSize: 12 },
+  compareValueText: { fontSize: 12, fontWeight: '600' },
 
   // Policy Card
   policyCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 10,
@@ -622,19 +615,18 @@ const styles = StyleSheet.create({
   },
   policyBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   policyBadgeText: { fontSize: 11, fontWeight: '700' },
-  policyTier: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
+  policyTier: { fontSize: 16, fontWeight: '700' },
   policyDetails: {},
   policyDetailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  policyLabel: { fontSize: 13, color: COLORS.gray500 },
-  policyValue: { fontSize: 13, fontWeight: '600', color: COLORS.gray900 },
+  policyLabel: { fontSize: 13 },
+  policyValue: { fontSize: 13, fontWeight: '600' },
 
   // Claim Card
   claimCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 10,
@@ -646,28 +638,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  claimAmount: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
-  claimDescription: { fontSize: 13, color: COLORS.gray700, marginBottom: 6 },
-  claimDate: { fontSize: 12, color: COLORS.gray400 },
+  claimAmount: { fontSize: 16, fontWeight: '700' },
+  claimDescription: { fontSize: 13, marginBottom: 6 },
+  claimDate: { fontSize: 12 },
 
   // Claim Form
   claimForm: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
     ...SHADOWS.small,
   },
-  formTitle: { fontSize: 16, fontWeight: '700', color: COLORS.gray900, marginBottom: 12 },
+  formTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 14,
-    color: COLORS.gray900,
-    backgroundColor: COLORS.gray50,
     marginBottom: 12,
   },
   textArea: { minHeight: 100, textAlignVertical: 'top' },
@@ -681,16 +669,7 @@ const styles = StyleSheet.create({
 
   // Error / Empty
   errorContainer: { alignItems: 'center', paddingVertical: 60 },
-  errorText: { fontSize: 15, color: COLORS.gray600, marginTop: 12, textAlign: 'center' },
-  retryButton: {
-    marginTop: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-  },
-  retryText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
-  emptySubtitle: { fontSize: 13, color: COLORS.gray500, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtitle: { fontSize: 13, marginTop: 4, textAlign: 'center' },
 });
