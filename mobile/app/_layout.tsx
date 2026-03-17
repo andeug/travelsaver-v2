@@ -58,6 +58,8 @@ function ThemedStack() {
         <Stack.Screen name="itinerary" />
         <Stack.Screen name="compare" />
         <Stack.Screen name="checklist" />
+        <Stack.Screen name="buddies" />
+        <Stack.Screen name="share-trip" />
         <Stack.Screen name="+not-found" />
       </Stack>
     </>

@@ -13,6 +13,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -44,6 +45,8 @@ export default function CommunityTabScreen() {
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [postTitle, setPostTitle] = useState('');
   const [postContent, setPostContent] = useState('');
+  const [postImageUrl, setPostImageUrl] = useState('');
+  const [postDestinationTag, setPostDestinationTag] = useState('');
   const [creating, setCreating] = useState(false);
 
   // Comments modal
@@ -109,13 +112,22 @@ export default function CommunityTabScreen() {
     }
     setCreating(true);
     try {
-      await CommunityService.createPost({
+      const createData: any = {
         title: postTitle.trim(),
         content: postContent.trim(),
-      });
+      };
+      if (postImageUrl.trim()) {
+        createData.images = [postImageUrl.trim()];
+      }
+      if (postDestinationTag.trim()) {
+        createData.tags = [postDestinationTag.trim()];
+      }
+      await CommunityService.createPost(createData);
       Alert.alert('Success', 'Post created!');
       setPostTitle('');
       setPostContent('');
+      setPostImageUrl('');
+      setPostDestinationTag('');
       setShowCreatePost(false);
       fetchPosts();
     } catch (e: any) {
@@ -200,12 +212,20 @@ export default function CommunityTabScreen() {
       </Text>
 
       {post.images && post.images.length > 0 ? (
-        <View style={[styles.postImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
-          <MaterialCommunityIcons name="image-multiple" size={32} color={theme.textSecondary} />
-          <Text style={[styles.postImageCount, { color: theme.textSecondary }]}>
-            {post.images.length} photo{post.images.length !== 1 ? 's' : ''}
-          </Text>
-        </View>
+        post.images[0] && post.images[0].startsWith('http') ? (
+          <Image
+            source={{ uri: post.images[0] }}
+            style={styles.postImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={[styles.postImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
+            <MaterialCommunityIcons name="image-multiple" size={32} color={theme.textSecondary} />
+            <Text style={[styles.postImageCount, { color: theme.textSecondary }]}>
+              {post.images.length} photo{post.images.length !== 1 ? 's' : ''}
+            </Text>
+          </View>
+        )
       ) : null}
 
       {post.tags && post.tags.length > 0 ? (
@@ -388,10 +408,27 @@ export default function CommunityTabScreen() {
                 maxLength={2000}
               />
 
-              <TouchableOpacity style={styles.addImageButton}>
-                <MaterialCommunityIcons name="image-plus" size={20} color={theme.primary} />
-                <Text style={[styles.addImageText, { color: theme.primary }]}>Add Photo</Text>
-              </TouchableOpacity>
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Image URL (optional)</Text>
+              <TextInput
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
+                placeholder="https://example.com/image.jpg"
+                placeholderTextColor={theme.textSecondary}
+                value={postImageUrl}
+                onChangeText={setPostImageUrl}
+                autoCapitalize="none"
+                keyboardType="url"
+                maxLength={500}
+              />
+
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Destination Tag (optional)</Text>
+              <TextInput
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
+                placeholder="e.g. Mombasa, Nairobi, Zanzibar..."
+                placeholderTextColor={theme.textSecondary}
+                value={postDestinationTag}
+                onChangeText={setPostDestinationTag}
+                maxLength={50}
+              />
 
               <TouchableOpacity
                 style={[
@@ -588,6 +625,12 @@ const styles = StyleSheet.create({
   destinationBadgeText: { fontSize: 11, fontWeight: '600' },
   postTitle: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
   postContent: { fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  postImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 10,
+    marginBottom: 8,
+  },
   postImagePlaceholder: {
     height: 160,
     borderRadius: 10,

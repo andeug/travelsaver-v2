@@ -181,6 +181,7 @@ export default function HomeScreen() {
     { icon: 'compare-horizontal', label: 'Compare', onPress: () => router.push('/compare'), color: '#EC4899' },
     { icon: 'clipboard-check', label: 'Checklist', onPress: () => router.push('/checklist'), color: '#14B8A6' },
     { icon: 'calendar-clock', label: 'Itinerary', onPress: () => router.push('/itinerary'), color: '#F97316' },
+    { icon: 'account-heart', label: 'Travel Buddies', onPress: () => router.push('/buddies'), color: '#06B6D4' },
     { icon: 'tag-multiple', label: 'Deals', onPress: () => router.push('/(tabs)/destinations'), color: '#EF4444' },
   ];
 
