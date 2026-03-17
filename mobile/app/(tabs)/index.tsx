@@ -21,6 +21,7 @@ import { useBookingsStore } from '../../stores/bookingsStore';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
 import { EmptyState } from '../../components/EmptyState';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
+import { AnimatedNumber } from '../../components/AnimatedNumber';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.7;
@@ -182,24 +183,57 @@ export default function HomeScreen() {
 
         {/* Quick Stats Row */}
         <View style={styles.statsRow}>
-          <TouchableOpacity style={styles.statCard} onPress={() => router.push('/(tabs)/wallet')}>
+          <TouchableOpacity
+            style={styles.statCard}
+            onPress={() => router.push('/(tabs)/wallet')}
+            accessibilityLabel={`Wallet balance: ${walletCurrency} ${walletBalance.toLocaleString()}`}
+            accessibilityRole="button"
+          >
             <MaterialCommunityIcons name="wallet" size={22} color={COLORS.primary} />
             <Text style={styles.statLabel}>Balance</Text>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {walletCurrency} {walletBalance.toLocaleString()}
-            </Text>
+            <AnimatedNumber
+              value={walletBalance}
+              type="currency"
+              prefix={walletCurrency}
+              style={styles.statValue}
+            />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.statCard} onPress={() => router.push('/(tabs)/savings')}>
+          <TouchableOpacity
+            style={styles.statCard}
+            onPress={() => router.push('/(tabs)/savings')}
+            accessibilityLabel={`Savings: ${savingsProgress > 0 ? `${Math.round(savingsProgress * 100)} percent` : `${walletCurrency} ${totalSavings.toLocaleString()}`}`}
+            accessibilityRole="button"
+          >
             <MaterialCommunityIcons name="piggy-bank" size={22} color={COLORS.success} />
             <Text style={styles.statLabel}>Savings</Text>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {savingsProgress > 0 ? `${Math.round(savingsProgress * 100)}%` : `${walletCurrency} ${totalSavings.toLocaleString()}`}
-            </Text>
+            {savingsProgress > 0 ? (
+              <AnimatedNumber
+                value={Math.round(savingsProgress * 100)}
+                type="percent"
+                style={styles.statValue}
+              />
+            ) : (
+              <AnimatedNumber
+                value={totalSavings}
+                type="currency"
+                prefix={walletCurrency}
+                style={styles.statValue}
+              />
+            )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.statCard} onPress={() => router.push('/(tabs)/destinations')}>
+          <TouchableOpacity
+            style={styles.statCard}
+            onPress={() => router.push('/(tabs)/destinations')}
+            accessibilityLabel={`Active bookings: ${activeBookings.length}`}
+            accessibilityRole="button"
+          >
             <MaterialCommunityIcons name="airplane" size={22} color={COLORS.info} />
             <Text style={styles.statLabel}>Bookings</Text>
-            <Text style={styles.statValue}>{activeBookings.length}</Text>
+            <AnimatedNumber
+              value={activeBookings.length}
+              type="count"
+              style={styles.statValue}
+            />
           </TouchableOpacity>
         </View>
 
@@ -331,6 +365,8 @@ export default function HomeScreen() {
                 style={styles.quickActionButton}
                 onPress={action.onPress}
                 activeOpacity={0.7}
+                accessibilityLabel={action.label}
+                accessibilityRole="button"
               >
                 <View style={styles.quickActionIcon}>
                   <MaterialCommunityIcons name={action.icon} size={28} color={COLORS.primary} />

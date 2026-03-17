@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import {
   CommunityService,
@@ -76,6 +77,7 @@ export default function CommunityTabScreen() {
   }, [fetchPosts]);
 
   const handleLike = async (postId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       const result = await CommunityService.likePost(postId);
       setPosts((prev) =>

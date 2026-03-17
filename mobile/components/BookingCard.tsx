@@ -67,6 +67,8 @@ export const BookingCard: React.FC<BookingCardProps> = ({
       style={styles.card}
       onPress={onPress}
       activeOpacity={0.7}
+      accessibilityLabel={`Booking: ${destinationName} in ${location}. ${formattedCheckIn} to ${formattedCheckOut}. Status: ${statusText}. Price: $${totalPrice}`}
+      accessibilityRole="button"
     >
       <View style={styles.imageContainer}>
         <Image source={imageUrl} style={styles.image} />

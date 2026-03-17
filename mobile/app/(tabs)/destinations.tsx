@@ -140,7 +140,11 @@ export default function DestinationsScreen() {
           ) : (
             <View style={styles.grid}>
               {filtered.map((dest) => (
-                <View key={dest.id} style={styles.destCard}>
+                <View
+                  key={dest.id}
+                  style={styles.destCard}
+                  accessibilityLabel={`${dest.name}, ${dest.country}. From KES ${(dest.price_from || 0).toLocaleString()}. Rating ${dest.rating || '4.5'}`}
+                >
                   <View style={styles.destCardIcon}>
                     <MaterialCommunityIcons name="map-marker" size={32} color={COLORS.primary} />
                   </View>

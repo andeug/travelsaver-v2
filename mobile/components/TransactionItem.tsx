@@ -35,7 +35,10 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   const iconColor = isIncome ? COLORS.success : COLORS.gray500;
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      accessibilityLabel={`${description}, ${category}. ${displayAmount} on ${formattedDate}`}
+    >
       <View style={[styles.iconContainer, { backgroundColor: `${iconColor}20` }]}>
         <MaterialCommunityIcons name={icon as any} size={24} color={iconColor} />
       </View>

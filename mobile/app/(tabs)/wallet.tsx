@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useWalletStore } from '../../stores/walletStore';
 
@@ -34,6 +35,7 @@ export default function WalletScreen() {
     setRefreshing(true);
     await refreshWallet();
     setRefreshing(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [refreshWallet]);
 
   const totalIncome = transactions
@@ -61,7 +63,7 @@ export default function WalletScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
       >
-        <View style={styles.balanceCard}>
+        <View style={styles.balanceCard} accessibilityLabel={`Available balance: ${currency} ${balance.toLocaleString()}`}>
           <Text style={styles.balanceLabel}>Available Balance</Text>
           <Text style={styles.balanceAmount}>{currency} {balance.toLocaleString()}</Text>
 
@@ -99,7 +101,11 @@ export default function WalletScreen() {
           {transactions.length === 0 ? (
             <Text style={{ padding: 16, color: COLORS.gray500, textAlign: 'center' }}>No transactions yet</Text>
           ) : transactions.map((tx) => (
-            <View key={tx.id} style={styles.txRow}>
+            <View
+              key={tx.id}
+              style={styles.txRow}
+              accessibilityLabel={`${tx.description || tx.type || 'Transaction'}, ${isIncome(tx) ? 'received' : 'spent'} ${currency} ${Math.abs(tx.amount || 0).toLocaleString()}`}
+            >
               <MaterialCommunityIcons
                 name={getTxIcon(tx) as any}
                 size={24}

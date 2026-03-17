@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { COLORS } from '../../constants/colors';
 import { ApiClient } from '../../services/api';
 
@@ -30,6 +31,7 @@ export default function TopUpScreen() {
 
   const handlePresetAmount = (value: number) => {
     setAmount(value.toString());
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
   const [processing, setProcessing] = useState(false);

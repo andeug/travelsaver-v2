@@ -45,6 +45,8 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
       style={[styles.card, compact && styles.compactCard]}
       onPress={onPress}
       activeOpacity={0.7}
+      accessibilityLabel={`${name}, ${country}. ${currency}${price} per night. Rating ${rating.toFixed(1)}${reviewCount > 0 ? `, ${reviewCount} reviews` : ''}`}
+      accessibilityRole="button"
     >
       <View style={styles.imageContainer}>
         <Image

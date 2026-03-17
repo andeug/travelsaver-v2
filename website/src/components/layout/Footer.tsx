@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plane, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react'
+import { Plane, Facebook, Twitter, Instagram, Youtube, Mail, CreditCard, Smartphone, Globe } from 'lucide-react'
 
 export function Footer() {
   const [email, setEmail] = useState('')
@@ -11,26 +11,69 @@ export function Footer() {
     setEmail('')
   }
 
+  const companyLinks = [
+    { label: 'About', to: '/about' },
+    { label: 'Careers', href: '#' },
+    { label: 'Press', href: '#' },
+    { label: 'Blog', href: '#' },
+  ]
+
+  const productLinks = [
+    { label: 'Destinations', to: '/destinations' },
+    { label: 'Savings Plans', to: '/savings' },
+    { label: 'Travel Guides', to: '/guides' },
+    { label: 'AI Planner', to: '/ai-planner' },
+    { label: 'How It Works', to: '/how-it-works' },
+  ]
+
+  const supportLinks = [
+    { label: 'Help Center', href: '#' },
+    { label: 'Contact Us', to: '/contact' },
+    { label: 'FAQ', href: '#' },
+    { label: 'Community', href: '#' },
+  ]
+
+  const legalLinks = [
+    { label: 'Terms of Service', href: '#' },
+    { label: 'Privacy Policy', href: '#' },
+    { label: 'Cookie Policy', href: '#' },
+    { label: 'Disclaimer', href: '#' },
+  ]
+
+  const socialLinks = [
+    { icon: Twitter, label: 'Twitter', href: '#' },
+    { icon: Instagram, label: 'Instagram', href: '#' },
+    { icon: Facebook, label: 'Facebook', href: '#' },
+    { icon: Youtube, label: 'YouTube', href: '#' },
+  ]
+
   return (
     <footer className="bg-slate-900 text-white pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Newsletter Section */}
         <div className="bg-gradient-brand rounded-xl p-8 mb-12">
-          <div className="max-w-md">
-            <h3 className="text-2xl font-bold mb-2">Get Travel Inspiration</h3>
-            <p className="text-teal-50 mb-4">Subscribe to our newsletter for exclusive deals and travel guides.</p>
-            <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
-              <input
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="flex-1 px-4 py-3 rounded-lg text-slate-900 focus:outline-none"
-                required
-              />
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="max-w-md">
+              <h3 className="text-2xl font-bold mb-2">Get Travel Inspiration</h3>
+              <p className="text-teal-50">
+                Subscribe to our newsletter for exclusive deals, travel guides, and savings tips.
+              </p>
+            </div>
+            <form onSubmit={handleNewsletterSubmit} className="flex gap-2 w-full md:w-auto">
+              <div className="relative flex-1 md:w-72">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-300"
+                  required
+                />
+              </div>
               <button
                 type="submit"
-                className="px-6 py-3 bg-white text-teal-600 font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+                className="px-6 py-3 bg-white text-teal-600 font-semibold rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
               >
                 Subscribe
               </button>
@@ -38,81 +81,138 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Footer Content */}
-        <div className="grid md:grid-cols-5 gap-8 mb-8">
-          {/* Company */}
-          <div>
+        {/* Footer Content - 4 Column Grid + Brand */}
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 mb-12">
+          {/* Brand Column */}
+          <div className="col-span-2">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 bg-gradient-brand rounded-lg flex items-center justify-center">
                 <Plane className="w-5 h-5" />
               </div>
               <span className="font-bold text-lg">TravelSaver</span>
             </div>
-            <p className="text-gray-400 text-sm">Save Smart. Travel Far. Your fintech companion for affordable adventures.</p>
+            <p className="text-gray-400 text-sm mb-6 max-w-xs">
+              Save Smart. Travel Far. Your fintech companion for affordable adventures across Africa and beyond.
+            </p>
+            {/* Social Media Links */}
+            <div className="flex gap-3">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800"
+                  aria-label={social.label}
+                >
+                  <social.icon className="w-5 h-5" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Company */}
+          <div>
+            <h4 className="font-semibold mb-4">Company</h4>
+            <ul className="space-y-2.5 text-sm text-gray-400">
+              {companyLinks.map((link) => (
+                <li key={link.label}>
+                  {link.to ? (
+                    <Link to={link.to} className="hover:text-white transition-colors">
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a href={link.href} className="hover:text-white transition-colors">
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Product */}
           <div>
             <h4 className="font-semibold mb-4">Product</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><Link to="/destinations" className="hover:text-white transition-colors">Destinations</Link></li>
-              <li><Link to="/ai-planner" className="hover:text-white transition-colors">AI Planner</Link></li>
-              <li><Link to="/guides" className="hover:text-white transition-colors">Travel Guides</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-white transition-colors">How It Works</Link></li>
+            <ul className="space-y-2.5 text-sm text-gray-400">
+              {productLinks.map((link) => (
+                <li key={link.label}>
+                  <Link to={link.to} className="hover:text-white transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Company Links */}
+          {/* Support */}
           <div>
-            <h4 className="font-semibold mb-4">Company</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/contact" className="hover:text-white transition-colors">Contact</Link></li>
-              <li><a href="#" className="hover:text-white transition-colors">Blog</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
+            <h4 className="font-semibold mb-4">Support</h4>
+            <ul className="space-y-2.5 text-sm text-gray-400">
+              {supportLinks.map((link) => (
+                <li key={link.label}>
+                  {link.to ? (
+                    <Link to={link.to} className="hover:text-white transition-colors">
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a href={link.href} className="hover:text-white transition-colors">
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Legal */}
           <div>
             <h4 className="font-semibold mb-4">Legal</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Cookie Policy</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Disclaimer</a></li>
+            <ul className="space-y-2.5 text-sm text-gray-400">
+              {legalLinks.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href} className="hover:text-white transition-colors">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
             </ul>
-          </div>
-
-          {/* Social */}
-          <div>
-            <h4 className="font-semibold mb-4">Follow Us</h4>
-            <div className="flex gap-4">
-              <a href="#" className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800">
-                <Facebook className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800">
-                <Twitter className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800">
-                <Instagram className="w-5 h-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800">
-                <Linkedin className="w-5 h-5" />
-              </a>
-            </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-400 text-sm">
-            &copy; 2026 TravelSaver. All rights reserved.
-          </p>
-          <div className="flex items-center gap-1 text-gray-400 text-sm mt-4 md:mt-0">
-            <span>Made with</span>
-            <span className="text-red-500">❤</span>
-            <span>for wanderers worldwide</span>
+        {/* Payment Methods & Bottom Bar */}
+        <div className="border-t border-slate-800 pt-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            {/* Copyright */}
+            <p className="text-gray-400 text-sm">
+              &copy; 2024 TravelSaver. All rights reserved.
+            </p>
+
+            {/* Payment Method Badges */}
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-500 mr-1">We accept:</span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+                <Smartphone className="h-3.5 w-3.5 text-green-400" />
+                M-Pesa
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+                <CreditCard className="h-3.5 w-3.5 text-blue-400" />
+                Visa
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+                <CreditCard className="h-3.5 w-3.5 text-orange-400" />
+                Mastercard
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+                <Globe className="h-3.5 w-3.5 text-blue-300" />
+                PayPal
+              </span>
+            </div>
+
+            {/* Made with love */}
+            <div className="flex items-center gap-1 text-gray-400 text-sm">
+              <span>Made with</span>
+              <span className="text-red-500">&#9829;</span>
+              <span>for wanderers worldwide</span>
+            </div>
           </div>
         </div>
       </div>

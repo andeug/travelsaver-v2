@@ -22,7 +22,11 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   const percentage = Math.min(Math.max(progress, 0), 100);
 
   return (
-    <View>
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(percentage) }}
+      accessibilityLabel={label ? `${label}: ${Math.round(percentage)}%` : `${Math.round(percentage)}% complete`}
+    >
       {(label || showPercentage) && (
         <View style={styles.header}>
           {label && <Text style={styles.label}>{label}</Text>}

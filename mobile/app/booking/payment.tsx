@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService } from '../../services/bookings';
 
@@ -123,6 +124,7 @@ export default function PaymentScreen() {
   const handlePayment = async () => {
     if (!validatePayment()) return;
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowProcessing(true);
     setProcessing(true);
     setProcessingStep(0);
@@ -236,7 +238,13 @@ export default function PaymentScreen() {
                 styles.methodCard,
                 selectedMethod === method.id && styles.methodCardActive,
               ]}
-              onPress={() => setSelectedMethod(method.id)}
+              onPress={() => {
+                setSelectedMethod(method.id);
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }}
+              accessibilityLabel={`${method.name}: ${method.description}${selectedMethod === method.id ? ', selected' : ''}`}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedMethod === method.id }}
             >
               <View style={[
                 styles.methodIconContainer,
@@ -396,6 +404,8 @@ export default function PaymentScreen() {
           style={[styles.payButton, processing && styles.payButtonDisabled]}
           onPress={handlePayment}
           disabled={processing}
+          accessibilityLabel={`Pay KES ${totalAmount.toLocaleString()}`}
+          accessibilityRole="button"
         >
           <MaterialCommunityIcons name="lock" size={18} color={COLORS.white} />
           <Text style={styles.payButtonText}>

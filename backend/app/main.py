@@ -13,6 +13,10 @@ from app.core.database import init_db
 from app.core.config import settings
 from app.core.security import decode_token
 
+from app.middleware.security_headers import SecurityHeadersMiddleware
+from app.middleware.validation import InputValidationMiddleware
+from app.middleware.audit_log import AuditLogMiddleware
+
 logger = logging.getLogger(__name__)
 
 # Prometheus metrics
@@ -85,6 +89,15 @@ app.add_middleware(
 
 # Prometheus metrics middleware
 app.add_middleware(PrometheusMiddleware)
+
+# Audit logging middleware – logs all write operations (POST/PUT/PATCH/DELETE)
+app.add_middleware(AuditLogMiddleware)
+
+# Input validation middleware – size limits, content-type, SQLi/XSS checks
+app.add_middleware(InputValidationMiddleware)
+
+# Security headers middleware – HSTS, CSP, X-Frame-Options, X-Request-ID, etc.
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 # Root endpoint
