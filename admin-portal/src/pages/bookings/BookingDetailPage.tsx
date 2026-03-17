@@ -490,7 +490,7 @@ export default function BookingDetailPage() {
           </button>
           {getStatusIcon(booking.status)}
           <span className={`badge text-lg px-4 py-2 ${getStatusColor(booking.status)}`}>
-            {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+            {booking.status ? booking.status.charAt(0).toUpperCase() + booking.status.slice(1) : 'Unknown'}
           </span>
         </div>
       </div>

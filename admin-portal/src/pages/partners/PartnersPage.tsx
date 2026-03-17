@@ -955,7 +955,7 @@ function PartnerRow({
         <td className="px-6 py-4" onClick={onToggleExpand}>
           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClasses(partner.status)}`}>
             {getStatusIcon(partner.status)}
-            {partner.status.charAt(0).toUpperCase() + partner.status.slice(1)}
+            {partner.status ? partner.status.charAt(0).toUpperCase() + partner.status.slice(1) : 'Unknown'}
           </span>
         </td>
         <td className="px-6 py-4 text-sm text-secondary-600 dark:text-gray-400" onClick={onToggleExpand}>

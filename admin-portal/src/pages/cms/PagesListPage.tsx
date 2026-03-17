@@ -632,7 +632,7 @@ export default function PagesListPage() {
                         ) : (
                           <FileEdit size={12} className="mr-1" />
                         )}
-                        {page.status.charAt(0).toUpperCase() + page.status.slice(1)}
+                        {page.status ? page.status.charAt(0).toUpperCase() + page.status.slice(1) : 'Unknown'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
