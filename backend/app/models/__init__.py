@@ -20,6 +20,7 @@ from app.models.enterprise import (
     Wishlist, ExchangeRate, Referral, RecurringPayment,
 )
 from app.models.referral import ReferralRecord
+from app.models.search_log import SearchLog
 
 __all__ = [
     "User", "UserProfile", "StaffProfile", "ActivityLog", "UserRole", "TwoFactorAuth",
@@ -41,4 +42,5 @@ __all__ = [
     "PriceAlert", "PriceHistory", "InsurancePolicy", "CarbonFootprint",
     "Wishlist", "ExchangeRate", "Referral", "RecurringPayment",
     "ReferralRecord",
+    "SearchLog",
 ]

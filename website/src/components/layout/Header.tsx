@@ -113,6 +113,7 @@ export function Header() {
     { name: 'Destinations', path: '/destinations' },
     { name: 'How It Works', path: '/how-it-works' },
     { name: 'AI Planner', path: '/ai-planner' },
+    { name: 'Deals', path: '/deals' },
     { name: 'Guides', path: '/guides' },
   ]
 

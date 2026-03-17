@@ -39,6 +39,8 @@ const CommunityPage = React.lazy(() => import('./pages/CommunityPage').then(m =>
 const MyTripsPage = React.lazy(() => import('./pages/MyTripsPage').then(m => ({ default: m.MyTripsPage })))
 const ReferralPage = React.lazy(() => import('./pages/ReferralPage').then(m => ({ default: m.ReferralPage })))
 const WishlistPage = React.lazy(() => import('./pages/WishlistPage').then(m => ({ default: m.WishlistPage })))
+const ComparePage = React.lazy(() => import('./pages/ComparePage').then(m => ({ default: m.ComparePage })))
+const DealsPage = React.lazy(() => import('./pages/DealsPage').then(m => ({ default: m.DealsPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -109,6 +111,8 @@ function AppRoutes() {
           <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
           <Route path="/community" element={<AnimatedPage><CommunityPage /></AnimatedPage>} />
           <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
+          <Route path="/compare" element={<AnimatedPage><ComparePage /></AnimatedPage>} />
+          <Route path="/deals" element={<AnimatedPage><DealsPage /></AnimatedPage>} />
           <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>
       </Suspense>

@@ -203,6 +203,54 @@ async def list_destinations(
     return response
 
 
+# ---------------------------------------------------------------------------
+# Price comparison / deals (must be before /{destination_id} to avoid
+# FastAPI interpreting "compare" / "deals" as UUID path params)
+# ---------------------------------------------------------------------------
+
+@router.get("/compare", response_model=None)
+async def compare_destination_prices(
+    ids: str = Query(..., description="Comma-separated destination UUIDs"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Compare prices across multiple destinations.
+
+    Pass a comma-separated list of destination UUIDs. Returns current price,
+    historical average, price trend, and identifies the cheapest and best-value
+    options. No authentication required.
+    """
+    from app.services.price_service import PriceService
+
+    try:
+        dest_ids = [UUID(uid.strip()) for uid in ids.split(",") if uid.strip()]
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID in ids list")
+
+    if not dest_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one destination ID is required")
+
+    service = PriceService(db)
+    result = await service.compare_prices(dest_ids)
+    return result.model_dump()
+
+
+@router.get("/deals")
+async def get_best_deals(
+    limit: int = Query(10, ge=1, le=50),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get destinations with the best deals.
+
+    Returns destinations sorted by discount percentage vs. their historical
+    average price. No authentication required.
+    """
+    from app.services.price_service import PriceService
+
+    service = PriceService(db)
+    deals = await service.get_best_deals(limit=limit)
+    return {"deals": [d.model_dump() for d in deals]}
+
+
 @router.get("/{destination_id}", response_model=DestinationResponse)
 async def get_destination(
     destination_id: UUID,
@@ -486,3 +534,58 @@ async def add_review(
     await db.refresh(review)
 
     return review
+
+
+# ---------------------------------------------------------------------------
+# Price endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/{destination_id}/price-history")
+async def get_price_history(
+    destination_id: UUID,
+    days: int = Query(365, ge=1, le=1095),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get historical prices for a destination.
+
+    Returns price data points over the requested number of days. If no real
+    price-history rows exist, a synthetic history based on seasonality is
+    returned. No authentication required.
+    """
+    from app.services.price_service import PriceService
+
+    service = PriceService(db)
+    try:
+        result = await service.get_price_history(destination_id, days=days)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Destination not found")
+    return result.model_dump()
+
+
+@router.get("/{destination_id}/price-prediction")
+async def get_price_prediction(
+    destination_id: UUID,
+    date: str = Query(..., description="Target date in YYYY-MM-DD format"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get a simple price prediction based on seasonality and demand.
+
+    Returns the predicted price, confidence level, and a booking
+    recommendation. No authentication required.
+    """
+    from datetime import datetime as dt, timezone as tz
+    from app.services.price_service import PriceService
+
+    try:
+        target = dt.fromisoformat(date).replace(tzinfo=tz.utc)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date format. Use YYYY-MM-DD.")
+
+    service = PriceService(db)
+    try:
+        result = await service.get_price_prediction(destination_id, target)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Destination not found")
+    return result.model_dump()
+
+

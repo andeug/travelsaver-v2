@@ -55,6 +55,9 @@ function ThemedStack() {
         <Stack.Screen name="currency" />
         <Stack.Screen name="weather" />
         <Stack.Screen name="referral" />
+        <Stack.Screen name="itinerary" />
+        <Stack.Screen name="compare" />
+        <Stack.Screen name="checklist" />
         <Stack.Screen name="+not-found" />
       </Stack>
     </>
