@@ -1,4 +1,5 @@
 """Enterprise notification endpoints: CRUD, preferences."""
+import uuid as _uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -7,6 +8,23 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
+            val = val.value
+        elif isinstance(val, _uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 from app.core.database import get_db
 from app.models.notification import Notification
@@ -100,12 +118,7 @@ async def list_notifications(
     result = await db.execute(stmt)
     notifications = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=notifications,
-    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(n) for n in notifications]}
 
 
 @router.get("/{notification_id}", response_model=NotificationResponse)

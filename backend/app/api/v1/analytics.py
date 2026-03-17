@@ -367,13 +367,24 @@ async def get_dashboard_stats(
     revenue_result = await db.execute(revenue_stmt)
     total_revenue = revenue_result.scalar() or 0.0
 
+    # Active users today
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    active_stmt = select(func.count(UserModel.id)).where(UserModel.last_login >= today_start)
+    active_result = await db.execute(active_stmt)
+    active_users_today = active_result.scalar() or 0
+
+    # New users today
+    new_stmt = select(func.count(UserModel.id)).where(UserModel.created_at >= today_start)
+    new_result = await db.execute(new_stmt)
+    new_users_today = new_result.scalar() or 0
+
     return DashboardStatsResponse(
         total_users=total_users,
         total_events=total_events,
         total_bookings=total_bookings,
         total_revenue=total_revenue,
-        active_users_today=0,
-        new_users_today=0,
+        active_users_today=active_users_today,
+        new_users_today=new_users_today,
         average_session_duration=0.0,
     )
 

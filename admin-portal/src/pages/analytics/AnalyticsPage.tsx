@@ -18,20 +18,9 @@ import {
 import { TrendingUp, Users, Zap, Loader2, AlertCircle } from 'lucide-react'
 import { analyticsApi } from '../../services/api'
 
-const defaultLineData = [
-  { date: 'Day 1', users: 0, bookings: 0, revenue: 0 },
-]
-
-const defaultPieData = [
-  { name: 'Hotel', value: 45, color: '#0f766e' },
-  { name: 'Flight', value: 30, color: '#14b8a6' },
-  { name: 'Car Rental', value: 15, color: '#99f6e4' },
-  { name: 'Package', value: 10, color: '#5ee7d9' },
-]
-
-const defaultBarData = [
-  { source: 'Direct', users: 0 },
-]
+const defaultLineData: any[] = []
+const defaultPieData: any[] = []
+const defaultBarData: any[] = []
 
 const PIE_COLORS = ['#0f766e', '#14b8a6', '#99f6e4', '#5ee7d9', '#a7f3d0', '#6ee7b7']
 

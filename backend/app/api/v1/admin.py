@@ -1,4 +1,5 @@
 """Enterprise admin endpoints: dashboard, user management, system settings."""
+import uuid as _uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -9,12 +10,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 
 from app.core.database import get_db
-from app.models.user import User, UserRole, StaffProfile
+from app.models.user import User, UserRole, StaffProfile, ActivityLog
 from app.models.booking import Booking
+from app.models.support import Ticket, TicketStatus
 from app.models.content import ThemeConfig
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
+            val = val.value
+        elif isinstance(val, _uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -100,13 +119,17 @@ async def get_admin_dashboard(
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get admin dashboard overview."""
+    from datetime import timedelta, timezone as tz
+
+    today_start = datetime.now(tz.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+
     # Count users
     user_count_stmt = select(func.count(User.id))
     user_result = await db.execute(user_count_stmt)
     total_users = user_result.scalar() or 0
 
     # Count staff
-    staff_count_stmt = select(func.count(User.id)).where(User.is_staff == True)
+    staff_count_stmt = select(func.count(StaffProfile.id))
     staff_result = await db.execute(staff_count_stmt)
     total_staff = staff_result.scalar() or 0
 
@@ -120,14 +143,29 @@ async def get_admin_dashboard(
     revenue_result = await db.execute(revenue_stmt)
     total_revenue = revenue_result.scalar() or 0.0
 
+    # Active users today (users who logged in today)
+    active_stmt = select(func.count(User.id)).where(User.last_login >= today_start)
+    active_result = await db.execute(active_stmt)
+    active_users_today = active_result.scalar() or 0
+
+    # New users today
+    new_stmt = select(func.count(User.id)).where(User.created_at >= today_start)
+    new_result = await db.execute(new_stmt)
+    new_users_today = new_result.scalar() or 0
+
+    # Pending tickets
+    pending_stmt = select(func.count(Ticket.id)).where(Ticket.status.in_([TicketStatus.OPEN, TicketStatus.IN_PROGRESS]))
+    pending_result = await db.execute(pending_stmt)
+    pending_tickets = pending_result.scalar() or 0
+
     return AdminDashboardResponse(
         total_users=total_users,
         total_staff=total_staff,
         total_bookings=total_bookings,
         total_revenue=total_revenue,
-        active_users_today=0,
-        new_users_today=0,
-        pending_tickets=0,
+        active_users_today=active_users_today,
+        new_users_today=new_users_today,
+        pending_tickets=pending_tickets,
         system_health="healthy",
     )
 
@@ -159,12 +197,12 @@ async def list_all_users(
     result = await db.execute(stmt)
     users = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=users,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(u) for u in users],
+    }
 
 
 @router.put("/users/{user_id}/role", status_code=status.HTTP_200_OK)
@@ -259,12 +297,12 @@ async def list_staff(
     result = await db.execute(stmt)
     staff = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=staff,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(s) for s in staff],
+    }
 
 
 @router.get("/staff/{staff_id}", response_model=StaffListResponse)

@@ -50,6 +50,8 @@ class User(Base):
     payment_transactions: Mapped[list["PaymentTransaction"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     payment_methods: Mapped[list["PaymentMethod"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
+    two_factor: Mapped["TwoFactorAuth | None"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
+
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}"
@@ -126,3 +128,17 @@ class ActivityLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     user: Mapped["User"] = relationship(back_populates="activity_logs")
+
+
+class TwoFactorAuth(Base):
+    __tablename__ = "two_factor_auth"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), unique=True)
+    secret_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    backup_codes: Mapped[str | None] = mapped_column(Text)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    user: Mapped["User"] = relationship(back_populates="two_factor")

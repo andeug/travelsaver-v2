@@ -114,6 +114,11 @@ export const supportApi = {
   getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
   faqs: (params?: any) => api.get('/support/faqs', { params }),
   createFaq: (data: any) => api.post('/support/faqs', data),
+  chatSessions: (params?: any) => api.get('/support/chat/sessions', { params }),
+  getChatSession: (id: string) => api.get(`/support/chat/sessions/${id}`),
+  getChatMessages: (id: string) => api.get(`/support/chat/sessions/${id}/messages`),
+  sendChatMessage: (id: string, data: any) => api.post(`/support/chat/sessions/${id}/messages`, data),
+  closeChatSession: (id: string) => api.put(`/support/chat/sessions/${id}/close`),
 }
 
 // CMS

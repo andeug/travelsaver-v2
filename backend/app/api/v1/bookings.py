@@ -1,4 +1,5 @@
 """Enterprise booking management endpoints: trips, hotels, flights, cars."""
+import uuid as _uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -7,6 +8,23 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
+            val = val.value
+        elif isinstance(val, _uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 from app.core.database import get_db
 from app.models.booking import (
@@ -220,12 +238,7 @@ async def list_bookings(
     result = await db.execute(stmt)
     bookings = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=bookings,
-    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(b) for b in bookings]}
 
 
 @router.get("/{booking_id}", response_model=BookingResponse)

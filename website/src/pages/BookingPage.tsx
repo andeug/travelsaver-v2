@@ -3,19 +3,27 @@ import { motion } from 'framer-motion'
 import { Check, ChevronRight, MapPin, Users, Calendar, Hotel, Plane, Car, Shield, Loader2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { bookingsApi, walletApi } from '../services/api'
+import { bookingsApi, walletApi, destinationsApi } from '../services/api'
 
 export function BookingPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const destinationId = searchParams.get('destination') || ''
 
+  const { data: destData } = useQuery({
+    queryKey: ['destination', destinationId],
+    queryFn: () => destinationsApi.get(destinationId),
+    enabled: !!destinationId,
+  })
+
+  const destination = destData?.data
+
   const [currentStep, setCurrentStep] = useState(1)
   const [bookingError, setBookingError] = useState('')
   const [formData, setFormData] = useState({
-    destination: searchParams.get('name') || 'Paris, France',
-    startDate: '2026-06-15',
-    endDate: '2026-06-22',
+    destination: searchParams.get('name') || '',
+    startDate: '',
+    endDate: '',
     travelers: 2,
     hotel: null as number | null,
     flight: null as number | null,
@@ -51,28 +59,31 @@ export function BookingPage() {
     { number: 6, title: 'Review & Pay' },
   ]
 
+  const destName = destination?.name ? `${destination.name}, ${destination.country}` : formData.destination
+  const basePrice = destination?.price_from ?? 10000
+
   const hotels = [
     {
       id: 1,
-      name: 'Le Marais Boutique Hotel',
+      name: `${destName || 'Destination'} Premier Lodge`,
       rating: 4.8,
-      price: 18000,
+      price: Math.round(basePrice * 0.12),
       image: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=400&h=250&fit=crop',
       amenities: ['WiFi', 'Breakfast', 'Pool'],
     },
     {
       id: 2,
-      name: 'Eiffel Tower View Apartment',
+      name: `${destName || 'Destination'} Luxury Suite`,
       rating: 4.9,
-      price: 25000,
+      price: Math.round(basePrice * 0.18),
       image: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=400&h=250&fit=crop',
       amenities: ['Kitchen', 'Balcony', 'WiFi'],
     },
     {
       id: 3,
-      name: 'Budget Hostel Central',
+      name: `${destName || 'Destination'} Budget Stay`,
       rating: 4.5,
-      price: 8500,
+      price: Math.round(basePrice * 0.06),
       image: 'https://images.unsplash.com/photo-1586195538326-c5793b4547f9?w=400&h=250&fit=crop',
       amenities: ['Social Area', 'WiFi', 'Lockers'],
     },
@@ -81,41 +92,45 @@ export function BookingPage() {
   const flights = [
     {
       id: 1,
-      airline: 'Air France',
+      airline: 'Kenya Airways',
       departure: '08:00',
-      arrival: '20:30',
-      duration: '11h 30m',
+      arrival: '14:30',
+      duration: '6h 30m',
       stops: 'Direct',
-      price: 52000,
+      price: Math.round(basePrice * 0.35),
       seats: 8,
     },
     {
       id: 2,
-      airline: 'Lufthansa',
+      airline: 'Ethiopian Airlines',
       departure: '14:00',
-      arrival: '04:30+1',
-      duration: '12h 30m',
+      arrival: '22:30',
+      duration: '8h 30m',
       stops: '1 Stop',
-      price: 38000,
+      price: Math.round(basePrice * 0.25),
       seats: 12,
     },
     {
       id: 3,
-      airline: 'British Airways',
+      airline: 'RwandAir',
       departure: '18:00',
-      arrival: '06:00+1',
-      duration: '11h 00m',
+      arrival: '00:30+1',
+      duration: '6h 30m',
       stops: 'Direct',
-      price: 59000,
+      price: Math.round(basePrice * 0.40),
       seats: 5,
     },
   ]
 
-  const nights = 7
+  const nights = formData.startDate && formData.endDate
+    ? Math.max(1, Math.ceil((new Date(formData.endDate).getTime() - new Date(formData.startDate).getTime()) / 86400000))
+    : 1
   const hotelPrice = formData.hotel ? hotels[formData.hotel - 1].price * nights : 0
   const flightPrice = formData.flight ? flights[formData.flight - 1].price : 0
-  const carRentalPrice = formData.carRental ? 4500 * nights : 0
-  const insurancePrice = formData.insurance ? 12000 : 0
+  const carDailyRate = Math.round(basePrice * 0.03)
+  const insuranceFee = Math.round(basePrice * 0.08)
+  const carRentalPrice = formData.carRental ? carDailyRate * nights : 0
+  const insurancePrice = formData.insurance ? insuranceFee : 0
   const totalPrice = hotelPrice + flightPrice + carRentalPrice + insurancePrice
 
   const handleCompleteBooking = () => {
@@ -146,8 +161,7 @@ export function BookingPage() {
               <label className="block text-sm font-semibold mb-2">Destination</label>
               <input
                 type="text"
-                value={formData.destination}
-                onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
+                value={destName || formData.destination}
                 className="input-field"
                 disabled
               />
@@ -298,7 +312,7 @@ export function BookingPage() {
                 />
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold mb-1">Add Car Rental</h3>
-                  <p className="text-gray-600">KES 4,500 per day (7 days = KES {(4500 * 7).toLocaleString()})</p>
+                  <p className="text-gray-600">KES {carDailyRate.toLocaleString()} per day ({nights} days = KES {carRentalPrice.toLocaleString()})</p>
                 </div>
               </div>
             </div>
@@ -346,7 +360,7 @@ export function BookingPage() {
                   <h3 className="text-lg font-semibold mb-1">Travel Insurance</h3>
                   <p className="text-gray-600">Covers cancellation, medical, and lost luggage</p>
                 </div>
-                <div className="text-xl font-bold text-teal-600">+KES 12,000</div>
+                <div className="text-xl font-bold text-teal-600">+KES {insuranceFee.toLocaleString()}</div>
               </div>
             </div>
             {formData.insurance && (
@@ -522,7 +536,7 @@ export function BookingPage() {
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-gray-500" />
-                  <span>{formData.destination}</span>
+                  <span>{destName || formData.destination || 'Select destination'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-gray-500" />

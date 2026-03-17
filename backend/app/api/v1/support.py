@@ -443,6 +443,41 @@ async def create_faq(
 
 
 # Endpoints - Live Chat
+@router.get("/chat/sessions")
+async def list_chat_sessions(
+    status_filter: Optional[str] = Query(None, alias="status"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPPORT_AGENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """List live chat sessions (staff only)."""
+    from sqlalchemy.orm import selectinload as sl
+
+    stmt = select(LiveChatSession)
+    if status_filter:
+        stmt = stmt.where(LiveChatSession.status == status_filter)
+
+    count_stmt = select(func.count(LiveChatSession.id))
+    if status_filter:
+        count_stmt = count_stmt.where(LiveChatSession.status == status_filter)
+    total = (await db.execute(count_stmt)).scalar() or 0
+
+    stmt = stmt.options(sl(LiveChatSession.user)).order_by(desc(LiveChatSession.created_at)).offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    sessions = result.scalars().all()
+
+    items = []
+    for s in sessions:
+        d = to_dict(s)
+        if s.user:
+            d["user_name"] = f"{s.user.first_name} {s.user.last_name}"
+            d["user_email"] = s.user.email
+        items.append(d)
+
+    return {"total": total, "skip": skip, "limit": limit, "items": items}
+
+
 @router.post("/chat/sessions", status_code=status.HTTP_201_CREATED)
 async def create_chat_session(
     db: AsyncSession = Depends(get_db),

@@ -1,4 +1,5 @@
 """Enterprise wallet management endpoints: top-up, payments, transfers, balance."""
+import uuid as _uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User
 from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/wallet", tags=["wallet"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
+            val = val.value
+        elif isinstance(val, _uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -333,12 +351,12 @@ async def get_transaction_history(
     trans_result = await db.execute(trans_stmt)
     transactions = trans_result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=transactions,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(t) for t in transactions],
+    }
 
 
 @router.get("/balance", response_model=dict)

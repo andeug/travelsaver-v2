@@ -96,6 +96,7 @@ class LiveChatSession(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     satisfaction_rating: Mapped[int | None] = mapped_column(Integer)
 
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
     messages: Mapped[list["ChatMessage"]] = relationship(back_populates="session", cascade="all, delete-orphan")
 
 

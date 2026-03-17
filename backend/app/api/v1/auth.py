@@ -1,12 +1,17 @@
-"""Enterprise authentication endpoints: register, login, refresh token, password management."""
+"""Enterprise authentication endpoints: register, login, refresh token, password management, 2FA."""
+import json
+import hashlib
+import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 from uuid import UUID
 
+import pyotp
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.security import (
@@ -16,7 +21,8 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
 )
-from app.models.user import User, UserRole, UserProfile, ActivityLog
+from app.models.user import User, UserRole, UserProfile, ActivityLog, TwoFactorAuth
+from app.models.savings import Wallet
 from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -49,7 +55,13 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     is_verified: bool
+    is_2fa_enabled: bool = False
     created_at: datetime
+    wallet_balance: Optional[float] = None
+    wallet_currency: str = "KES"
+    tier: Optional[str] = None
+    points_balance: int = 0
+    phone: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -101,6 +113,10 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db))
     # Create user profile
     profile = UserProfile(user_id=user.id)
     db.add(profile)
+
+    # Create wallet
+    wallet = Wallet(user_id=user.id, balance=0.0, currency="KES")
+    db.add(wallet)
     await db.commit()
 
     # Generate tokens
@@ -113,16 +129,14 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db))
     )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login")
 async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
-    """Authenticate user and return JWT tokens."""
-    # Find user by email
-    stmt = select(User).where(User.email == request.email)
+    """Authenticate user and return JWT tokens. If 2FA enabled, returns temp_token instead."""
+    stmt = select(User).where(User.email == request.email).options(selectinload(User.two_factor))
     result = await db.execute(stmt)
     user = result.scalars().first()
 
     if not user or not verify_password(request.password, user.hashed_password):
-        # Increment failed attempts if user exists
         if user:
             user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
             if user.failed_login_attempts >= 5:
@@ -134,42 +148,37 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         )
 
     if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is inactive",
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive")
 
     if user.locked_until and user.locked_until > datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is locked. Try again later.",
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is locked. Try again later.")
 
-    # Update login info
+    # Check 2FA
+    if user.is_2fa_enabled and user.two_factor and user.two_factor.is_enabled:
+        temp_token = create_access_token(
+            data={"sub": str(user.id), "type": "2fa_temp"},
+            expires_delta=timedelta(minutes=5),
+        )
+        return {
+            "requires_2fa": True,
+            "temp_token": temp_token,
+            "method": "totp",
+        }
+
+    # No 2FA — normal login
     user.last_login = datetime.now(timezone.utc)
     user.login_count = (user.login_count or 0) + 1
     user.failed_login_attempts = 0
     user.locked_until = None
-    await db.commit()
 
-    # Create activity log
-    activity = ActivityLog(
-        user_id=user.id,
-        action="login",
-        resource_type="user",
-        resource_id=str(user.id),
-    )
+    activity = ActivityLog(user_id=user.id, action="login", resource_type="user", resource_id=str(user.id))
     db.add(activity)
     await db.commit()
 
-    # Generate tokens
     access_token = create_access_token(data={"sub": str(user.id)})
     refresh_token = create_refresh_token(data={"sub": str(user.id)})
 
-    return TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
-    )
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/refresh", response_model=TokenResponse)
@@ -193,12 +202,42 @@ async def refresh_token(request: RefreshTokenRequest):
     )
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me")
 async def get_current_user_info(
     current_user: User = Depends(get_current_user),
-) -> User:
-    """Get current user information."""
-    return current_user
+    db: AsyncSession = Depends(get_db),
+):
+    """Get current user information with wallet and profile."""
+    from sqlalchemy.orm import selectinload
+    stmt = select(User).where(User.id == current_user.id).options(
+        selectinload(User.profile),
+        selectinload(User.wallet),
+    )
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    response = {
+        "id": str(user.id),
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "role": user.role.value if hasattr(user.role, 'value') else user.role,
+        "is_active": user.is_active,
+        "is_verified": user.is_verified,
+        "is_2fa_enabled": user.is_2fa_enabled,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+        "wallet_balance": user.wallet.balance if user.wallet else 0.0,
+        "wallet_currency": user.wallet.currency if user.wallet else "KES",
+    }
+    if user.profile:
+        response["tier"] = user.profile.tier
+        response["points_balance"] = user.profile.points_balance
+        response["phone"] = user.profile.phone
+        response["country"] = user.profile.country
+        response["city"] = user.profile.city
+        response["avatar_url"] = user.profile.avatar_url
+
+    return response
 
 
 @router.post("/change-password", status_code=status.HTTP_200_OK)
@@ -262,3 +301,214 @@ async def forgot_password(
 
     # TODO: Send reset link via email
     return {"message": "If the email exists, a password reset link has been sent."}
+
+
+# ── 2FA Management Endpoints ──────────────────────────────────────────────────
+
+class TwoFactorSetupResponse(BaseModel):
+    secret: str
+    qr_uri: str
+
+
+class TwoFactorCodeRequest(BaseModel):
+    code: str
+
+
+class TwoFactorValidateRequest(BaseModel):
+    temp_token: str
+    code: str
+
+
+class TwoFactorRecoverRequest(BaseModel):
+    temp_token: str
+    backup_code: str
+
+
+@router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
+async def setup_2fa(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate TOTP secret and QR code URI for 2FA setup."""
+    if current_user.is_2fa_enabled:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is already enabled")
+
+    secret = pyotp.random_base32()
+    totp = pyotp.TOTP(secret)
+    qr_uri = totp.provisioning_uri(name=current_user.email, issuer_name="TravelSaver")
+
+    # Upsert TwoFactorAuth record
+    stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
+    result = await db.execute(stmt)
+    tfa = result.scalars().first()
+
+    if tfa:
+        tfa.secret_key = secret
+        tfa.is_enabled = False
+    else:
+        tfa = TwoFactorAuth(user_id=current_user.id, secret_key=secret, is_enabled=False)
+        db.add(tfa)
+
+    await db.commit()
+    return TwoFactorSetupResponse(secret=secret, qr_uri=qr_uri)
+
+
+@router.post("/2fa/verify")
+async def verify_2fa(
+    request: TwoFactorCodeRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify TOTP code and enable 2FA."""
+    stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
+    result = await db.execute(stmt)
+    tfa = result.scalars().first()
+
+    if not tfa:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA not set up. Call /2fa/setup first.")
+
+    totp = pyotp.TOTP(tfa.secret_key)
+    if not totp.verify(request.code, valid_window=1):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid TOTP code")
+
+    tfa.is_enabled = True
+    tfa.verified_at = datetime.now(timezone.utc)
+    current_user.is_2fa_enabled = True
+
+    # Generate backup codes
+    codes = [secrets.token_hex(4) for _ in range(10)]
+    tfa.backup_codes = json.dumps([hashlib.sha256(c.encode()).hexdigest() for c in codes])
+
+    await db.commit()
+    return {"message": "2FA enabled successfully", "backup_codes": codes}
+
+
+@router.post("/2fa/validate")
+async def validate_2fa(
+    request: TwoFactorValidateRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Validate TOTP code during login (exchange temp_token + code for full tokens)."""
+    payload = decode_token(request.temp_token)
+    if payload.get("type") != "2fa_temp":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid temp token")
+
+    user_id = payload.get("sub")
+    stmt = select(User).where(User.id == user_id).options(selectinload(User.two_factor))
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user or not user.two_factor:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+    totp = pyotp.TOTP(user.two_factor.secret_key)
+    if not totp.verify(request.code, valid_window=1):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid TOTP code")
+
+    # Complete login
+    user.last_login = datetime.now(timezone.utc)
+    user.login_count = (user.login_count or 0) + 1
+    user.failed_login_attempts = 0
+    user.locked_until = None
+
+    activity = ActivityLog(user_id=user.id, action="login_2fa", resource_type="user", resource_id=str(user.id))
+    db.add(activity)
+    await db.commit()
+
+    access_token = create_access_token(data={"sub": str(user.id)})
+    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post("/2fa/disable")
+async def disable_2fa(
+    request: TwoFactorCodeRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Disable 2FA (requires current TOTP code)."""
+    stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
+    result = await db.execute(stmt)
+    tfa = result.scalars().first()
+
+    if not tfa or not tfa.is_enabled:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is not enabled")
+
+    totp = pyotp.TOTP(tfa.secret_key)
+    if not totp.verify(request.code, valid_window=1):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid TOTP code")
+
+    tfa.is_enabled = False
+    tfa.backup_codes = None
+    current_user.is_2fa_enabled = False
+    await db.commit()
+
+    return {"message": "2FA disabled successfully"}
+
+
+@router.post("/2fa/backup-codes")
+async def regenerate_backup_codes(
+    request: TwoFactorCodeRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Regenerate backup codes (requires current TOTP code)."""
+    stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
+    result = await db.execute(stmt)
+    tfa = result.scalars().first()
+
+    if not tfa or not tfa.is_enabled:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is not enabled")
+
+    totp = pyotp.TOTP(tfa.secret_key)
+    if not totp.verify(request.code, valid_window=1):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid TOTP code")
+
+    codes = [secrets.token_hex(4) for _ in range(10)]
+    tfa.backup_codes = json.dumps([hashlib.sha256(c.encode()).hexdigest() for c in codes])
+    await db.commit()
+
+    return {"backup_codes": codes}
+
+
+@router.post("/2fa/recover")
+async def recover_with_backup_code(
+    request: TwoFactorRecoverRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Use a backup code to login when TOTP device is unavailable."""
+    payload = decode_token(request.temp_token)
+    if payload.get("type") != "2fa_temp":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid temp token")
+
+    user_id = payload.get("sub")
+    stmt = select(User).where(User.id == user_id).options(selectinload(User.two_factor))
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user or not user.two_factor or not user.two_factor.backup_codes:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token or no backup codes")
+
+    code_hash = hashlib.sha256(request.backup_code.encode()).hexdigest()
+    stored_codes = json.loads(user.two_factor.backup_codes)
+
+    if code_hash not in stored_codes:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid backup code")
+
+    # Remove used backup code
+    stored_codes.remove(code_hash)
+    user.two_factor.backup_codes = json.dumps(stored_codes)
+
+    # Complete login
+    user.last_login = datetime.now(timezone.utc)
+    user.login_count = (user.login_count or 0) + 1
+    user.failed_login_attempts = 0
+    user.locked_until = None
+
+    activity = ActivityLog(user_id=user.id, action="login_backup_code", resource_type="user", resource_id=str(user.id))
+    db.add(activity)
+    await db.commit()
+
+    access_token = create_access_token(data={"sub": str(user.id)})
+    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token)

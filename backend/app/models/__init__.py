@@ -1,5 +1,5 @@
 """Import all models for SQLAlchemy table creation."""
-from app.models.user import User, UserProfile, StaffProfile, ActivityLog, UserRole
+from app.models.user import User, UserProfile, StaffProfile, ActivityLog, UserRole, TwoFactorAuth
 from app.models.destination import Destination, DestinationImage, Review
 from app.models.booking import Booking, BookingStatus, BookingType, HotelBooking, FlightBooking, CarBooking, TravelInsurance
 from app.models.savings import Wallet, WalletTransaction, SavingsGoal, Transaction, TransactionType, WalletTransactionType
@@ -20,7 +20,7 @@ from app.models.enterprise import (
 )
 
 __all__ = [
-    "User", "UserProfile", "StaffProfile", "ActivityLog", "UserRole",
+    "User", "UserProfile", "StaffProfile", "ActivityLog", "UserRole", "TwoFactorAuth",
     "Destination", "DestinationImage", "Review",
     "Booking", "BookingStatus", "BookingType", "HotelBooking", "FlightBooking", "CarBooking", "TravelInsurance",
     "SavingsGoal", "Transaction", "Wallet", "WalletTransaction", "TransactionType", "WalletTransactionType",

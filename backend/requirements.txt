@@ -36,3 +36,7 @@ python-dotenv==1.0.0
 
 # Async Support
 aiofiles==23.2.1
+
+# 2FA
+pyotp==2.9.0
+qrcode[pil]==7.4.2

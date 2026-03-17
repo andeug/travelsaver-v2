@@ -24,38 +24,10 @@ import {
   ArrowRight,
   Loader2,
 } from 'lucide-react'
-import { adminApi, bookingsApi, supportApi, analyticsApi } from '../services/api'
+import { adminApi, bookingsApi, supportApi, analyticsApi, destinationsApi } from '../services/api'
 
-const fallbackRevenueData = [
-  { month: 'Jan', revenue: 45000, target: 50000 },
-  { month: 'Feb', revenue: 52000, target: 50000 },
-  { month: 'Mar', revenue: 48000, target: 50000 },
-  { month: 'Apr', revenue: 61000, target: 50000 },
-  { month: 'May', revenue: 55000, target: 50000 },
-  { month: 'Jun', revenue: 67000, target: 50000 },
-  { month: 'Jul', revenue: 72000, target: 50000 },
-  { month: 'Aug', revenue: 78000, target: 50000 },
-  { month: 'Sep', revenue: 85000, target: 50000 },
-  { month: 'Oct', revenue: 92000, target: 50000 },
-  { month: 'Nov', revenue: 98000, target: 50000 },
-  { month: 'Dec', revenue: 105000, target: 50000 },
-]
-
-const fallbackBookingTrends = [
-  { week: 'W1', hotel: 245, flights: 320, car: 180 },
-  { week: 'W2', hotel: 301, flights: 290, car: 210 },
-  { week: 'W3', hotel: 245, flights: 340, car: 220 },
-  { week: 'W4', hotel: 401, flights: 380, car: 280 },
-  { week: 'W5', hotel: 315, flights: 350, car: 250 },
-]
-
-const topDestinations = [
-  { name: 'Maasai Mara, Kenya', bookings: 312, percentage: 26 },
-  { name: 'Zanzibar, Tanzania', bookings: 245, percentage: 21 },
-  { name: 'Cape Town, South Africa', bookings: 198, percentage: 17 },
-  { name: 'Victoria Falls, Zimbabwe', bookings: 156, percentage: 13 },
-  { name: 'Serengeti, Tanzania', bookings: 134, percentage: 11 },
-]
+const emptyRevenueData: { month: string; revenue: number; target: number }[] = []
+const emptyBookingTrends: { week: string; hotel: number; flights: number; car: number }[] = []
 
 const SkeletonBlock = ({ className = '' }: { className?: string }) => (
   <div className={`animate-pulse bg-gray-200 dark:bg-secondary-700 rounded ${className}`} />
@@ -160,6 +132,11 @@ export default function DashboardPage() {
     queryFn: () => analyticsApi.insights(),
   })
 
+  const topDestsQuery = useQuery({
+    queryKey: ['top-destinations'],
+    queryFn: () => destinationsApi.list({ limit: 5, sort_by: 'popularity' }),
+  })
+
   const dashboardData = dashboardQuery.data?.data ?? {}
   const totalUsers = dashboardData.total_users ?? 0
   const activeBookings = dashboardData.active_bookings ?? 0
@@ -177,8 +154,8 @@ export default function DashboardPage() {
   const savingsChange = formatChange(savingsBalance, prevSavings)
 
   const trendsData = trendsQuery.data?.data ?? {}
-  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : fallbackRevenueData
-  const bookingTrendsData = trendsData.booking_trends?.length ? trendsData.booking_trends : fallbackBookingTrends
+  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : emptyRevenueData
+  const bookingTrendsData = trendsData.booking_trends?.length ? trendsData.booking_trends : emptyBookingTrends
 
   const recentBookings = (() => {
     const raw = bookingsQuery.data?.data
@@ -291,24 +268,35 @@ export default function DashboardPage() {
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
             Top Destinations
           </h3>
-          <div className="space-y-3">
-            {topDestinations.map((dest) => (
-              <div key={dest.name}>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">
-                    {dest.name}
-                  </span>
-                  <span className="text-sm font-semibold text-primary-700">{dest.bookings}</span>
-                </div>
-                <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-2">
-                  <div
-                    className="bg-primary-700 h-2 rounded-full transition-all"
-                    style={{ width: `${dest.percentage * 4}%` }}
-                  ></div>
-                </div>
+          {topDestsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : (() => {
+            const raw = topDestsQuery.data?.data
+            const items: any[] = Array.isArray(raw) ? raw : (raw?.items ?? [])
+            const maxReviews = Math.max(...items.map((d: any) => d.review_count || 0), 1)
+            return items.length === 0 ? (
+              <p className="text-secondary-500 text-sm text-center py-4">No destination data yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {items.map((dest: any) => (
+                  <div key={dest.id}>
+                    <div className="flex justify-between mb-1">
+                      <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">
+                        {dest.name}, {dest.country}
+                      </span>
+                      <span className="text-sm font-semibold text-primary-700">{dest.review_count ?? 0}</span>
+                    </div>
+                    <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-2">
+                      <div
+                        className="bg-primary-700 h-2 rounded-full transition-all"
+                        style={{ width: `${((dest.review_count || 0) / maxReviews) * 100}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )
+          })()}
         </div>
       </div>
 

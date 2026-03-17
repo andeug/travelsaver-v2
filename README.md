@@ -1,599 +1,222 @@
-# TravelSaver V2 - Enterprise Travel Booking & Wallet Platform
+# TravelSaver V2 - Enterprise Travel Booking & Savings Platform
 
-TravelSaver V2 is a modern, enterprise-grade travel booking and digital wallet management platform. The system enables users to discover destinations, book travel accommodations, and manage digital wallet payments across a seamlessly integrated ecosystem.
+TravelSaver V2 is a full-stack travel booking and savings platform focused on Kenya and East Africa. It features AI-powered trip planning, digital wallets with M-Pesa integration, TOTP-based 2FA, and a comprehensive admin portal.
 
-## Features
-
-- **User Management**: Secure authentication with JWT tokens, user profiles, and email verification
-- **Destination Discovery**: Browse, search, and filter travel destinations with detailed information
-- **Booking System**: Create, manage, and cancel travel bookings with real-time status tracking
-- **Digital Wallet**: Secure wallet management with multiple payment methods and transaction history
-- **Admin Dashboard**: Comprehensive admin portal for system management and analytics
-- **Real-time Notifications**: WebSocket support for live updates on bookings and wallet transactions
-- **Payment Integration**: Support for Stripe, PayPal, and bank transfers
-- **Multi-currency Support**: Handle transactions in multiple currencies
-- **Rate Limiting**: Built-in protection against abuse
-- **Comprehensive API**: RESTful API with full documentation
-
-## Architecture Diagram
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    External Traffic (80/443)                │
-└────────────────────┬────────────────────────────────────────┘
-                     │
-        ┌────────────▼────────────┐
-        │    Nginx Reverse Proxy   │
-        │  - SSL/TLS Termination   │
-        │  - Request Routing       │
-        │  - Rate Limiting         │
-        └────────┬────────┬────────┘
-                 │        │
-        ┌────────▼────┐   │      ┌──────────────────┐
-        │   Backend    │   │      │  Admin Portal    │
-        │   (FastAPI)  │   │      │   (React)        │
-        │   :8000      │   │      │   :3000          │
-        │              │   │      │                  │
-        │ - REST API   │   │      └──────────────────┘
-        │ - WebSocket  │   │
-        │ - Auth       │   │      ┌──────────────────┐
-        │ - Business   │   └─────▶│    Website       │
-        │   Logic      │          │   (React)        │
-        └────┬───┬─────┘          │   :3001          │
-             │   │                │                  │
-    ┌────────▼─┐ │       ┌────────▼──────────────────┘
-    │   Redis  │ │       │
-    │  Cache   │ │       │
-    │  :6379   │ │       │
-    └──────────┘ │       │
-                 │       │
-        ┌────────▼───────▼──────┐
-        │   PostgreSQL Database  │
-        │   Persistence Layer    │
-        │       :5432            │
-        │                        │
-        │  - Users              │
-        │  - Destinations       │
-        │  - Bookings           │
-        │  - Wallets            │
-        │  - Transactions       │
-        └────────────────────────┘
-```
-
-## Quick Start
+## Quick Start (Docker)
 
 ### Prerequisites
 
 - Docker & Docker Compose 2.0+
+- Node.js 18+ and npm (for mobile app only)
 - Git
-- 2GB RAM minimum
-- 10GB disk space
 
-### Installation & Running
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/travelsaver-v2.git
-   cd travelsaver-v2
-   ```
-
-2. **Configure environment**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
-
-3. **Start the application**
-   ```bash
-   docker-compose up -d
-   ```
-
-4. **Initialize database**
-   ```bash
-   docker-compose exec backend alembic upgrade head
-   docker-compose exec backend python -m scripts.seed_data
-   ```
-
-5. **Access the application**
-   - Website: http://localhost:3001
-   - Admin Portal: http://localhost:3000
-   - API: http://localhost:8000
-   - API Docs: http://localhost:8000/docs
-
-### Demo Credentials
-
-| Role | Email | Password | Notes |
-|------|-------|----------|-------|
-| User | user@example.com | User123!Pass | Standard user account |
-| User | demo@example.com | Demo123!Pass | Demo account with sample bookings |
-| Admin | admin@example.com | Admin123!Pass | Administrator account |
-| Admin | support@example.com | Support123!Pass | Support staff account |
-
-**Note**: Demo credentials are only available after running seed data script.
-
-## Technology Stack
-
-### Frontend
-- **Framework**: React 18+
-- **State Management**: Redux or Context API
-- **HTTP Client**: Axios
-- **Styling**: Tailwind CSS / Material-UI
-- **Build Tool**: Vite / Create React App
-- **Type Safety**: TypeScript (optional)
-
-### Backend
-- **Language**: Python 3.10+
-- **Framework**: FastAPI with async/await
-- **ORM**: SQLAlchemy 2.0
-- **Database**: PostgreSQL 16
-- **Cache**: Redis 7
-- **Authentication**: JWT (JSON Web Tokens)
-- **Validation**: Pydantic v2
-- **API Documentation**: Swagger/OpenAPI
-
-### Infrastructure
-- **Containerization**: Docker & Docker Compose
-- **Reverse Proxy**: Nginx
-- **Load Balancing**: Nginx built-in
-- **Orchestration**: Docker Compose (dev), Kubernetes-ready (prod)
-
-## Project Structure
-
-```
-travelsaver-v2/
-├── backend/                          # FastAPI application
-│   ├── app/
-│   │   ├── main.py                  # Application entry point
-│   │   ├── core/
-│   │   │   ├── config.py            # Configuration management
-│   │   │   ├── security.py          # Authentication & encryption
-│   │   │   └── constants.py         # Application constants
-│   │   ├── models/                  # Database models
-│   │   │   ├── user.py
-│   │   │   ├── destination.py
-│   │   │   ├── booking.py
-│   │   │   ├── wallet.py
-│   │   │   └── review.py
-│   │   ├── schemas/                 # Pydantic request/response models
-│   │   │   ├── user.py
-│   │   │   ├── destination.py
-│   │   │   ├── booking.py
-│   │   │   └── wallet.py
-│   │   ├── routes/                  # API endpoints
-│   │   │   ├── auth.py
-│   │   │   ├── users.py
-│   │   │   ├── destinations.py
-│   │   │   ├── bookings.py
-│   │   │   ├── wallet.py
-│   │   │   └── admin.py
-│   │   ├── services/                # Business logic
-│   │   │   ├── auth_service.py
-│   │   │   ├── booking_service.py
-│   │   │   ├── wallet_service.py
-│   │   │   └── payment_service.py
-│   │   ├── db/
-│   │   │   ├── base.py              # SQLAlchemy base
-│   │   │   ├── session.py           # Database session
-│   │   │   └── migrations/          # Alembic migrations
-│   │   └── middleware/              # Request/response middleware
-│   ├── tests/
-│   │   ├── conftest.py              # Pytest fixtures
-│   │   ├── test_auth.py
-│   │   ├── test_bookings.py
-│   │   ├── test_wallet.py
-│   │   └── test_destinations.py
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── pyproject.toml
-│
-├── admin-portal/                     # React admin dashboard
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── store/
-│   │   ├── hooks/
-│   │   ├── utils/
-│   │   ├── App.tsx
-│   │   └── index.tsx
-│   ├── Dockerfile
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── website/                          # React public website
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── store/
-│   │   ├── hooks/
-│   │   ├── utils/
-│   │   ├── App.tsx
-│   │   └── index.tsx
-│   ├── Dockerfile
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── nginx/
-│   └── default.conf                 # Nginx reverse proxy config
-│
-├── docs/
-│   ├── ARCHITECTURE.md              # System architecture
-│   ├── DEPLOYMENT.md                # Deployment guide
-│   └── API_REFERENCE.md             # API documentation
-│
-├── docker-compose.yml               # Development stack
-├── docker-compose.prod.yml          # Production overrides
-├── .env.example                     # Environment template
-└── README.md                        # This file
-```
-
-## Development Setup
-
-### Install Development Dependencies
+### 1. Start all services
 
 ```bash
-# Backend
-cd backend
-pip install -r requirements.txt
+git clone <repo-url>
+cd travelsaver-v2
+docker compose up -d
+```
 
-# Frontend (Admin Portal)
-cd admin-portal
+This starts 6 containers:
+| Service | URL | Description |
+|---------|-----|-------------|
+| Backend API | http://localhost:8000 | FastAPI + PostgreSQL |
+| API Docs | http://localhost:8000/docs | Swagger UI |
+| Admin Portal | http://localhost:3010 | React admin dashboard |
+| Website | http://localhost:3011 | Customer-facing React site |
+| PostgreSQL | localhost:5434 | Database |
+| Redis | localhost:6381 | Cache |
+
+The database is automatically created and seeded with demo data on first startup.
+
+### 2. Verify everything is running
+
+```bash
+docker compose ps
+# All containers should show "Up" and "healthy"
+```
+
+### 3. Log in
+
+Open http://localhost:3011 (website) or http://localhost:3010 (admin portal).
+
+## Demo Credentials
+
+| Role | Email | Password | 2FA |
+|------|-------|----------|-----|
+| Super Admin | admin@travelsaver.com | Admin@123456 | Enabled (TOTP) |
+| Support Agent | support@travelsaver.com | Support@123456 | Enabled (TOTP) |
+| Content Manager | content@travelsaver.com | Content@123456 | No |
+| Data Analyst | analyst@travelsaver.com | Analyst@123456 | No |
+| Guide Manager | guide.manager@travelsaver.com | Guide@123456 | No |
+| Finance Manager | finance@travelsaver.com | Finance@123456 | No |
+| Demo User | demo@travelsaver.com | Demo@123456 | No |
+| Regular User | jane@example.com | User@123456 | No |
+
+### 2FA Login (Admin & Support)
+
+Admin and Support accounts have TOTP 2FA enabled. When you log in, you'll receive a `temp_token` instead of access tokens. To complete login:
+
+1. The shared demo TOTP secret is: `JBSWY3DPEHPK3PXP`
+2. Use any TOTP app (Google Authenticator, Authy) to generate a code
+3. Call `POST /api/v1/auth/2fa/validate` with `{ "temp_token": "...", "code": "123456" }`
+
+For non-2FA accounts (demo@travelsaver.com, etc.), login returns tokens directly.
+
+## Mobile App (React Native / Expo)
+
+The mobile app runs locally via Expo and connects to the Docker backend.
+
+### Setup
+
+```bash
+cd mobile
+
+# Install dependencies (already done if node_modules exists)
 npm install
 
-# Frontend (Website)
-cd website
-npm install
+# Update API URL to your machine's local IP
+# Edit mobile/constants/config.ts and set BASE_URL to your IP:
+# BASE_URL: 'http://<YOUR_LOCAL_IP>:8000/api/v1'
 ```
 
-### Running Services Individually
+Find your local IP:
+```bash
+# macOS
+ipconfig getifaddr en0
+
+# Linux
+hostname -I | awk '{print $1}'
+```
+
+### Run the app
 
 ```bash
-# Backend development server
-cd backend
-uvicorn app.main:app --reload --port 8000
+cd mobile
 
-# Admin Portal
-cd admin-portal
-npm start
+# Start Expo dev server
+npx expo start
 
-# Website
-cd website
-npm start
+# Options:
+# Press 'w' to open in web browser
+# Press 'i' to open in iOS Simulator (requires Xcode)
+# Press 'a' to open in Android Emulator (requires Android Studio)
+# Scan QR code with Expo Go app on your phone
 ```
 
-### Database Setup
+### Preview on physical device
+
+1. Install **Expo Go** from App Store (iOS) or Play Store (Android)
+2. Make sure your phone and laptop are on the same WiFi network
+3. Run `npx expo start` in the `mobile/` directory
+4. Scan the QR code shown in the terminal with your phone's camera (iOS) or Expo Go app (Android)
+
+### Preview on simulators
+
+**iOS Simulator** (macOS only):
+```bash
+# Install Xcode from App Store, then:
+xcode-select --install
+npx expo start --ios
+```
+
+**Android Emulator**:
+```bash
+# Install Android Studio, create an AVD, then:
+npx expo start --android
+```
+
+## Seed Data Overview
+
+The platform comes pre-seeded with:
+
+- **20 users** with Kenyan names and KES wallets (balance: KES 50,000-200,000)
+- **30 African destinations** (Kenya, Tanzania, Uganda, Rwanda, Ethiopia, South Africa, Morocco, Egypt, etc.)
+- **Destination images** from Unsplash for each destination
+- **15 tourism guides** based in Kenya
+- **5 reward tiers** (Bronze, Silver, Gold, Platinum, Diamond)
+- **Bookings, transactions, tickets, FAQs, notifications, community posts** for each user
+- **Analytics events and AI insights**
+- **Exchange rates** (KES to USD, EUR, GBP, TZS, UGX)
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2 |
+| Database | PostgreSQL 16, asyncpg |
+| Cache | Redis 7 |
+| Auth | JWT (access + refresh tokens), TOTP 2FA (pyotp) |
+| Payments | M-Pesa STK Push, Card (Visa/MC), PayPal, Bank Transfer, Wallet |
+| Admin Portal | React 18, TypeScript, React Query, Tailwind CSS, Recharts |
+| Website | React 18, TypeScript, React Query, Tailwind CSS, Framer Motion |
+| Mobile | React Native (Expo 51), TypeScript, Zustand, Expo Router |
+| Proxy | Nginx |
+| Containers | Docker, Docker Compose |
+
+## API Endpoints
+
+All endpoints are prefixed with `/api/v1`. Full Swagger docs at http://localhost:8000/docs.
+
+| Module | Endpoints | Auth Required |
+|--------|-----------|---------------|
+| Auth | register, login, refresh, me, change-password, forgot-password, 2fa/* | Varies |
+| Users | profile CRUD, update profile | Yes |
+| Destinations | list, get, create, update, delete, reviews, images | Varies |
+| Bookings | list, create, get, update, cancel | Yes |
+| Savings | goals CRUD, deposit, withdraw, auto-save | Yes |
+| Wallet | balance, history, deposit, withdraw, transfer | Yes |
+| Guides | list, get, book, review | Varies |
+| Support | tickets CRUD, FAQs, live chat sessions | Varies |
+| Rewards | tiers, rewards, user rewards | Varies |
+| Community | posts, comments | Yes |
+| Notifications | list, mark read, preferences | Yes |
+| CMS | pages, sections, themes, media | Admin |
+| Analytics | events, insights, reports, dashboard | Admin |
+| Admin | dashboard, user management, staff, settings | Admin |
+| AI | trip planner, recommendations, budget optimizer, safety advisor | Yes |
+| Payments | process, verify, refund | Yes |
+| Communications | logs, preferences | Varies |
+| Enterprise | buddies, weather, advisories, badges, groups, price alerts, insurance, carbon, wishlists, exchange rates, referrals | Varies |
+
+## Resetting the Database
+
+If you need to reset to fresh seed data:
 
 ```bash
-# Create PostgreSQL database
-createdb travelsaver_v2
+# Drop and recreate all tables
+docker compose exec db psql -U travelsaver -d travelsaver_v2 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
-# Run migrations
-alembic upgrade head
-
-# Seed test data
-python -m scripts.seed_data
+# Restart backend to recreate tables and re-seed
+docker compose restart backend
 ```
 
-## Testing
-
-### Run All Tests
+## Rebuilding
 
 ```bash
-cd backend
-pytest
+# Rebuild all containers
+docker compose build --no-cache
+docker compose up -d
 
-# With coverage
-pytest --cov=app
+# Rebuild specific service
+docker compose build backend --no-cache
+docker compose up -d backend
 ```
 
-### Run Specific Test Files
-
-```bash
-pytest tests/test_auth.py          # Authentication tests
-pytest tests/test_bookings.py      # Booking tests
-pytest tests/test_wallet.py        # Wallet tests
-pytest tests/test_destinations.py  # Destination tests
-```
-
-### Run Tests by Category
-
-```bash
-pytest -m auth                     # Auth tests only
-pytest -m booking                  # Booking tests only
-pytest -m wallet                   # Wallet tests only
-pytest -m unit                     # Unit tests only
-pytest -m integration              # Integration tests only
-```
-
-### Generate Coverage Report
-
-```bash
-pytest --cov=app --cov-report=html
-open htmlcov/index.html
-```
-
-## API Documentation
-
-### Accessing API Docs
-
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI Schema**: http://localhost:8000/openapi.json
-
-### API Endpoints Summary
-
-**Authentication**
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - User login
-- `POST /api/auth/refresh` - Refresh access token
-- `POST /api/auth/logout` - User logout
-- `GET /api/auth/me` - Get current user
-
-**Destinations**
-- `GET /api/destinations` - List destinations
-- `GET /api/destinations/search` - Search destinations
-- `GET /api/destinations/{id}` - Get destination details
-- `GET /api/destinations/{id}/reviews` - Get reviews
-
-**Bookings**
-- `POST /api/bookings` - Create booking
-- `GET /api/bookings` - List user bookings
-- `GET /api/bookings/{id}` - Get booking details
-- `PUT /api/bookings/{id}` - Update booking
-- `DELETE /api/bookings/{id}` - Cancel booking
-- `POST /api/bookings/{id}/payment` - Process payment
-
-**Wallet**
-- `GET /api/wallet` - Get wallet balance
-- `GET /api/wallet/transactions` - Get transaction history
-- `POST /api/wallet/topup` - Initiate top-up
-- `POST /api/wallet/topup/{id}/confirm` - Confirm top-up
-- `GET /api/wallet/topup/{id}/status` - Check top-up status
-
-See [API_REFERENCE.md](docs/API_REFERENCE.md) for complete API documentation.
-
-## Deployment
-
-### Quick Deployment
-
-For complete deployment instructions, see [DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-```bash
-# Using production compose file
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-
-# With SSL/TLS
-# Update nginx/default.conf with your domain and certificates
-```
-
-### Environment Variables
-
-Copy `.env.example` to `.env` and update with your values:
-
-```bash
-cp .env.example .env
-nano .env
-```
-
-Key variables to configure:
-- `SECRET_KEY` - FastAPI secret key
-- `JWT_SECRET_KEY` - JWT signing key
-- `DATABASE_URL` - PostgreSQL connection
-- `REDIS_URL` - Redis connection
-- `CORS_ORIGINS` - Allowed frontend origins
-- `STRIPE_API_KEY` - Stripe payment key
-- Email and AWS S3 credentials
-
-## System Architecture
-
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed information on:
-- System components and services
-- Technology stack details
-- Database schema
-- API endpoints
-- Authentication flow
-- Deployment architecture
-- Security considerations
-- Scaling strategies
-
-## Contributing
-
-### Development Workflow
-
-1. Create feature branch: `git checkout -b feature/new-feature`
-2. Make changes and test: `pytest`
-3. Commit changes: `git commit -am 'Add new feature'`
-4. Push to repository: `git push origin feature/new-feature`
-5. Create Pull Request
-
-### Code Standards
-
-- **Backend**: Follow PEP 8, use type hints
-- **Frontend**: Use ESLint and Prettier
-- **Commit Messages**: Use conventional commits
-- **Testing**: Maintain >80% code coverage
-
-### Pull Request Process
-
-1. Update documentation
-2. Add tests for new features
-3. Ensure all tests pass
-4. Update CHANGELOG
-5. Request review from maintainers
-
-## Monitoring & Logging
-
-### View Logs
+## Logs
 
 ```bash
 # All services
-docker-compose logs -f
+docker compose logs -f
 
 # Specific service
-docker-compose logs -f backend
+docker compose logs -f backend
 
-# With time range
-docker-compose logs --since 2024-01-01 --until 2024-01-02
-```
-
-### Health Checks
-
-```bash
-# Check service health
-curl http://localhost/health
-
-# Database health
-docker-compose exec db pg_isready -U travelsaver
-
-# Redis health
-docker-compose exec redis redis-cli ping
-```
-
-### Performance Monitoring
-
-```bash
-# Container resource usage
-docker stats
-
-# Database query logs
-docker-compose logs backend | grep "SELECT\|INSERT\|UPDATE\|DELETE"
-
-# Slow queries
-docker-compose exec db psql -U travelsaver -d travelsaver_v2 -c "SELECT * FROM pg_stat_statements;"
-```
-
-## Troubleshooting
-
-### Common Issues
-
-**Services won't start**
-```bash
-# Check logs
-docker-compose logs backend
-
-# Rebuild images
-docker-compose build --no-cache
-
-# Clear volumes and restart
-docker-compose down -v
-docker-compose up -d
-```
-
-**Database connection errors**
-```bash
-# Verify database is running
-docker-compose ps db
-
-# Reset database
-docker-compose exec db dropdb -U travelsaver travelsaver_v2
-docker-compose exec db createdb -U travelsaver travelsaver_v2
-docker-compose exec backend alembic upgrade head
-```
-
-**Redis connection issues**
-```bash
-# Test connection
-docker-compose exec redis redis-cli ping
-
-# Clear cache
-docker-compose exec redis redis-cli FLUSHALL
-```
-
-**High memory usage**
-```bash
-# Check memory allocation
-docker stats
-
-# Reduce backend workers
-WORKERS=2 docker-compose up -d
-
-# Increase swap space
-sudo fallocate -l 2G /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-```
-
-## Performance Optimization
-
-### Backend Optimization
-- Connection pooling for database
-- Redis caching for frequent queries
-- Async/await for I/O operations
-- Request rate limiting
-
-### Frontend Optimization
-- Code splitting and lazy loading
-- Image optimization
-- Minification and tree-shaking
-- Service workers for offline support
-
-### Database Optimization
-- Index frequently queried columns
-- Query optimization
-- Connection pooling
-- Regular vacuum and analyze
-
-## Security Considerations
-
-- Passwords hashed with bcrypt (rounds: 12)
-- JWT tokens with expiration
-- CORS configured per environment
-- SQL injection prevention via ORM
-- CSRF protection on state-changing operations
-- HTTPS/TLS for production
-- Rate limiting on all endpoints
-- Input validation with Pydantic
-
-## Backup & Recovery
-
-### Regular Backups
-
-```bash
-# Backup database
-docker-compose exec -T db pg_dump -U travelsaver travelsaver_v2 | gzip > backup.sql.gz
-
-# Restore from backup
-gunzip < backup.sql.gz | docker-compose exec -T db psql -U travelsaver travelsaver_v2
-```
-
-### Automated Backups
-
-Set up cron job for daily backups:
-```bash
-0 2 * * * /path/to/backup-script.sh
+# Last 50 lines
+docker compose logs backend --tail=50
 ```
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support & Contact
-
-- **Documentation**: See `/docs` directory
-- **Issue Tracker**: GitHub Issues
-- **Email Support**: support@travelsaver.com
-- **Bug Reports**: issues@travelsaver.com
-
-## Changelog
-
-### Version 2.0.0 (Current)
-- Complete system redesign with microservices architecture
-- Added digital wallet functionality
-- Implemented real-time notifications via WebSocket
-- Enhanced security with JWT and bcrypt
-- Comprehensive API documentation
-- Full test coverage
-- Production-ready Docker setup
-
-### Version 1.0.0
-- Initial release with basic booking functionality
-- Simple user authentication
-- Destination browsing
-
-## Acknowledgments
-
-- FastAPI framework
-- React.js team
-- PostgreSQL database
-- Redis cache
-- Nginx server
-- Docker containerization
+MIT

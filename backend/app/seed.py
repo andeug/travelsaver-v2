@@ -22,6 +22,7 @@ from app.models.analytics import AnalyticsEvent, EventType, AIInsight, InsightTy
 from app.models.community import Post, Comment
 from app.models.payment import PaymentTransaction, PaymentMethod
 from app.models.communication import CommunicationLog, NotificationPreference
+from app.models.user import TwoFactorAuth
 from app.models.enterprise import (
     TravelBuddyRequest, BuddyMatch, DestinationWeather, TravelAdvisory,
     UserBadge, SavingsStreak, GroupSavingsGoal, GroupMember,
@@ -124,6 +125,20 @@ async def seed_database(session: AsyncSession):
             is_available=True, shift_start="08:00", shift_end="17:00",
         )
         session.add(sp)
+
+    # 2FA for admin and support staff (secret: JBSWY3DPEHPK3PXP for demo)
+    twofa_staff = ["admin@travelsaver.com", "support@travelsaver.com"]
+    for email in twofa_staff:
+        u = users[email]
+        tfa = TwoFactorAuth(
+            user_id=u.id,
+            secret_key="JBSWY3DPEHPK3PXP",
+            is_enabled=True,
+            verified_at=now - timedelta(days=30),
+            backup_codes=json.dumps([]),
+        )
+        session.add(tfa)
+        u.is_2fa_enabled = True
 
     await session.flush()
 
