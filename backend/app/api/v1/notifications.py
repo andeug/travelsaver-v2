@@ -157,6 +157,17 @@ async def get_notification_stats(
     )
 
 
+@router.get("/unread-count")
+async def get_unread_count(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get the count of unread notifications."""
+    service = NotificationService(db)
+    count = await service.get_unread_count(current_user.id)
+    return {"unread_count": count, "count": count}
+
+
 @router.get("/{notification_id}", response_model=NotificationResponse)
 async def get_notification(
     notification_id: UUID,

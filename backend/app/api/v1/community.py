@@ -133,9 +133,16 @@ async def list_posts(
     if featured_only:
         stmt = stmt.where(Post.is_featured == True)
 
-    # Count total
-    count_result = await db.execute(select(func.count(Post.id)))
-    total = count_result.scalar()
+    # Count total (matching filters)
+    count_stmt = select(func.count(Post.id))
+    if approved_only:
+        count_stmt = count_stmt.where(Post.is_approved == True)
+    if destination_id:
+        count_stmt = count_stmt.where(Post.destination_id == destination_id)
+    if featured_only:
+        count_stmt = count_stmt.where(Post.is_featured == True)
+    count_result = await db.execute(count_stmt)
+    total = count_result.scalar() or 0
 
     # Sort
     if sort_by == "likes":

@@ -62,13 +62,16 @@ export class NotificationsService {
    * Get unread notification count
    */
   static async getUnreadCount(): Promise<UnreadCountResponse> {
-    const response = await ApiClient.get<UnreadCountResponse>('/notifications/unread-count');
-
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to get unread count');
+    try {
+      const response = await ApiClient.get<UnreadCountResponse>('/notifications/unread-count');
+      if (!response.success || !response.data) {
+        return { count: 0 };
+      }
+      const data = response.data as any;
+      return { count: data.count || data.unread_count || 0 };
+    } catch {
+      return { count: 0 };
     }
-
-    return response.data;
   }
 
   /**

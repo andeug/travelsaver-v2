@@ -76,13 +76,26 @@ export class CommunityService {
     if (filters?.sort_by) params.append('sort_by', filters.sort_by);
 
     const endpoint = `/community/posts?${params.toString()}`;
-    const response = await ApiClient.get<PostListResponse>(endpoint);
+    try {
+      const response = await ApiClient.get<PostListResponse>(endpoint);
 
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to fetch posts');
+      if (!response.success || !response.data) {
+        console.warn('Community posts fetch failed:', response.error);
+        return { posts: [], total: 0, skip: page * limit, limit };
+      }
+
+      // Normalize response - backend returns 'items', mobile expects 'posts'
+      const data = response.data as any;
+      return {
+        posts: data.posts || data.items || [],
+        total: data.total || 0,
+        skip: data.skip || page * limit,
+        limit: data.limit || limit,
+      };
+    } catch (error) {
+      console.warn('Community fetch error:', error);
+      return { posts: [], total: 0, skip: page * limit, limit };
     }
-
-    return response.data;
   }
 
   /**
