@@ -215,7 +215,7 @@ function PostCard({
           <img
             src={post.author.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.first_name}`}
             alt={post.author.first_name}
-            className="w-10 h-10 rounded-full bg-gray-200"
+            className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700"
           />
           <div className="flex-1">
             <p className="font-semibold dark:text-white">{post.author.first_name} {post.author.last_name}</p>
@@ -264,7 +264,7 @@ function PostCard({
                   <img
                     src={comment.author.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.author.first_name}`}
                     alt={comment.author.first_name}
-                    className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0"
+                    className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex-shrink-0"
                   />
                   <div className="bg-gray-50 dark:bg-gray-700 rounded-xl px-4 py-3 flex-1">
                     <p className="font-semibold text-sm dark:text-white">
@@ -401,7 +401,7 @@ export function CommunityPage() {
       {/* Hero */}
       <section className="relative bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 py-20 overflow-hidden">
         <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 left-10 w-64 h-64 bg-white rounded-full blur-3xl" />
+          <div className="absolute top-10 left-10 w-64 h-64 bg-white dark:bg-gray-800 rounded-full blur-3xl" />
           <div className="absolute bottom-5 right-20 w-80 h-80 bg-emerald-300 rounded-full blur-3xl" />
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
@@ -419,7 +419,7 @@ export function CommunityPage() {
             {isAuthenticated && (
               <button
                 onClick={() => setShowCreateForm(true)}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-teal-700 font-bold rounded-xl hover:bg-gray-100 transition-all shadow-lg"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white dark:bg-gray-800 text-teal-700 font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all shadow-lg"
               >
                 <Plus className="w-5 h-5" />
                 Share Your Story
@@ -622,7 +622,7 @@ export function CommunityPage() {
                       <img
                         src={buddy.user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${buddy.user.first_name}`}
                         alt={buddy.user.first_name}
-                        className="w-8 h-8 rounded-full bg-gray-200"
+                        className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700"
                       />
                       <div>
                         <p className="font-semibold text-sm dark:text-white">

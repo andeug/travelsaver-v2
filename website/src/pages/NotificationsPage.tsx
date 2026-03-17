@@ -19,7 +19,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   reward: { icon: Gift, color: 'text-amber-600', bg: 'bg-amber-100' },
   rewards: { icon: Gift, color: 'text-amber-600', bg: 'bg-amber-100' },
   security: { icon: Shield, color: 'text-red-600', bg: 'bg-red-100' },
-  system: { icon: Settings, color: 'text-gray-600', bg: 'bg-gray-100' },
+  system: { icon: Settings, color: 'text-gray-600 dark:text-gray-300', bg: 'bg-gray-100 dark:bg-gray-800' },
   alert: { icon: AlertCircle, color: 'text-orange-600', bg: 'bg-orange-100' },
   promotion: { icon: TrendingUp, color: 'text-teal-600', bg: 'bg-teal-100' },
 }
@@ -114,17 +114,17 @@ export function NotificationsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 flex items-center justify-center">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-4">
           <Loader2 className="w-12 h-12 text-teal-600 animate-spin" />
-          <p className="text-gray-600 text-lg">Loading notifications...</p>
+          <p className="text-gray-600 dark:text-gray-300 text-lg">Loading notifications...</p>
         </motion.div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
@@ -135,7 +135,7 @@ export function NotificationsPage() {
         >
           <div>
             <h1 className="text-3xl font-bold mb-1">Notifications</h1>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-gray-300">
               {unreadCount > 0
                 ? `You have ${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
                 : 'All caught up!'}
@@ -171,7 +171,7 @@ export function NotificationsPage() {
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
                 filter === key
                   ? 'bg-teal-600 text-white shadow-md'
-                  : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -187,11 +187,11 @@ export function NotificationsPage() {
             animate={{ opacity: 1, scale: 1 }}
             className="card p-12 text-center"
           >
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
               <Inbox className="w-10 h-10 text-gray-300" />
             </div>
             <h3 className="text-xl font-bold mb-2">No notifications</h3>
-            <p className="text-gray-500">
+            <p className="text-gray-500 dark:text-gray-400">
               {filter === 'all'
                 ? "You're all caught up! Check back later."
                 : `No ${filter} notifications to display.`}
@@ -210,8 +210,8 @@ export function NotificationsPage() {
                 >
                   <div className="flex items-center gap-3 mb-3">
                     <Calendar className="w-4 h-4 text-gray-400" />
-                    <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">{dateLabel}</h3>
-                    <div className="flex-1 border-t border-gray-200" />
+                    <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{dateLabel}</h3>
+                    <div className="flex-1 border-t border-gray-200 dark:border-gray-700" />
                   </div>
 
                   <div className="space-y-2">
@@ -240,14 +240,14 @@ export function NotificationsPage() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <p className={`font-semibold text-sm ${!isRead ? 'text-gray-900' : 'text-gray-600'}`}>
+                              <p className={`font-semibold text-sm ${!isRead ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                 {notification.title || notification.subject || 'Notification'}
                               </p>
                               <span className="text-xs text-gray-400 whitespace-nowrap flex-shrink-0">
                                 {formatTimeAgo(notification.created_at || notification.date || new Date().toISOString())}
                               </span>
                             </div>
-                            <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">
                               {notification.message || notification.body || notification.content || ''}
                             </p>
                           </div>

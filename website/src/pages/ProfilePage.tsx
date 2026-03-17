@@ -12,7 +12,7 @@ import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../serv
 
 const tierColors: Record<string, string> = {
   bronze: 'bg-amber-100 text-amber-800 border-amber-300',
-  silver: 'bg-gray-100 text-gray-700 border-gray-300',
+  silver: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600',
   gold: 'bg-yellow-100 text-yellow-800 border-yellow-400',
   platinum: 'bg-purple-100 text-purple-800 border-purple-300',
 }
@@ -119,10 +119,10 @@ export function ProfilePage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Please sign in</h2>
-          <p className="text-gray-600 mb-6">You need to be logged in to view your profile.</p>
+          <p className="text-gray-600 dark:text-gray-300 mb-6">You need to be logged in to view your profile.</p>
           <Link to="/login" className="btn-primary">Sign In</Link>
         </div>
       </div>
@@ -136,7 +136,7 @@ export function ProfilePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Profile Header */}
         <motion.div
@@ -213,7 +213,7 @@ export function ProfilePage() {
                 className={`flex items-center gap-2 px-6 py-3 font-semibold border-b-2 transition-colors whitespace-nowrap text-sm ${
                   activeTab === tab.id
                     ? 'border-teal-600 text-teal-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -246,7 +246,7 @@ export function ProfilePage() {
                 </div>
 
                 {recentBookings.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                     <Calendar className="w-10 h-10 mx-auto mb-3 text-gray-300" />
                     <p className="font-semibold mb-2">No bookings yet</p>
                     <p className="text-sm mb-4">Start exploring destinations and book your first trip!</p>
@@ -260,13 +260,13 @@ export function ProfilePage() {
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.05 }}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                        className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                       >
                         <div className="flex-1">
                           <p className="font-semibold text-sm">
                             {booking.destination_name || booking.title || `Booking #${(booking.id || '').slice(0, 8)}`}
                           </p>
-                          <p className="text-xs text-gray-500 mt-0.5">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {booking.check_in || booking.start_date || booking.created_at
                               ? new Date(booking.check_in || booking.start_date || booking.created_at).toLocaleDateString()
                               : 'Date TBD'}
@@ -277,7 +277,7 @@ export function ProfilePage() {
                             KES {(booking.total_amount || booking.amount || 0).toLocaleString()}
                           </span>
                           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                            statusColors[booking.status?.toLowerCase()] || 'bg-gray-100 text-gray-600'
+                            statusColors[booking.status?.toLowerCase()] || 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
                           }`}>
                             {booking.status || 'Pending'}
                           </span>
@@ -301,7 +301,7 @@ export function ProfilePage() {
                 </div>
 
                 {savings.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                     <Target className="w-10 h-10 mx-auto mb-3 text-gray-300" />
                     <p className="font-semibold mb-2">No savings goals yet</p>
                     <p className="text-sm mb-4">Create a goal and start saving towards your next trip!</p>
@@ -322,11 +322,11 @@ export function ProfilePage() {
                         >
                           <div className="flex justify-between items-center mb-2">
                             <span className="font-semibold text-sm">{goal.name || goal.title || 'Savings Goal'}</span>
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
                               KES {current.toLocaleString()} / {target.toLocaleString()}
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2.5">
+                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${pct}%` }}
@@ -355,7 +355,7 @@ export function ProfilePage() {
                 </div>
 
                 {transactions.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                     <CreditCard className="w-10 h-10 mx-auto mb-3 text-gray-300" />
                     <p className="font-semibold mb-2">No transactions yet</p>
                     <p className="text-sm">Top up your wallet to get started.</p>
@@ -367,7 +367,7 @@ export function ProfilePage() {
                       return (
                         <div
                           key={tx.id || i}
-                          className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                          className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg"
                         >
                           <div className="flex items-center gap-3">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
@@ -406,16 +406,16 @@ export function ProfilePage() {
                 </div>
                 <div className="grid md:grid-cols-3 gap-6">
                   <div>
-                    <p className="text-sm text-gray-500 mb-1">Current Tier</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Current Tier</p>
                     <p className="text-2xl font-bold capitalize">{rewardsLoading ? '...' : currentTier}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500 mb-1">Points Earned</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Points Earned</p>
                     <p className="text-2xl font-bold">{rewardsLoading ? '...' : currentPoints.toLocaleString()}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500 mb-1">Tier Benefits</p>
-                    <p className="text-sm text-gray-700">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Tier Benefits</p>
+                    <p className="text-sm text-gray-700 dark:text-gray-200">
                       {tierKey === 'platinum' ? 'Maximum rewards, priority support, 10% bonus'
                         : tierKey === 'gold' ? '7% bonus rewards, priority bookings'
                         : tierKey === 'silver' ? '5% bonus rewards, early access'
@@ -424,11 +424,11 @@ export function ProfilePage() {
                   </div>
                 </div>
                 <div className="mt-4">
-                  <div className="flex justify-between text-xs text-gray-500 mb-1">
+                  <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
                     <span>Progress to next tier</span>
                     <span>{currentPoints} pts</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min((currentPoints / (tierKey === 'platinum' ? 300 : tierKey === 'gold' ? 300 : tierKey === 'silver' ? 150 : 50)) * 100, 100)}%` }}
@@ -461,19 +461,19 @@ export function ProfilePage() {
                 </div>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Full Name</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Full Name</p>
                     <p className="font-semibold">{displayName}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Email</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Email</p>
                     <p className="font-semibold">{user?.email}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Role</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Role</p>
                     <p className="font-semibold capitalize">{user?.role || 'Member'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Account Status</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Account Status</p>
                     <p className="font-semibold text-emerald-600">
                       {user?.is_active ? 'Active' : 'Inactive'}
                     </p>
@@ -579,7 +579,7 @@ export function ProfilePage() {
                   <Shield className="w-5 h-5 text-teal-600" />
                   Two-Factor Authentication
                 </h2>
-                <p className="text-gray-600 text-sm mb-4">
+                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
                   Add an extra layer of security to protect your account and funds.
                 </p>
                 <button className="btn-secondary text-sm">Enable 2FA</button>
@@ -591,7 +591,7 @@ export function ProfilePage() {
                   <Trash2 className="w-5 h-5" />
                   Delete Account
                 </h2>
-                <p className="text-gray-600 text-sm mb-4">
+                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
                   Permanently delete your account and all associated data. This action cannot be undone.
                 </p>
                 {deleteConfirmOpen ? (
@@ -602,7 +602,7 @@ export function ProfilePage() {
                     <div className="flex gap-3">
                       <button
                         onClick={() => setDeleteConfirmOpen(false)}
-                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200"
+                        className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 rounded-lg text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-600"
                       >
                         Cancel
                       </button>
@@ -636,15 +636,15 @@ export function ProfilePage() {
                   { title: 'Wallet Activity', description: 'Top-ups, payments, transfers, and balance changes' },
                   { title: 'Community Updates', description: 'New posts, comments, and activity from travelers you follow' },
                 ].map((item, index) => (
-                  <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
+                  <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
                     <div>
                       <p className="font-semibold text-sm">{item.title}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{item.description}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.description}</p>
                     </div>
                     <input
                       type="checkbox"
                       defaultChecked={index < 4}
-                      className="w-5 h-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                      className="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500"
                     />
                   </label>
                 ))}
@@ -679,13 +679,13 @@ export function ProfilePage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl max-w-md w-full p-6"
+            className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6"
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold">Edit Profile</h2>
               <button
                 onClick={() => setEditModalOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -729,7 +729,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg font-semibold hover:bg-gray-50"
+                  className="flex-1 px-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
                   Cancel
                 </button>

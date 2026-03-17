@@ -219,20 +219,20 @@ export function WalletPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="animate-pulse space-y-6">
             <div className="space-y-3">
-              <div className="h-10 w-48 bg-gray-200 rounded" />
-              <div className="h-5 w-64 bg-gray-200 rounded" />
+              <div className="h-10 w-48 bg-gray-200 dark:bg-gray-700 rounded" />
+              <div className="h-5 w-64 bg-gray-200 dark:bg-gray-700 rounded" />
             </div>
-            <div className="h-56 bg-gray-200 rounded-2xl" />
+            <div className="h-56 bg-gray-200 dark:bg-gray-700 rounded-2xl" />
             <div className="grid md:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-24 bg-gray-200 rounded-xl" />
+                <div key={i} className="h-24 bg-gray-200 dark:bg-gray-700 rounded-xl" />
               ))}
             </div>
-            <div className="h-80 bg-gray-200 rounded-xl" />
+            <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl" />
           </div>
         </div>
       </div>
@@ -240,7 +240,7 @@ export function WalletPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 md:py-12">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 md:py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
@@ -250,7 +250,7 @@ export function WalletPage() {
           className="mb-8"
         >
           <h1 className="text-3xl md:text-4xl font-bold mb-2">My Wallet</h1>
-          <p className="text-lg text-gray-600">Manage your TravelSaver funds securely</p>
+          <p className="text-lg text-gray-600 dark:text-gray-300">Manage your TravelSaver funds securely</p>
         </motion.div>
 
         {/* Large Balance Card */}
@@ -307,7 +307,7 @@ export function WalletPage() {
               <div className="flex flex-wrap gap-3">
                 <button
                   onClick={() => setActiveModal('topup')}
-                  className="flex items-center gap-2 px-6 py-3 bg-white text-teal-700 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-lg hover:shadow-xl hover:scale-105"
+                  className="flex items-center gap-2 px-6 py-3 bg-white dark:bg-gray-800 text-teal-700 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-lg hover:shadow-xl hover:scale-105"
                 >
                   <Plus className="w-5 h-5" />
                   Top Up
@@ -395,7 +395,7 @@ export function WalletPage() {
                     <Icon className={`w-5 h-5 ${card.iconColor}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs text-gray-500 font-medium truncate">{card.label}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">{card.label}</p>
                     <p className={`text-lg md:text-xl font-bold ${card.valueColor} truncate`}>
                       {card.prefix || ''}KES {card.value.toLocaleString()}
                     </p>
@@ -412,15 +412,15 @@ export function WalletPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1">
+          <div className="flex gap-1 mb-6 bg-gray-100 dark:bg-gray-800 rounded-xl p-1">
             {['overview', 'transactions', 'analytics'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => { setActiveTab(tab); setTxPage(1) }}
                 className={`flex-1 px-6 py-2.5 rounded-lg font-semibold text-sm capitalize transition-all ${
                   activeTab === tab
-                    ? 'bg-white text-teal-600 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-800'
+                    ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                    : 'text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100'
                 }`}
               >
                 {tab}
@@ -493,7 +493,7 @@ export function WalletPage() {
                         </div>
                         <div className="text-left">
                           <p className="font-semibold text-sm">Top Up Wallet</p>
-                          <p className="text-xs text-gray-500">Add funds via M-Pesa or card</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Add funds via M-Pesa or card</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
                       </button>
@@ -506,7 +506,7 @@ export function WalletPage() {
                         </div>
                         <div className="text-left">
                           <p className="font-semibold text-sm">Send Money</p>
-                          <p className="text-xs text-gray-500">Transfer to another user</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Transfer to another user</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
                       </button>
@@ -519,7 +519,7 @@ export function WalletPage() {
                         </div>
                         <div className="text-left">
                           <p className="font-semibold text-sm">Save for a Trip</p>
-                          <p className="text-xs text-gray-500">Start a savings goal</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Start a savings goal</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
                       </Link>
@@ -557,7 +557,7 @@ export function WalletPage() {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-sm truncate">{transaction.description}</p>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
                                   {new Date(transaction.created_at || transaction.date).toLocaleDateString('en-GB', {
                                     day: 'numeric', month: 'short', year: 'numeric',
                                   })}
@@ -565,7 +565,7 @@ export function WalletPage() {
                               </div>
                             </div>
                             <div className="text-right flex-shrink-0 ml-3">
-                              <p className={`font-bold text-sm ${transaction.type === 'credit' ? 'text-emerald-600' : 'text-gray-900'}`}>
+                              <p className={`font-bold text-sm ${transaction.type === 'credit' ? 'text-emerald-600' : 'text-gray-900 dark:text-white'}`}>
                                 {transaction.type === 'credit' ? '+' : '-'}KES {Math.abs(transaction.amount)?.toLocaleString()}
                               </p>
                               <div className="flex items-center gap-1 text-xs justify-end">
@@ -586,7 +586,7 @@ export function WalletPage() {
                     ) : (
                       <div className="text-center py-8">
                         <Receipt className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                        <p className="text-gray-500 text-sm">No transactions yet</p>
+                        <p className="text-gray-500 dark:text-gray-400 text-sm">No transactions yet</p>
                         <button
                           onClick={() => setActiveModal('topup')}
                           className="text-teal-600 text-sm font-semibold mt-2"
@@ -625,7 +625,7 @@ export function WalletPage() {
                         />
                       </div>
                       {/* Type Filter */}
-                      <div className="flex bg-gray-100 rounded-lg p-0.5">
+                      <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
                         {[
                           { key: 'all', label: 'All' },
                           { key: 'credit', label: 'Income' },
@@ -636,8 +636,8 @@ export function WalletPage() {
                             onClick={() => { setTxFilter(key as TxFilter); setTxPage(1) }}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                               txFilter === key
-                                ? 'bg-white text-teal-600 shadow-sm'
-                                : 'text-gray-500 hover:text-gray-700'
+                                ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                             }`}
                           >
                             {label}
@@ -650,7 +650,7 @@ export function WalletPage() {
                   {/* Date Range Filter */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <Calendar className="w-4 h-4 text-gray-400" />
-                    <span className="text-sm text-gray-500 mr-1">Period:</span>
+                    <span className="text-sm text-gray-500 dark:text-gray-400 mr-1">Period:</span>
                     {[
                       { key: 'all', label: 'All Time' },
                       { key: '7d', label: 'Last 7 Days' },
@@ -664,7 +664,7 @@ export function WalletPage() {
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                           dateRange === key
                             ? 'bg-teal-100 text-teal-700'
-                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
                         }`}
                       >
                         {label}
@@ -695,7 +695,7 @@ export function WalletPage() {
                 </div>
 
                 {/* Results info */}
-                <div className="flex items-center justify-between mb-4 text-sm text-gray-500">
+                <div className="flex items-center justify-between mb-4 text-sm text-gray-500 dark:text-gray-400">
                   <span>{filteredTx.length} transaction{filteredTx.length !== 1 ? 's' : ''} found</span>
                 </div>
 
@@ -706,16 +706,16 @@ export function WalletPage() {
                       <table className="w-full">
                         <thead>
                           <tr className="border-b text-left">
-                            <th className="pb-3 text-xs font-semibold text-gray-500 uppercase">Type</th>
-                            <th className="pb-3 text-xs font-semibold text-gray-500 uppercase">Description</th>
-                            <th className="pb-3 text-xs font-semibold text-gray-500 uppercase">Date</th>
-                            <th className="pb-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                            <th className="pb-3 text-xs font-semibold text-gray-500 uppercase text-right">Amount</th>
+                            <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Type</th>
+                            <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Description</th>
+                            <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Date</th>
+                            <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Status</th>
+                            <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase text-right">Amount</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y">
                           {paginatedTx.map((tx: any) => (
-                            <tr key={tx.id} className="hover:bg-gray-50 transition-colors">
+                            <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                               <td className="py-3">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                                   tx.type === 'credit' ? 'bg-emerald-100' : 'bg-red-100'
@@ -730,7 +730,7 @@ export function WalletPage() {
                               <td className="py-3">
                                 <p className="font-medium text-sm">{tx.description}</p>
                               </td>
-                              <td className="py-3 text-sm text-gray-500">
+                              <td className="py-3 text-sm text-gray-500 dark:text-gray-400">
                                 {new Date(tx.created_at || tx.date).toLocaleDateString('en-GB', {
                                   day: 'numeric', month: 'short', year: 'numeric',
                                 })}
@@ -750,7 +750,7 @@ export function WalletPage() {
                                 </span>
                               </td>
                               <td className={`py-3 text-right font-bold text-sm ${
-                                tx.type === 'credit' ? 'text-emerald-600' : 'text-gray-900'
+                                tx.type === 'credit' ? 'text-emerald-600' : 'text-gray-900 dark:text-white'
                               }`}>
                                 {tx.type === 'credit' ? '+' : '-'}KES {Math.abs(tx.amount)?.toLocaleString()}
                               </td>
@@ -763,14 +763,14 @@ export function WalletPage() {
                     {/* Pagination */}
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between mt-6 pt-4 border-t">
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
                           Showing {(txPage - 1) * TX_PER_PAGE + 1}-{Math.min(txPage * TX_PER_PAGE, filteredTx.length)} of {filteredTx.length}
                         </p>
                         <div className="flex gap-1">
                           <button
                             onClick={() => setTxPage(Math.max(1, txPage - 1))}
                             disabled={txPage === 1}
-                            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             <ChevronLeft className="w-4 h-4" />
                           </button>
@@ -784,7 +784,7 @@ export function WalletPage() {
                                 className={`w-8 h-8 rounded-lg text-sm font-semibold transition-colors ${
                                   txPage === page
                                     ? 'bg-teal-600 text-white'
-                                    : 'hover:bg-gray-100 text-gray-600'
+                                    : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
                                 }`}
                               >
                                 {page}
@@ -794,7 +794,7 @@ export function WalletPage() {
                           <button
                             onClick={() => setTxPage(Math.min(totalPages, txPage + 1))}
                             disabled={txPage === totalPages}
-                            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             <ChevronRight className="w-4 h-4" />
                           </button>
@@ -805,7 +805,7 @@ export function WalletPage() {
                 ) : (
                   <div className="text-center py-12">
                     <Receipt className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                    <p className="text-gray-500 font-semibold">
+                    <p className="text-gray-500 dark:text-gray-400 font-semibold">
                       {txSearch || txFilter !== 'all' || dateRange !== 'all' ? 'No matching transactions found.' : 'No transactions yet.'}
                     </p>
                     {(txSearch || txFilter !== 'all' || dateRange !== 'all') && (
@@ -833,19 +833,19 @@ export function WalletPage() {
                 {/* Summary Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="card p-5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Total Transactions</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Transactions</p>
                     <p className="text-2xl font-bold text-teal-600">{analytics.txCount}</p>
                   </div>
                   <div className="card p-5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Avg Transaction</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Avg Transaction</p>
                     <p className="text-2xl font-bold text-blue-600">KES {analytics.avgTransaction.toLocaleString()}</p>
                   </div>
                   <div className="card p-5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Avg Monthly Income</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Avg Monthly Income</p>
                     <p className="text-2xl font-bold text-emerald-600">KES {analytics.monthlyAvgIncome.toLocaleString()}</p>
                   </div>
                   <div className="card p-5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Avg Monthly Spend</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Avg Monthly Spend</p>
                     <p className="text-2xl font-bold text-red-600">KES {analytics.monthlyAvgSpend.toLocaleString()}</p>
                   </div>
                 </div>
@@ -908,7 +908,7 @@ export function WalletPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Top Up Wallet</h2>
-                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -924,7 +924,7 @@ export function WalletPage() {
                       className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
                         topUpAmount === amount
                           ? 'bg-teal-600 text-white shadow-md'
-                          : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                          : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
                       }`}
                     >
                       {amount >= 1000 ? `${amount / 1000}K` : amount}
@@ -939,7 +939,7 @@ export function WalletPage() {
                       className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
                         topUpAmount === amount
                           ? 'bg-teal-600 text-white shadow-md'
-                          : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                          : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
                       }`}
                     >
                       {amount / 1000}K
@@ -947,7 +947,7 @@ export function WalletPage() {
                   ))}
                 </div>
                 <div className="relative">
-                  <span className="absolute left-4 top-3 text-gray-500 font-medium">KES</span>
+                  <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
                   <input
                     type="number"
                     value={topUpAmount}
@@ -973,7 +973,7 @@ export function WalletPage() {
                       className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                         topUpMethod === key
                           ? 'border-teal-600 bg-teal-50'
-                          : 'border-gray-200 hover:border-gray-300'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                       }`}
                     >
                       <Icon className={`w-5 h-5 ${topUpMethod === key ? 'text-teal-600' : 'text-gray-400'}`} />
@@ -984,7 +984,7 @@ export function WalletPage() {
                             <span className="badge-success text-[10px] py-0 px-1.5">{badge}</span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500">{desc}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{desc}</p>
                       </div>
                       {topUpMethod === key && <CheckCircle className="w-5 h-5 text-teal-600" />}
                     </button>
@@ -996,7 +996,7 @@ export function WalletPage() {
                 <div className="mb-6">
                   <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
                   <div className="relative">
-                    <span className="absolute left-4 top-3 text-gray-500">+254</span>
+                    <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">+254</span>
                     <input
                       type="tel"
                       placeholder="7XX XXX XXX"
@@ -1010,7 +1010,7 @@ export function WalletPage() {
 
               <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border border-teal-100">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-600">Top Up Amount</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Top Up Amount</p>
                   <div className="flex items-center gap-1 text-xs text-emerald-600">
                     <Zap className="w-3 h-3" /> No fees
                   </div>
@@ -1028,7 +1028,7 @@ export function WalletPage() {
                 <button
                   onClick={() => setActiveModal(null)}
                   disabled={topUpMutation.isPending}
-                  className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50 transition-colors"
+                  className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   Cancel
                 </button>
@@ -1066,7 +1066,7 @@ export function WalletPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Send Money</h2>
-                <button onClick={() => { setActiveModal(null); setSendConfirm(false) }} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => { setActiveModal(null); setSendConfirm(false) }} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1086,7 +1086,7 @@ export function WalletPage() {
                   <div>
                     <label className="block text-sm font-semibold mb-2">Amount (KES)</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-3 text-gray-500 font-medium">KES</span>
+                      <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
                       <input
                         type="number"
                         value={sendAmount || ''}
@@ -1095,7 +1095,7 @@ export function WalletPage() {
                         className="input-field pl-14"
                       />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Available: KES {balance.toLocaleString()}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">Description (Optional)</label>
@@ -1117,24 +1117,24 @@ export function WalletPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="p-4 bg-gray-50 rounded-xl space-y-3">
+                  <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">To</span>
+                      <span className="text-gray-600 dark:text-gray-300">To</span>
                       <span className="font-semibold">{sendEmail}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Amount</span>
+                      <span className="text-gray-600 dark:text-gray-300">Amount</span>
                       <span className="font-semibold">KES {sendAmount.toLocaleString()}</span>
                     </div>
                     {sendDescription && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Note</span>
+                        <span className="text-gray-600 dark:text-gray-300">Note</span>
                         <span className="font-semibold">{sendDescription}</span>
                       </div>
                     )}
                     <hr />
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Fee</span>
+                      <span className="text-gray-600 dark:text-gray-300">Fee</span>
                       <span className="font-semibold text-emerald-600">Free</span>
                     </div>
                   </div>
@@ -1149,7 +1149,7 @@ export function WalletPage() {
                     <button
                       onClick={() => setSendConfirm(false)}
                       disabled={transferMutation.isPending}
-                      className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50"
+                      className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
                     >
                       Back
                     </button>
@@ -1193,7 +1193,7 @@ export function WalletPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Make Payment</h2>
-                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1219,7 +1219,7 @@ export function WalletPage() {
                         className={`py-2 rounded-xl font-semibold text-sm transition-all ${
                           payAmount === amount
                             ? 'bg-teal-600 text-white shadow-md'
-                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                            : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
                         }`}
                       >
                         {amount >= 1000 ? `${amount / 1000}K` : amount}
@@ -1227,7 +1227,7 @@ export function WalletPage() {
                     ))}
                   </div>
                   <div className="relative">
-                    <span className="absolute left-4 top-3 text-gray-500 font-medium">KES</span>
+                    <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
                     <input
                       type="number"
                       value={payAmount || ''}
@@ -1236,17 +1236,17 @@ export function WalletPage() {
                       className="input-field pl-14"
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Available: KES {balance.toLocaleString()}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
                 </div>
 
                 <div className="p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border border-teal-100">
                   <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Payment Amount</span>
+                    <span className="text-gray-600 dark:text-gray-300">Payment Amount</span>
                     <span className="font-bold text-teal-600">KES {payAmount.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Remaining Balance</span>
-                    <span className="font-semibold text-gray-700">KES {Math.max(0, balance - payAmount).toLocaleString()}</span>
+                    <span className="text-gray-600 dark:text-gray-300">Remaining Balance</span>
+                    <span className="font-semibold text-gray-700 dark:text-gray-200">KES {Math.max(0, balance - payAmount).toLocaleString()}</span>
                   </div>
                 </div>
 
@@ -1260,7 +1260,7 @@ export function WalletPage() {
                   <button
                     onClick={() => setActiveModal(null)}
                     disabled={payMutation.isPending}
-                    className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50"
+                    className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
                   >
                     Cancel
                   </button>

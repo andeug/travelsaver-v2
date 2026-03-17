@@ -144,7 +144,7 @@ export function GuidesPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   </div>
                   <div className="p-6 -mt-10 relative">
-                    <div className="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800 overflow-hidden bg-gray-200 mb-3">
+                    <div className="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800 overflow-hidden bg-gray-200 dark:bg-gray-700 mb-3">
                       <img
                         src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${guide.name}`}
                         alt={guide.name}
@@ -289,7 +289,7 @@ export function GuidesPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   {/* Author avatar overlay */}
                   <div className="absolute bottom-3 left-4 flex items-end gap-3">
-                    <div className="w-12 h-12 rounded-full border-3 border-white overflow-hidden bg-gray-200 shadow-lg">
+                    <div className="w-12 h-12 rounded-full border-3 border-white overflow-hidden bg-gray-200 dark:bg-gray-700 shadow-lg">
                       <img
                         src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${guide.name}-avatar`}
                         alt={guide.name}

@@ -219,28 +219,28 @@ export function SavingsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="animate-pulse space-y-6">
             <div className="flex justify-between">
               <div className="space-y-3">
-                <div className="h-10 w-48 bg-gray-200 rounded" />
-                <div className="h-5 w-72 bg-gray-200 rounded" />
+                <div className="h-10 w-48 bg-gray-200 dark:bg-gray-700 rounded" />
+                <div className="h-5 w-72 bg-gray-200 dark:bg-gray-700 rounded" />
               </div>
-              <div className="h-12 w-32 bg-gray-200 rounded-lg" />
+              <div className="h-12 w-32 bg-gray-200 dark:bg-gray-700 rounded-lg" />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-28 bg-gray-200 rounded-xl" />
+                <div key={i} className="h-28 bg-gray-200 dark:bg-gray-700 rounded-xl" />
               ))}
             </div>
             <div className="grid lg:grid-cols-2 gap-6">
-              <div className="h-80 bg-gray-200 rounded-xl" />
-              <div className="h-80 bg-gray-200 rounded-xl" />
+              <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl" />
+              <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl" />
             </div>
             <div className="grid md:grid-cols-3 gap-4">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-64 bg-gray-200 rounded-xl" />
+                <div key={i} className="h-64 bg-gray-200 dark:bg-gray-700 rounded-xl" />
               ))}
             </div>
           </div>
@@ -250,7 +250,7 @@ export function SavingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 md:py-12">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 md:py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
@@ -261,7 +261,7 @@ export function SavingsPage() {
         >
           <div>
             <h1 className="text-3xl md:text-4xl font-bold mb-2">Savings Goals</h1>
-            <p className="text-lg text-gray-600">Track your travel savings and reach your destinations faster</p>
+            <p className="text-lg text-gray-600 dark:text-gray-300">Track your travel savings and reach your destinations faster</p>
           </div>
           <button
             onClick={() => setShowNewGoal(true)}
@@ -300,7 +300,7 @@ export function SavingsPage() {
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(stats.overallProgress, 100)}%` }}
                     transition={{ duration: 1, delay: 0.3 }}
-                    className="h-full bg-white rounded-full"
+                    className="h-full bg-white dark:bg-gray-800 rounded-full"
                   />
                 </div>
               </div>
@@ -321,7 +321,7 @@ export function SavingsPage() {
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className="w-5 h-5 text-gray-400" />
-                  <p className="text-xs text-gray-500 font-medium">{stat.label}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{stat.label}</p>
                 </div>
                 <p className={`text-xl md:text-2xl font-bold ${stat.color}`}>{stat.value}</p>
                 {stat.subtext && <p className="text-xs text-gray-400 mt-0.5">{stat.subtext}</p>}
@@ -422,7 +422,7 @@ export function SavingsPage() {
               </motion.div>
               <div>
                 <h3 className="font-bold text-lg">Interest Tracker</h3>
-                <p className="text-sm text-gray-600">Earn 0.5% monthly interest on your savings</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Earn 0.5% monthly interest on your savings</p>
               </div>
             </div>
             <div className="flex gap-6 md:gap-8">
@@ -432,7 +432,7 @@ export function SavingsPage() {
                 { period: 'Yearly (est)', amount: stats.yearlyInterest },
               ].map((item) => (
                 <div key={item.period} className="text-center">
-                  <p className="text-xs text-gray-500">{item.period}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{item.period}</p>
                   <p className="text-lg font-bold text-amber-600">+KES {item.amount.toLocaleString()}</p>
                 </div>
               ))}
@@ -444,7 +444,7 @@ export function SavingsPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">Your Goals</h2>
-            <div className="flex bg-gray-100 rounded-lg p-0.5">
+            <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
               {[
                 { key: 'all', label: `All (${goals.length})` },
                 { key: 'active', label: 'Active' },
@@ -455,8 +455,8 @@ export function SavingsPage() {
                   onClick={() => setGoalFilter(key as any)}
                   className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
                     goalFilter === key
-                      ? 'bg-white text-teal-600 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
+                      ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                   }`}
                 >
                   {label}
@@ -475,7 +475,7 @@ export function SavingsPage() {
                 <Target className="w-10 h-10 text-teal-300" />
               </div>
               <h3 className="text-xl font-bold mb-2">No savings goals yet</h3>
-              <p className="text-gray-600 mb-6 max-w-md mx-auto">
+              <p className="text-gray-600 dark:text-gray-300 mb-6 max-w-md mx-auto">
                 Create your first savings goal to start tracking your progress toward your dream trip.
               </p>
               <button
@@ -489,7 +489,7 @@ export function SavingsPage() {
               {/* Destination suggestions */}
               {featuredDestinations.length > 0 && (
                 <div className="mt-8 pt-8 border-t">
-                  <p className="text-sm text-gray-500 mb-4">Or save for one of these popular destinations</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Or save for one of these popular destinations</p>
                   <div className="flex gap-3 justify-center flex-wrap">
                     {featuredDestinations.slice(0, 3).map((dest: any) => (
                       <button
@@ -517,7 +517,7 @@ export function SavingsPage() {
 
           {filteredGoals.length === 0 && goals.length > 0 && (
             <div className="card p-8 text-center">
-              <p className="text-gray-500">No {goalFilter} goals found.</p>
+              <p className="text-gray-500 dark:text-gray-400">No {goalFilter} goals found.</p>
             </div>
           )}
 
@@ -568,7 +568,7 @@ export function SavingsPage() {
                             <span className="badge-success text-xs flex-shrink-0">Complete</span>
                           )}
                         </div>
-                        <p className="text-sm text-gray-500 truncate">{goal.description}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{goal.description}</p>
                         <div className="mt-2">
                           <p className="text-xl font-bold text-teal-600">
                             KES {(goal.current_amount || 0).toLocaleString()}
@@ -580,7 +580,7 @@ export function SavingsPage() {
 
                     {/* Progress bar */}
                     <div className="mb-4">
-                      <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="w-full h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${Math.min(progress, 100)}%` }}
@@ -592,7 +592,7 @@ export function SavingsPage() {
 
                     {/* Quick stats */}
                     <div className="flex gap-4 mb-4 text-xs">
-                      <div className="flex items-center gap-1 text-gray-500">
+                      <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
                         <Calendar className="w-3.5 h-3.5" />
                         {goal.deadline ? (daysLeft > 0 ? `${daysLeft}d left` : 'Past deadline') : 'No deadline'}
                       </div>
@@ -621,7 +621,7 @@ export function SavingsPage() {
                       <button
                         onClick={() => { setShowWithdraw(goal.id); setWithdrawAmount(0) }}
                         disabled={(goal.current_amount || 0) <= 0}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 rounded-xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <ArrowUpRight className="w-4 h-4" />
                         Withdraw
@@ -653,28 +653,28 @@ export function SavingsPage() {
                           <div className="pt-4 border-t mt-3 space-y-6">
                             {/* Details Grid */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                              <div className="p-3 bg-gray-50 rounded-xl">
-                                <p className="text-xs text-gray-500 mb-1">Remaining</p>
+                              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Remaining</p>
                                 <p className="font-bold text-sm">
                                   KES {remaining.toLocaleString()}
                                 </p>
                               </div>
-                              <div className="p-3 bg-gray-50 rounded-xl">
-                                <p className="text-xs text-gray-500 mb-1">Deadline</p>
+                              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Deadline</p>
                                 <p className="font-bold text-sm">
                                   {goal.deadline ? new Date(goal.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
                                 </p>
                               </div>
-                              <div className="p-3 bg-gray-50 rounded-xl">
-                                <p className="text-xs text-gray-500 mb-1">Monthly Needed</p>
+                              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Monthly Needed</p>
                                 <p className="font-bold text-sm text-teal-600">
                                   KES {daysLeft > 0
                                     ? Math.ceil(remaining / Math.max(1, daysLeft / 30)).toLocaleString()
                                     : '0'}
                                 </p>
                               </div>
-                              <div className="p-3 bg-gray-50 rounded-xl">
-                                <p className="text-xs text-gray-500 mb-1">Interest Earned</p>
+                              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Interest Earned</p>
                                 <p className="font-bold text-sm text-amber-600">
                                   ~KES {Math.round((goal.current_amount || 0) * 0.005).toLocaleString()}/mo
                                 </p>
@@ -747,7 +747,7 @@ export function SavingsPage() {
                   <Wallet className="w-6 h-6 text-teal-600" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Wallet Balance</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Wallet Balance</p>
                   <p className="text-xl font-bold text-teal-600">KES {walletBalance.toLocaleString()}</p>
                 </div>
               </div>
@@ -776,7 +776,7 @@ export function SavingsPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Create New Goal</h2>
-                <button onClick={() => setShowNewGoal(false)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => setShowNewGoal(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -784,7 +784,7 @@ export function SavingsPage() {
               {/* Destination Quick Picks */}
               {featuredDestinations.length > 0 && !newGoalForm.name && (
                 <div className="mb-6">
-                  <p className="text-sm text-gray-500 mb-3">Quick picks from popular destinations</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Quick picks from popular destinations</p>
                   <div className="flex gap-2 flex-wrap">
                     {featuredDestinations.slice(0, 4).map((dest: any) => (
                       <button
@@ -841,7 +841,7 @@ export function SavingsPage() {
                         className={`py-2 rounded-xl font-semibold text-xs transition-all ${
                           Number(newGoalForm.target_amount) === amount
                             ? 'bg-teal-600 text-white'
-                            : 'bg-gray-100 hover:bg-gray-200'
+                            : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600'
                         }`}
                       >
                         {amount / 1000}K
@@ -849,7 +849,7 @@ export function SavingsPage() {
                     ))}
                   </div>
                   <div className="relative">
-                    <span className="absolute left-4 top-3 text-lg text-gray-500">KES</span>
+                    <span className="absolute left-4 top-3 text-lg text-gray-500 dark:text-gray-400">KES</span>
                     <input
                       type="number"
                       placeholder="50000"
@@ -888,7 +888,7 @@ export function SavingsPage() {
                   <label className="flex items-center justify-between cursor-pointer">
                     <div>
                       <p className="font-semibold text-sm">Auto-save</p>
-                      <p className="text-xs text-gray-500">Automatically save from your wallet monthly</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Automatically save from your wallet monthly</p>
                     </div>
                     <div className="relative">
                       <input
@@ -897,7 +897,7 @@ export function SavingsPage() {
                         checked={newGoalForm.auto_save}
                         onChange={(e) => setNewGoalForm({ ...newGoalForm, auto_save: e.target.checked })}
                       />
-                      <div className="w-11 h-6 bg-gray-200 peer-checked:bg-teal-600 rounded-full transition-colors" />
+                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-checked:bg-teal-600 rounded-full transition-colors" />
                       <div className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full transition-transform ${newGoalForm.auto_save ? 'translate-x-5' : ''}`} />
                     </div>
                   </label>
@@ -909,7 +909,7 @@ export function SavingsPage() {
                     >
                       <label className="block text-xs font-semibold mb-1.5">Monthly Amount (KES)</label>
                       <div className="relative">
-                        <span className="absolute left-3 top-2 text-sm text-gray-500">KES</span>
+                        <span className="absolute left-3 top-2 text-sm text-gray-500 dark:text-gray-400">KES</span>
                         <input
                           type="number"
                           placeholder="5000"
@@ -933,7 +933,7 @@ export function SavingsPage() {
                     type="button"
                     onClick={() => setShowNewGoal(false)}
                     disabled={createGoalMutation.isPending}
-                    className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50"
+                    className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
                   >
                     Cancel
                   </button>
@@ -972,7 +972,7 @@ export function SavingsPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Deposit to Goal</h2>
-                <button onClick={() => setShowDeposit(null)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => setShowDeposit(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -992,7 +992,7 @@ export function SavingsPage() {
                       className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
                         depositAmount === amount
                           ? 'bg-teal-600 text-white shadow-md'
-                          : 'bg-gray-100 hover:bg-gray-200'
+                          : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600'
                       }`}
                     >
                       {amount >= 1000 ? `${amount / 1000}K` : amount}
@@ -1000,7 +1000,7 @@ export function SavingsPage() {
                   ))}
                 </div>
                 <div className="relative">
-                  <span className="absolute left-4 top-3 text-gray-500">KES</span>
+                  <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">KES</span>
                   <input
                     type="number"
                     value={depositAmount}
@@ -1011,7 +1011,7 @@ export function SavingsPage() {
               </div>
 
               <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border border-teal-100">
-                <p className="text-sm text-gray-600">Deposit Amount</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Deposit Amount</p>
                 <p className="text-3xl font-bold text-teal-600">KES {depositAmount?.toLocaleString()}</p>
               </div>
 
@@ -1025,7 +1025,7 @@ export function SavingsPage() {
                 <button
                   onClick={() => setShowDeposit(null)}
                   disabled={depositMutation.isPending}
-                  className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50"
+                  className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
                   Cancel
                 </button>
@@ -1063,7 +1063,7 @@ export function SavingsPage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Withdraw from Goal</h2>
-                <button onClick={() => setShowWithdraw(null)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button onClick={() => setShowWithdraw(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1081,7 +1081,7 @@ export function SavingsPage() {
                     <div className="mb-6">
                       <label className="block text-sm font-semibold mb-3">Amount (KES)</label>
                       <div className="relative">
-                        <span className="absolute left-4 top-3 text-gray-500">KES</span>
+                        <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">KES</span>
                         <input
                           type="number"
                           value={withdrawAmount || ''}
@@ -1100,11 +1100,11 @@ export function SavingsPage() {
                     </div>
 
                     <div className="mb-6 p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl border border-amber-100">
-                      <p className="text-sm text-gray-600">Withdraw Amount</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">Withdraw Amount</p>
                       <p className="text-3xl font-bold text-amber-600">KES {withdrawAmount?.toLocaleString()}</p>
                     </div>
 
-                    <div className="mb-4 p-3 bg-gray-50 rounded-xl text-xs text-gray-500">
+                    <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-900 rounded-xl text-xs text-gray-500 dark:text-gray-400">
                       <p className="flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5" />
                         Withdrawn funds will be returned to your wallet. No penalties apply.
@@ -1121,7 +1121,7 @@ export function SavingsPage() {
                       <button
                         onClick={() => setShowWithdraw(null)}
                         disabled={withdrawMutation.isPending}
-                        className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 hover:bg-gray-50"
+                        className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
                       >
                         Cancel
                       </button>

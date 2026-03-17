@@ -15,8 +15,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { ApiClient } from '../../services/api';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useWalletStore } from '../../stores/walletStore';
 
 export default function SavingsScreen() {
+  const { theme } = useTheme();
+  const refreshWallet = useWalletStore((s) => s.refreshWallet);
   const [goals, setGoals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -80,6 +84,7 @@ export default function SavingsScreen() {
       if (res.success) {
         Alert.alert('Success', `KES ${Number(amount).toLocaleString()} deposited!`);
         fetchGoals();
+        refreshWallet();
       } else {
         Alert.alert('Error', res.error || 'Deposit failed');
       }
@@ -88,24 +93,24 @@ export default function SavingsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Savings</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Savings</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchGoals(); }} tintColor={COLORS.primary} />}
       >
-        <View style={styles.totalSavingsCard}>
-          <View style={styles.savingsContent}>
+        <View style={[styles.totalSavingsCard, { backgroundColor: theme.card }]}>
+          <View style={[styles.savingsContent]}>
             <Text style={styles.savingsLabel}>Total Savings</Text>
             <Text style={styles.savingsAmount}>KES {totalSavings.toLocaleString()}</Text>
             {monthlyContribution > 0 && (
@@ -114,9 +119,9 @@ export default function SavingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Active Goals</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Active Goals</Text>
             <Text style={styles.goalCount}>{goals.length}</Text>
           </View>
 
@@ -159,7 +164,7 @@ export default function SavingsScreen() {
 
       <Modal visible={showAddGoal} animationType="slide" transparent onRequestClose={() => setShowAddGoal(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setShowAddGoal(false)}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />

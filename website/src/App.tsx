@@ -6,6 +6,7 @@ import { Header } from './components/layout/Header'
 import { Footer } from './components/layout/Footer'
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -88,16 +89,16 @@ function AppRoutes() {
           <Route path="/" element={<AnimatedPage><HomePage /></AnimatedPage>} />
           <Route path="/destinations" element={<AnimatedPage><DestinationsPage /></AnimatedPage>} />
           <Route path="/destinations/:id" element={<AnimatedPage><DestinationDetailPage /></AnimatedPage>} />
-          <Route path="/booking" element={<AnimatedPage><BookingPage /></AnimatedPage>} />
-          <Route path="/booking/flow" element={<AnimatedPage><BookingFlowPage /></AnimatedPage>} />
-          <Route path="/notifications" element={<AnimatedPage><NotificationsPage /></AnimatedPage>} />
-          <Route path="/wallet" element={<AnimatedPage><WalletPage /></AnimatedPage>} />
-          <Route path="/savings" element={<AnimatedPage><SavingsPage /></AnimatedPage>} />
+          <Route path="/booking" element={<ProtectedRoute><AnimatedPage><BookingPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/booking/flow" element={<ProtectedRoute><AnimatedPage><BookingFlowPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><AnimatedPage><NotificationsPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/wallet" element={<ProtectedRoute><AnimatedPage><WalletPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/savings" element={<ProtectedRoute><AnimatedPage><SavingsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/guides" element={<AnimatedPage><GuidesPage /></AnimatedPage>} />
           <Route path="/ai-planner" element={<AnimatedPage><AIPlannerPage /></AnimatedPage>} />
           <Route path="/login" element={<AnimatedPage><LoginPage /></AnimatedPage>} />
           <Route path="/signup" element={<AnimatedPage><SignUpPage /></AnimatedPage>} />
-          <Route path="/profile" element={<AnimatedPage><ProfilePage /></AnimatedPage>} />
+          <Route path="/profile" element={<ProtectedRoute><AnimatedPage><ProfilePage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/how-it-works" element={<AnimatedPage><HowItWorksPage /></AnimatedPage>} />
           <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
           <Route path="/community" element={<AnimatedPage><CommunityPage /></AnimatedPage>} />

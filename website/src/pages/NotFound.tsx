@@ -13,10 +13,10 @@ export function NotFound() {
       >
         <div className="mb-8">
           <h1 className="text-9xl font-bold text-gradient-brand">404</h1>
-          <p className="text-4xl font-bold text-slate-800 mt-4">Page Not Found</p>
+          <p className="text-4xl font-bold text-slate-800 dark:text-gray-100 mt-4">Page Not Found</p>
         </div>
 
-        <p className="text-xl text-gray-600 mb-8 max-w-md mx-auto">
+        <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-md mx-auto">
           Oops! We can't seem to find the page you're looking for. Maybe it got lost in translation on one of our exotic destinations!
         </p>
 

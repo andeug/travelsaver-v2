@@ -255,18 +255,18 @@ export function BookingFlowPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Sticky Progress Bar */}
       {currentStep < 6 && (
-        <div className="sticky top-0 z-40 bg-white border-b shadow-sm">
+        <div className="sticky top-0 z-40 bg-white dark:bg-gray-800 border-b shadow-sm">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold text-gray-900">Book Your Trip</h2>
-              <span className="text-sm text-gray-500">Step {currentStep} of 5</span>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Book Your Trip</h2>
+              <span className="text-sm text-gray-500 dark:text-gray-400">Step {currentStep} of 5</span>
             </div>
             <div className="flex gap-1">
               {STEPS.slice(0, 5).map((step) => (
                 <div
                   key={step.number}
                   className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${
-                    currentStep >= step.number ? 'bg-teal-600' : 'bg-gray-200'
+                    currentStep >= step.number ? 'bg-teal-600' : 'bg-gray-200 dark:bg-gray-700'
                   }`}
                 />
               ))}
@@ -292,7 +292,7 @@ export function BookingFlowPage() {
                         ? 'bg-teal-600 text-white'
                         : currentStep === step.number
                         ? 'bg-teal-100 text-teal-600'
-                        : 'bg-gray-100 text-gray-400'
+                        : 'bg-gray-100 dark:bg-gray-800 text-gray-400'
                     }`}>
                       {currentStep > step.number ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
                     </div>
@@ -319,7 +319,7 @@ export function BookingFlowPage() {
             >
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2">Trip Details</h1>
-                <p className="text-gray-600">Tell us about your travel plans</p>
+                <p className="text-gray-600 dark:text-gray-300">Tell us about your travel plans</p>
               </div>
 
               {/* Destination Card */}
@@ -387,14 +387,14 @@ export function BookingFlowPage() {
                     <div className="flex items-center gap-4">
                       <button
                         onClick={() => setBooking({ ...booking, travelers: Math.max(1, booking.travelers - 1) })}
-                        className="w-10 h-10 rounded-full border-2 border-gray-300 flex items-center justify-center font-bold hover:border-teal-600 hover:text-teal-600 transition-colors"
+                        className="w-10 h-10 rounded-full border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center font-bold hover:border-teal-600 hover:text-teal-600 transition-colors"
                       >
                         -
                       </button>
                       <span className="text-3xl font-bold w-12 text-center">{booking.travelers}</span>
                       <button
                         onClick={() => setBooking({ ...booking, travelers: Math.min(10, booking.travelers + 1) })}
-                        className="w-10 h-10 rounded-full border-2 border-gray-300 flex items-center justify-center font-bold hover:border-teal-600 hover:text-teal-600 transition-colors"
+                        className="w-10 h-10 rounded-full border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center font-bold hover:border-teal-600 hover:text-teal-600 transition-colors"
                       >
                         +
                       </button>
@@ -416,12 +416,12 @@ export function BookingFlowPage() {
                         className={`p-4 rounded-xl border-2 text-left transition-all ${
                           booking.bookingType === type.value
                             ? 'border-teal-600 bg-teal-50'
-                            : 'border-gray-200 hover:border-gray-300'
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                         }`}
                       >
                         <div className="text-2xl mb-2">{type.icon}</div>
                         <div className="font-semibold">{type.label}</div>
-                        <div className="text-xs text-gray-500">{type.desc}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{type.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -442,7 +442,7 @@ export function BookingFlowPage() {
             >
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2">Choose Your Stay</h1>
-                <p className="text-gray-600">Select accommodation for {nights} night{nights > 1 ? 's' : ''} in {destDisplay}</p>
+                <p className="text-gray-600 dark:text-gray-300">Select accommodation for {nights} night{nights > 1 ? 's' : ''} in {destDisplay}</p>
               </div>
 
               <div className="space-y-6">
@@ -476,16 +476,16 @@ export function BookingFlowPage() {
                                   <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
                                 ))}
                               </div>
-                              <span className="text-sm text-gray-600">
+                              <span className="text-sm text-gray-600 dark:text-gray-300">
                                 {hotel.rating} ({hotel.reviews} reviews)
                               </span>
                             </div>
                           </div>
                         </div>
-                        <p className="text-gray-600 text-sm mb-4">{hotel.description}</p>
+                        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">{hotel.description}</p>
                         <div className="flex flex-wrap gap-2 mb-4">
                           {hotel.amenities.map((amenity) => (
-                            <span key={amenity} className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 rounded-full text-xs font-medium text-gray-700">
+                            <span key={amenity} className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 dark:bg-gray-800 rounded-full text-xs font-medium text-gray-700 dark:text-gray-200">
                               {amenity.includes('WiFi') && <Wifi className="w-3 h-3" />}
                               {amenity.includes('Breakfast') && <Coffee className="w-3 h-3" />}
                               {amenity.includes('Pool') && <Waves className="w-3 h-3" />}
@@ -495,8 +495,8 @@ export function BookingFlowPage() {
                         </div>
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-bold text-teal-600">KES {hotel.price.toLocaleString()}</span>
-                          <span className="text-gray-500">/night</span>
-                          <span className="ml-auto text-sm text-gray-500">
+                          <span className="text-gray-500 dark:text-gray-400">/night</span>
+                          <span className="ml-auto text-sm text-gray-500 dark:text-gray-400">
                             Total: KES {(hotel.price * nights).toLocaleString()}
                           </span>
                         </div>
@@ -520,7 +520,7 @@ export function BookingFlowPage() {
             >
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2">Add Extras</h1>
-                <p className="text-gray-600">Enhance your trip with optional add-ons</p>
+                <p className="text-gray-600 dark:text-gray-300">Enhance your trip with optional add-ons</p>
               </div>
 
               <div className="space-y-4">
@@ -536,7 +536,7 @@ export function BookingFlowPage() {
                 >
                   <div className="flex items-start gap-4">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                      booking.insurance ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-600'
+                      booking.insurance ? 'bg-teal-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
                     }`}>
                       <Shield className="w-6 h-6" />
                     </div>
@@ -545,30 +545,30 @@ export function BookingFlowPage() {
                         <h3 className="text-lg font-bold">Travel Insurance</h3>
                         <span className="text-xl font-bold text-teal-600">+KES {Math.round(basePrice * 0.08).toLocaleString()}</span>
                       </div>
-                      <p className="text-gray-600 text-sm mt-1">Comprehensive coverage for cancellation, medical emergencies, and lost luggage</p>
+                      <p className="text-gray-600 dark:text-gray-300 text-sm mt-1">Comprehensive coverage for cancellation, medical emergencies, and lost luggage</p>
                       {booking.insurance && (
                         <motion.ul
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           className="mt-3 space-y-1.5"
                         >
-                          <li className="flex items-center gap-2 text-sm text-gray-700">
+                          <li className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                             <Check className="w-4 h-4 text-teal-600" /> Trip cancellation up to KES 500,000
                           </li>
-                          <li className="flex items-center gap-2 text-sm text-gray-700">
+                          <li className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                             <Check className="w-4 h-4 text-teal-600" /> Medical coverage up to KES 10,000,000
                           </li>
-                          <li className="flex items-center gap-2 text-sm text-gray-700">
+                          <li className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                             <Check className="w-4 h-4 text-teal-600" /> Lost luggage up to KES 250,000
                           </li>
-                          <li className="flex items-center gap-2 text-sm text-gray-700">
+                          <li className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                             <Check className="w-4 h-4 text-teal-600" /> 24/7 emergency assistance
                           </li>
                         </motion.ul>
                       )}
                     </div>
                     <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
-                      booking.insurance ? 'bg-teal-600 border-teal-600' : 'border-gray-300'
+                      booking.insurance ? 'bg-teal-600 border-teal-600' : 'border-gray-300 dark:border-gray-600'
                     }`}>
                       {booking.insurance && <Check className="w-4 h-4 text-white" />}
                     </div>
@@ -587,7 +587,7 @@ export function BookingFlowPage() {
                 >
                   <div className="flex items-start gap-4">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                      booking.airportTransfer ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-600'
+                      booking.airportTransfer ? 'bg-teal-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
                     }`}>
                       <Car className="w-6 h-6" />
                     </div>
@@ -598,15 +598,15 @@ export function BookingFlowPage() {
                           +KES {(Math.round(basePrice * 0.04) * booking.travelers).toLocaleString()}
                         </span>
                       </div>
-                      <p className="text-gray-600 text-sm mt-1">
+                      <p className="text-gray-600 dark:text-gray-300 text-sm mt-1">
                         Private transfer between airport and hotel for {booking.travelers} traveler{booking.travelers > 1 ? 's' : ''}
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         KES {Math.round(basePrice * 0.04).toLocaleString()} per person (round trip)
                       </p>
                     </div>
                     <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
-                      booking.airportTransfer ? 'bg-teal-600 border-teal-600' : 'border-gray-300'
+                      booking.airportTransfer ? 'bg-teal-600 border-teal-600' : 'border-gray-300 dark:border-gray-600'
                     }`}>
                       {booking.airportTransfer && <Check className="w-4 h-4 text-white" />}
                     </div>
@@ -625,7 +625,7 @@ export function BookingFlowPage() {
                 >
                   <div className="flex items-start gap-4">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                      booking.guidedTour ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-600'
+                      booking.guidedTour ? 'bg-teal-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
                     }`}>
                       <Compass className="w-6 h-6" />
                     </div>
@@ -636,15 +636,15 @@ export function BookingFlowPage() {
                           +KES {(Math.round(basePrice * 0.15) * booking.travelers).toLocaleString()}
                         </span>
                       </div>
-                      <p className="text-gray-600 text-sm mt-1">
+                      <p className="text-gray-600 dark:text-gray-300 text-sm mt-1">
                         Full-day guided tour with local expert covering top attractions and hidden gems
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         KES {Math.round(basePrice * 0.15).toLocaleString()} per person, includes lunch and entrance fees
                       </p>
                     </div>
                     <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
-                      booking.guidedTour ? 'bg-teal-600 border-teal-600' : 'border-gray-300'
+                      booking.guidedTour ? 'bg-teal-600 border-teal-600' : 'border-gray-300 dark:border-gray-600'
                     }`}>
                       {booking.guidedTour && <Check className="w-4 h-4 text-white" />}
                     </div>
@@ -653,10 +653,10 @@ export function BookingFlowPage() {
               </div>
 
               {/* Extras Summary */}
-              <div className="card p-6 mt-8 bg-gray-50">
+              <div className="card p-6 mt-8 bg-gray-50 dark:bg-gray-900">
                 <h3 className="font-bold mb-3">Extras Summary</h3>
                 {!booking.insurance && !booking.airportTransfer && !booking.guidedTour ? (
-                  <p className="text-gray-500 text-sm">No extras selected. You can proceed without extras.</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">No extras selected. You can proceed without extras.</p>
                 ) : (
                   <div className="space-y-2 text-sm">
                     {booking.insurance && (
@@ -699,7 +699,7 @@ export function BookingFlowPage() {
             >
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2">Review Your Booking</h1>
-                <p className="text-gray-600">Verify all details before proceeding to payment</p>
+                <p className="text-gray-600 dark:text-gray-300">Verify all details before proceeding to payment</p>
               </div>
 
               <div className="grid lg:grid-cols-3 gap-8">
@@ -712,14 +712,14 @@ export function BookingFlowPage() {
                         <MapPin className="w-5 h-5 text-gray-400" />
                         <div>
                           <p className="font-semibold">{destDisplay}</p>
-                          <p className="text-sm text-gray-500 capitalize">{booking.bookingType} trip</p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 capitalize">{booking.bookingType} trip</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <Calendar className="w-5 h-5 text-gray-400" />
                         <div>
                           <p className="font-semibold">{booking.checkIn} to {booking.checkOut}</p>
-                          <p className="text-sm text-gray-500">{nights} night{nights > 1 ? 's' : ''}</p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">{nights} night{nights > 1 ? 's' : ''}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
@@ -742,7 +742,7 @@ export function BookingFlowPage() {
                               <Star key={i} className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                             ))}
                           </div>
-                          <p className="text-sm text-gray-500 mt-1">
+                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                             KES {selectedHotel.price.toLocaleString()} x {nights} nights
                           </p>
                         </div>
@@ -816,7 +816,7 @@ export function BookingFlowPage() {
                         <Wallet className="w-5 h-5 text-teal-600" />
                         Pay with Wallet
                       </h3>
-                      <span className="text-sm text-gray-500">Balance: KES {walletBalance.toLocaleString()}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Balance: KES {walletBalance.toLocaleString()}</span>
                     </div>
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input
@@ -835,7 +835,7 @@ export function BookingFlowPage() {
                       <div className="mt-3">
                         <label className="block text-sm font-medium mb-1">Amount from wallet</label>
                         <div className="relative">
-                          <span className="absolute left-4 top-3 text-gray-500">KES</span>
+                          <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">KES</span>
                           <input
                             type="number"
                             value={booking.walletAmount}
@@ -859,33 +859,33 @@ export function BookingFlowPage() {
                     <div className="space-y-3 text-sm">
                       {selectedHotel && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Accommodation ({nights} nights)</span>
+                          <span className="text-gray-600 dark:text-gray-300">Accommodation ({nights} nights)</span>
                           <span className="font-medium">KES {hotelTotal.toLocaleString()}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Service fee</span>
+                        <span className="text-gray-600 dark:text-gray-300">Service fee</span>
                         <span className="font-medium">KES {serviceFee.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Taxes (16%)</span>
+                        <span className="text-gray-600 dark:text-gray-300">Taxes (16%)</span>
                         <span className="font-medium">KES {taxes.toLocaleString()}</span>
                       </div>
                       {booking.insurance && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Travel Insurance</span>
+                          <span className="text-gray-600 dark:text-gray-300">Travel Insurance</span>
                           <span className="font-medium">KES {insurancePrice.toLocaleString()}</span>
                         </div>
                       )}
                       {booking.airportTransfer && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Airport Transfer</span>
+                          <span className="text-gray-600 dark:text-gray-300">Airport Transfer</span>
                           <span className="font-medium">KES {transferPrice.toLocaleString()}</span>
                         </div>
                       )}
                       {booking.guidedTour && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Guided Tour</span>
+                          <span className="text-gray-600 dark:text-gray-300">Guided Tour</span>
                           <span className="font-medium">KES {tourPrice.toLocaleString()}</span>
                         </div>
                       )}
@@ -926,7 +926,7 @@ export function BookingFlowPage() {
             >
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2">Payment</h1>
-                <p className="text-gray-600">Complete your booking of KES {totalPrice.toLocaleString()}</p>
+                <p className="text-gray-600 dark:text-gray-300">Complete your booking of KES {totalPrice.toLocaleString()}</p>
               </div>
 
               <div className="grid lg:grid-cols-3 gap-8">
@@ -948,7 +948,7 @@ export function BookingFlowPage() {
                             className={`flex-1 flex items-center justify-center gap-2 px-4 py-4 font-semibold text-sm transition-colors ${
                               booking.paymentMethod === method.key
                                 ? 'bg-teal-50 text-teal-600 border-b-2 border-teal-600'
-                                : 'text-gray-500 hover:bg-gray-50'
+                                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                             }`}
                           >
                             <Icon className="w-4 h-4" />
@@ -970,7 +970,7 @@ export function BookingFlowPage() {
                           <div>
                             <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
                             <div className="relative">
-                              <span className="absolute left-4 top-3 text-gray-500">+254</span>
+                              <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">+254</span>
                               <input
                                 type="tel"
                                 placeholder="7XX XXX XXX"
@@ -1066,7 +1066,7 @@ export function BookingFlowPage() {
                           <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Globe className="w-8 h-8 text-blue-600" />
                           </div>
-                          <p className="text-gray-600 mb-2">You will be redirected to PayPal to complete your payment</p>
+                          <p className="text-gray-600 dark:text-gray-300 mb-2">You will be redirected to PayPal to complete your payment</p>
                           <p className="text-2xl font-bold text-teal-600">KES {totalPrice.toLocaleString()}</p>
                         </div>
                       )}
@@ -1082,7 +1082,7 @@ export function BookingFlowPage() {
                         onChange={(e) => setBooking({ ...booking, agreedTerms: e.target.checked })}
                         className="w-5 h-5 mt-0.5"
                       />
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-gray-600 dark:text-gray-300">
                         I agree to the <a href="#" className="text-teal-600 underline">Terms of Service</a>,{' '}
                         <a href="#" className="text-teal-600 underline">Privacy Policy</a>, and{' '}
                         <a href="#" className="text-teal-600 underline">Cancellation Policy</a>.
@@ -1124,29 +1124,29 @@ export function BookingFlowPage() {
                     <h3 className="font-bold text-lg mb-4">Order Summary</h3>
                     <div className="space-y-3 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Accommodation</span>
+                        <span className="text-gray-600 dark:text-gray-300">Accommodation</span>
                         <span>KES {hotelTotal.toLocaleString()}</span>
                       </div>
                       {insurancePrice > 0 && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Insurance</span>
+                          <span className="text-gray-600 dark:text-gray-300">Insurance</span>
                           <span>KES {insurancePrice.toLocaleString()}</span>
                         </div>
                       )}
                       {transferPrice > 0 && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Airport Transfer</span>
+                          <span className="text-gray-600 dark:text-gray-300">Airport Transfer</span>
                           <span>KES {transferPrice.toLocaleString()}</span>
                         </div>
                       )}
                       {tourPrice > 0 && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Guided Tour</span>
+                          <span className="text-gray-600 dark:text-gray-300">Guided Tour</span>
                           <span>KES {tourPrice.toLocaleString()}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Fees & Taxes</span>
+                        <span className="text-gray-600 dark:text-gray-300">Fees & Taxes</span>
                         <span>KES {(serviceFee + taxes).toLocaleString()}</span>
                       </div>
                       {discount > 0 && (
@@ -1202,7 +1202,7 @@ export function BookingFlowPage() {
                   </motion.div>
                 </div>
                 <h1 className="text-3xl font-bold mb-2">Booking Confirmed!</h1>
-                <p className="text-gray-600">Your trip has been booked successfully</p>
+                <p className="text-gray-600 dark:text-gray-300">Your trip has been booked successfully</p>
               </motion.div>
 
               {/* Booking Reference */}
@@ -1213,15 +1213,15 @@ export function BookingFlowPage() {
                 className="card p-6 mb-6"
               >
                 <div className="text-center mb-4">
-                  <p className="text-sm text-gray-500 mb-1">Booking Reference</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Booking Reference</p>
                   <div className="flex items-center justify-center gap-3">
                     <span className="text-2xl font-mono font-bold text-teal-600 tracking-wider">{bookingRef}</span>
                     <button
                       onClick={() => navigator.clipboard?.writeText(bookingRef)}
-                      className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                       title="Copy reference"
                     >
-                      <Copy className="w-4 h-4 text-gray-500" />
+                      <Copy className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                   </div>
                 </div>
@@ -1242,7 +1242,7 @@ export function BookingFlowPage() {
                     </div>
                     <div>
                       <p className="font-semibold">{destDisplay}</p>
-                      <p className="text-sm text-gray-500 capitalize">{booking.bookingType} trip</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 capitalize">{booking.bookingType} trip</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1251,7 +1251,7 @@ export function BookingFlowPage() {
                     </div>
                     <div>
                       <p className="font-semibold">{booking.checkIn} - {booking.checkOut}</p>
-                      <p className="text-sm text-gray-500">{nights} night{nights > 1 ? 's' : ''}, {booking.travelers} traveler{booking.travelers > 1 ? 's' : ''}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{nights} night{nights > 1 ? 's' : ''}, {booking.travelers} traveler{booking.travelers > 1 ? 's' : ''}</p>
                     </div>
                   </div>
                   {selectedHotel && (
@@ -1261,7 +1261,7 @@ export function BookingFlowPage() {
                       </div>
                       <div>
                         <p className="font-semibold">{selectedHotel.name}</p>
-                        <p className="text-sm text-gray-500">{selectedHotel.stars}-star hotel</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{selectedHotel.stars}-star hotel</p>
                       </div>
                     </div>
                   )}
@@ -1272,7 +1272,7 @@ export function BookingFlowPage() {
                       </div>
                       <div>
                         <p className="font-semibold">Extras Included</p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
                           {[
                             booking.insurance && 'Insurance',
                             booking.airportTransfer && 'Transfer',
@@ -1284,7 +1284,7 @@ export function BookingFlowPage() {
                   )}
                   <div className="border-t pt-4 mt-4">
                     <div className="flex justify-between items-baseline">
-                      <span className="font-semibold text-gray-600">Total Paid</span>
+                      <span className="font-semibold text-gray-600 dark:text-gray-300">Total Paid</span>
                       <span className="text-2xl font-bold text-teal-600">KES {totalPrice.toLocaleString()}</span>
                     </div>
                   </div>
@@ -1330,7 +1330,7 @@ export function BookingFlowPage() {
           <div className="flex justify-between mt-8">
             <button
               onClick={goBack}
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               Back
@@ -1363,7 +1363,7 @@ export function BookingFlowPage() {
           <div className="flex justify-between mt-8">
             <button
               onClick={goBack}
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               Back
@@ -1382,7 +1382,7 @@ export function BookingFlowPage() {
           <div className="flex justify-start mt-8">
             <button
               onClick={goBack}
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               Back to Review

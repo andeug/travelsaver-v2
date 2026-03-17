@@ -126,13 +126,13 @@ export function AIPlannerPage() {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="py-8 border-b border-gray-200"
+          className="py-8 border-b border-gray-200 dark:border-gray-700"
         >
           <div className="flex items-center gap-3 mb-2">
             <Sparkles className="w-8 h-8 text-teal-600" />
             <h1 className="text-3xl font-bold">AI Trip Planner</h1>
           </div>
-          <p className="text-gray-600">Your intelligent travel companion powered by AI</p>
+          <p className="text-gray-600 dark:text-gray-300">Your intelligent travel companion powered by AI</p>
         </motion.div>
 
         {/* Chat Area */}
@@ -153,9 +153,9 @@ export function AIPlannerPage() {
                       onClick={() => {
                         setInput(prompt)
                       }}
-                      className="w-full text-left p-4 card hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50"
+                      className="w-full text-left p-4 card hover:shadow-lg transition-shadow cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
                     >
-                      <p className="text-sm text-gray-700">{prompt}</p>
+                      <p className="text-sm text-gray-700 dark:text-gray-200">{prompt}</p>
                     </button>
                   ))}
                 </div>
@@ -165,7 +165,7 @@ export function AIPlannerPage() {
                 <h3 className="font-semibold mb-3">Quick Setup:</h3>
                 <div className="space-y-3">
                   <div className="card p-4">
-                    <label className="block text-xs font-semibold text-gray-600 mb-2">Destination</label>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Destination</label>
                     <input
                       type="text"
                       placeholder="Where to?"
@@ -175,7 +175,7 @@ export function AIPlannerPage() {
                     />
                   </div>
                   <div className="card p-4">
-                    <label className="block text-xs font-semibold text-gray-600 mb-2">Budget: ${tripData.budget}</label>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Budget: ${tripData.budget}</label>
                     <input
                       type="range"
                       min="500"
@@ -187,7 +187,7 @@ export function AIPlannerPage() {
                     />
                   </div>
                   <div className="card p-4">
-                    <label className="block text-xs font-semibold text-gray-600 mb-2">Number of Travelers</label>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Number of Travelers</label>
                     <div className="flex gap-2">
                       {[1, 2, 3, 4].map((num) => (
                         <button
@@ -196,7 +196,7 @@ export function AIPlannerPage() {
                           className={`w-10 h-10 rounded-lg font-semibold text-sm transition-colors ${
                             tripData.travelers === num
                               ? 'bg-teal-600 text-white'
-                              : 'bg-white hover:bg-gray-100'
+                              : 'bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
                           }`}
                         >
                           {num}
@@ -221,7 +221,7 @@ export function AIPlannerPage() {
                 className={`max-w-2xl px-6 py-4 rounded-2xl ${
                   message.type === 'user'
                     ? 'bg-teal-600 text-white rounded-br-none'
-                    : 'card bg-white rounded-bl-none'
+                    : 'card bg-white dark:bg-gray-800 rounded-bl-none'
                 }`}
               >
                 <p className="text-sm whitespace-pre-line">{message.text}</p>
@@ -253,7 +253,7 @@ export function AIPlannerPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           onSubmit={handleSendMessage}
-          className="py-8 border-t border-gray-200"
+          className="py-8 border-t border-gray-200 dark:border-gray-700"
         >
           <div className="flex gap-3">
             <input

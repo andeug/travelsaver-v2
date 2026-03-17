@@ -234,7 +234,7 @@ export function HowItWorksPage() {
       {/* Hero */}
       <section className="relative bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 py-24 overflow-hidden">
         <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
+          <div className="absolute top-20 left-10 w-72 h-72 bg-white dark:bg-gray-800 rounded-full blur-3xl" />
           <div className="absolute bottom-10 right-20 w-96 h-96 bg-emerald-300 rounded-full blur-3xl" />
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
@@ -255,7 +255,7 @@ export function HowItWorksPage() {
             <div className="flex flex-wrap justify-center gap-4">
               <Link
                 to="/signup"
-                className="px-8 py-4 bg-white text-teal-700 font-bold rounded-xl hover:bg-gray-100 transition-all shadow-lg hover:shadow-xl"
+                className="px-8 py-4 bg-white dark:bg-gray-800 text-teal-700 font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all shadow-lg hover:shadow-xl"
               >
                 Start Saving Today
               </Link>
@@ -677,7 +677,7 @@ export function HowItWorksPage() {
       {/* CTA */}
       <section className="py-24 bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 right-10 w-64 h-64 bg-white rounded-full blur-3xl" />
+          <div className="absolute top-10 right-10 w-64 h-64 bg-white dark:bg-gray-800 rounded-full blur-3xl" />
           <div className="absolute bottom-10 left-20 w-80 h-80 bg-emerald-300 rounded-full blur-3xl" />
         </div>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
@@ -694,7 +694,7 @@ export function HowItWorksPage() {
             <div className="flex flex-wrap justify-center gap-4">
               <Link
                 to="/signup"
-                className="px-10 py-4 bg-white text-teal-700 font-bold rounded-xl hover:bg-gray-100 transition-all shadow-lg hover:shadow-xl text-lg"
+                className="px-10 py-4 bg-white dark:bg-gray-800 text-teal-700 font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all shadow-lg hover:shadow-xl text-lg"
               >
                 Start Saving Today
               </Link>
