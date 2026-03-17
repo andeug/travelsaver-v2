@@ -121,6 +121,46 @@ async def list_notifications(
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(n) for n in notifications]}
 
 
+@router.get("/stats", response_model=NotificationStatsResponse)
+async def get_notification_stats(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get notification statistics."""
+    # Count unread
+    unread_stmt = select(func.count(Notification.id)).where(
+        and_(
+            Notification.user_id == current_user.id,
+            Notification.is_read == False,
+        )
+    )
+    unread_result = await db.execute(unread_stmt)
+    total_unread = unread_result.scalar() or 0
+
+    # Count total
+    total_stmt = select(func.count(Notification.id)).where(
+        Notification.user_id == current_user.id
+    )
+    total_result = await db.execute(total_stmt)
+    total_notifications = total_result.scalar() or 0
+
+    # Get last notification
+    last_stmt = (
+        select(Notification.created_at)
+        .where(Notification.user_id == current_user.id)
+        .order_by(desc(Notification.created_at))
+        .limit(1)
+    )
+    last_result = await db.execute(last_stmt)
+    last_notification_at = last_result.scalar()
+
+    return NotificationStatsResponse(
+        total_unread=total_unread,
+        total_notifications=total_notifications,
+        last_notification_at=last_notification_at,
+    )
+
+
 @router.get("/{notification_id}", response_model=NotificationResponse)
 async def get_notification(
     notification_id: UUID,
@@ -243,46 +283,6 @@ async def delete_all_notifications(
     await db.commit()
 
     return {"message": f"Deleted {deleted_count} notifications"}
-
-
-@router.get("/stats", response_model=NotificationStatsResponse)
-async def get_notification_stats(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Get notification statistics."""
-    # Count unread
-    unread_stmt = select(func.count(Notification.id)).where(
-        and_(
-            Notification.user_id == current_user.id,
-            Notification.is_read == False,
-        )
-    )
-    unread_result = await db.execute(unread_stmt)
-    total_unread = unread_result.scalar() or 0
-
-    # Count total
-    total_stmt = select(func.count(Notification.id)).where(
-        Notification.user_id == current_user.id
-    )
-    total_result = await db.execute(total_stmt)
-    total_notifications = total_result.scalar() or 0
-
-    # Get last notification
-    last_stmt = (
-        select(Notification.created_at)
-        .where(Notification.user_id == current_user.id)
-        .order_by(desc(Notification.created_at))
-        .limit(1)
-    )
-    last_result = await db.execute(last_stmt)
-    last_notification_at = last_result.scalar()
-
-    return NotificationStatsResponse(
-        total_unread=total_unread,
-        total_notifications=total_notifications,
-        last_notification_at=last_notification_at,
-    )
 
 
 @router.post("/send-to-user/{user_id}", status_code=status.HTTP_201_CREATED)
