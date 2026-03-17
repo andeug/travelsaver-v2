@@ -34,6 +34,7 @@ const ProfilePage = React.lazy(() => import('./pages/ProfilePage').then(m => ({ 
 const HowItWorksPage = React.lazy(() => import('./pages/HowItWorksPage').then(m => ({ default: m.HowItWorksPage })))
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const CommunityPage = React.lazy(() => import('./pages/CommunityPage').then(m => ({ default: m.CommunityPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -99,6 +100,7 @@ function AppRoutes() {
           <Route path="/profile" element={<AnimatedPage><ProfilePage /></AnimatedPage>} />
           <Route path="/how-it-works" element={<AnimatedPage><HowItWorksPage /></AnimatedPage>} />
           <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
+          <Route path="/community" element={<AnimatedPage><CommunityPage /></AnimatedPage>} />
           <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
           <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>

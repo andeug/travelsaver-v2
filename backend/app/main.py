@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 import logging
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -11,7 +11,6 @@ from starlette.responses import Response
 
 from app.core.database import init_db
 from app.core.config import settings
-from app.core.security import decode_token
 
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.middleware.validation import InputValidationMiddleware
@@ -51,8 +50,10 @@ async def lifespan(app: FastAPI):
     # Start event bus
     from app.events.event_bus import event_bus
     from app.events.handlers import register_all_handlers
+    from app.websocket.event_handlers import register_websocket_event_handlers
 
     register_all_handlers(event_bus)
+    register_websocket_event_handlers(event_bus)
     try:
         await event_bus.start_listening()
         logger.info("Event bus started successfully")
@@ -60,7 +61,17 @@ async def lifespan(app: FastAPI):
         logger.error(f"Error starting event bus: {e}")
         # Non-fatal — the app can run without the event bus if Redis is down
 
+    # Start WebSocket heartbeat loop
+    from app.websocket import ws_manager
+
+    await ws_manager.start_heartbeat()
+    logger.info("WebSocket heartbeat started")
+
     yield
+
+    # Shutdown WebSocket heartbeat
+    await ws_manager.stop_heartbeat()
+    logger.info("WebSocket heartbeat stopped")
 
     # Shutdown event bus
     try:
@@ -278,52 +289,16 @@ async def metrics(token: str = Query(None)):
     )
 
 
-# WebSocket for live chat
-connected_clients = {}
+# WebSocket routers — real-time chat, notifications, booking updates
+from app.websocket.chat import router as ws_chat_router
+from app.websocket.notifications import router as ws_notifications_router
+from app.websocket.bookings import router as ws_bookings_router
 
+app.include_router(ws_chat_router)
+app.include_router(ws_notifications_router)
+app.include_router(ws_bookings_router)
 
-@app.websocket("/ws/chat/{session_id}")
-async def websocket_endpoint(websocket: WebSocket, session_id: str, token: str = Query(None)):
-    # Verify authentication
-    if not token:
-        await websocket.close(code=4001, reason="Authentication required")
-        return
-    try:
-        payload = decode_token(token)
-        user_id = payload.get("sub")
-        if not user_id:
-            await websocket.close(code=4001, reason="Invalid token")
-            return
-    except Exception:
-        await websocket.close(code=4001, reason="Invalid token")
-        return
-
-    await websocket.accept()
-    if session_id not in connected_clients:
-        connected_clients[session_id] = []
-    connected_clients[session_id].append(websocket)
-
-    try:
-        while True:
-            data = await websocket.receive_text()
-            # Broadcast message to all clients in session
-            for client in connected_clients[session_id]:
-                if client != websocket:
-                    try:
-                        await client.send_text(data)
-                    except Exception as e:
-                        logger.error(f"Error broadcasting message: {e}")
-    except WebSocketDisconnect:
-        connected_clients[session_id].remove(websocket)
-        if not connected_clients[session_id]:
-            del connected_clients[session_id]
-        logger.info(f"Client disconnected from session {session_id}")
-    except Exception as e:
-        logger.error(f"WebSocket error: {e}")
-        try:
-            await websocket.close(code=1000)
-        except Exception:
-            pass
+logger.info("WebSocket routers registered: /ws/chat, /ws/notifications, /ws/bookings")
 
 
 # API v1 routers - real implementations

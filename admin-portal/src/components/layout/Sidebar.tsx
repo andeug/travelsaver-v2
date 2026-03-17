@@ -19,6 +19,7 @@ import {
   Image,
   Menu,
   X,
+  FileBarChart,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -157,13 +158,14 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
             <NavItem to="/community" icon={Users2} label="Moderation" />
           </div>
 
-          {/* Settings */}
+          {/* System */}
           <div className="mt-6">
             {open && (
               <h2 className="text-xs font-semibold text-secondary-500 px-4 py-2 uppercase">
                 System
               </h2>
             )}
+            <NavItem to="/reports" icon={FileBarChart} label="Reports" />
             <NavItem to="/settings" icon={Settings} label="Settings" />
           </div>
         </nav>
