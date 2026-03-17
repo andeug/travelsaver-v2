@@ -4,19 +4,12 @@ import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { TouchableOpacity } from 'react-native';
 import { useNotificationsStore } from '../../stores/notificationsStore';
-
-const COLORS = {
-  primary: '#0f766e',
-  gray400: '#9ca3af',
-  white: '#ffffff',
-  gray100: '#f3f4f6',
-  gray900: '#111827',
-  error: '#EF4444',
-};
+import { useTheme } from '../../contexts/ThemeContext';
 
 function NotificationBellButton() {
   const router = useRouter();
   const unreadCount = useNotificationsStore((s) => s.unreadCount);
+  const { theme } = useTheme();
 
   return (
     <TouchableOpacity
@@ -24,9 +17,9 @@ function NotificationBellButton() {
       style={styles.bellButton}
       activeOpacity={0.7}
     >
-      <MaterialCommunityIcons name="bell-outline" size={24} color={COLORS.gray900} />
+      <MaterialCommunityIcons name="bell-outline" size={24} color={theme.text} />
       {unreadCount > 0 && (
-        <View style={styles.badge}>
+        <View style={[styles.badge, { borderColor: theme.surface }]}>
           <Text style={styles.badgeText}>
             {unreadCount > 99 ? '99+' : unreadCount}
           </Text>
@@ -38,6 +31,7 @@ function NotificationBellButton() {
 
 export default function TabsLayout() {
   const getUnreadCount = useNotificationsStore((s) => s.getUnreadCount);
+  const { theme } = useTheme();
 
   // Poll unread count on mount and periodically
   useEffect(() => {
@@ -54,19 +48,19 @@ export default function TabsLayout() {
         headerShown: true,
         headerRight: () => <NotificationBellButton />,
         headerStyle: {
-          backgroundColor: COLORS.white,
+          backgroundColor: theme.surface,
         },
         headerTitleStyle: {
           fontWeight: '700',
           fontSize: 18,
-          color: COLORS.gray900,
+          color: theme.text,
         },
         headerShadowVisible: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.gray400,
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: {
-          backgroundColor: COLORS.white,
-          borderTopColor: COLORS.gray100,
+          backgroundColor: theme.surface,
+          borderTopColor: theme.border,
           borderTopWidth: 1,
           height: 90,
           paddingBottom: 28,
@@ -148,7 +142,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -6,
-    backgroundColor: COLORS.error,
+    backgroundColor: '#EF4444',
     borderRadius: 10,
     minWidth: 18,
     height: 18,
@@ -156,10 +150,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: COLORS.white,
   },
   badgeText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
   },

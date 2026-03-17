@@ -1,25 +1,26 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
 import { Stack } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthProvider } from '../contexts/AuthContext';
+import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
-import { COLORS } from '../constants/colors';
 
 function OfflineBanner() {
   const { isOnline } = useNetworkStatus();
+  const { theme } = useTheme();
 
   if (isOnline) {
     return null;
   }
 
   return (
-    <View style={styles.offlineBanner}>
+    <View style={[styles.offlineBanner, { backgroundColor: theme.textSecondary }]}>
       <MaterialCommunityIcons
         name="wifi-off"
         size={16}
-        color={COLORS.white}
+        color="#FFFFFF"
       />
       <Text style={styles.offlineBannerText}>
         You are offline. Some features may be unavailable.
@@ -28,14 +29,17 @@ function OfflineBanner() {
   );
 }
 
-function AppContent() {
-  console.log('[RootLayout] rendering with AuthProvider');
+function ThemedStack() {
+  const { theme } = useTheme();
+
   return (
-    <AuthProvider>
+    <>
+      <StatusBar barStyle={theme.statusBar} backgroundColor={theme.background} />
       <OfflineBanner />
       <Stack
         screenOptions={{
           headerShown: false,
+          contentStyle: { backgroundColor: theme.background },
         }}
       >
         <Stack.Screen name="index" />
@@ -49,7 +53,18 @@ function AppContent() {
         <Stack.Screen name="guides" />
         <Stack.Screen name="+not-found" />
       </Stack>
-    </AuthProvider>
+    </>
+  );
+}
+
+function AppContent() {
+  console.log('[RootLayout] rendering with AuthProvider');
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <ThemedStack />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
@@ -63,7 +78,6 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   offlineBanner: {
-    backgroundColor: COLORS.gray700,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -73,7 +87,7 @@ const styles = StyleSheet.create({
   },
   offlineBannerText: {
     fontSize: 13,
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontWeight: '500',
   },
 });

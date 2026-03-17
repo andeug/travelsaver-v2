@@ -13,12 +13,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
 import { ApiClient } from '../../services/api';
 
 const CATEGORIES = ['All', 'Beach', 'Mountain', 'City', 'Adventure', 'Cultural', 'Wildlife'];
 
 export default function DestinationsScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [destinations, setDestinations] = useState<any[]>([]);
@@ -64,62 +66,66 @@ export default function DestinationsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Destinations</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Destinations</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} tintColor={COLORS.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} tintColor={theme.primary} />}
       >
-        <View style={styles.searchContainer}>
-          <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
+        <View style={[styles.searchContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: theme.text }]}
             placeholder="Search destinations..."
-            placeholderTextColor={COLORS.gray400}
+            placeholderTextColor={theme.textSecondary}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <MaterialCommunityIcons name="close" size={20} color={COLORS.gray500} />
+              <MaterialCommunityIcons name="close" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           ) : null}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryContainer} contentContainerStyle={styles.categoryContent}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.categoryContainer, { backgroundColor: theme.surface }]} contentContainerStyle={styles.categoryContent}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
               key={cat}
-              style={[styles.categoryButton, selectedCategory === cat && styles.categoryButtonActive]}
+              style={[
+                styles.categoryButton,
+                { borderColor: theme.border, backgroundColor: isDark ? theme.background : COLORS.gray50 },
+                selectedCategory === cat && styles.categoryButtonActive,
+              ]}
               onPress={() => setSelectedCategory(cat)}
             >
-              <Text style={[styles.categoryText, selectedCategory === cat && styles.categoryTextActive]}>{cat}</Text>
+              <Text style={[styles.categoryText, { color: theme.textSecondary }, selectedCategory === cat && styles.categoryTextActive]}>{cat}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
         {selectedCategory === 'All' && featured.length > 0 && (
-          <View style={styles.featuredSection}>
+          <View style={[styles.featuredSection, { backgroundColor: theme.surface }]}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Featured</Text>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Featured</Text>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 12 }}>
               {featured.map((dest) => (
-                <View key={dest.id} style={styles.featuredCard}>
-                  <MaterialCommunityIcons name="map-marker" size={28} color={COLORS.primary} />
-                  <Text style={styles.featuredName}>{dest.name}</Text>
-                  <Text style={styles.featuredCountry}>{dest.country}</Text>
-                  <Text style={styles.featuredPrice}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
+                <View key={dest.id} style={[styles.featuredCard, { backgroundColor: isDark ? theme.background : COLORS.gray50, borderColor: theme.border }]}>
+                  <MaterialCommunityIcons name="map-marker" size={28} color={theme.primary} />
+                  <Text style={[styles.featuredName, { color: theme.text }]}>{dest.name}</Text>
+                  <Text style={[styles.featuredCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
+                  <Text style={[styles.featuredPrice, { color: theme.primary }]}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
                 </View>
               ))}
             </ScrollView>
@@ -128,33 +134,33 @@ export default function DestinationsScreen() {
 
         <View style={styles.gridSection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>All Destinations</Text>
-            <Text style={styles.resultCount}>{filtered.length} results</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>All Destinations</Text>
+            <Text style={[styles.resultCount, { color: theme.textSecondary }]}>{filtered.length} results</Text>
           </View>
 
           {filtered.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="map-search" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyText}>No destinations found</Text>
+              <MaterialCommunityIcons name="map-search" size={48} color={theme.textSecondary} />
+              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>No destinations found</Text>
             </View>
           ) : (
             <View style={styles.grid}>
               {filtered.map((dest) => (
                 <View
                   key={dest.id}
-                  style={styles.destCard}
+                  style={[styles.destCard, { backgroundColor: theme.card, borderColor: theme.border }]}
                   accessibilityLabel={`${dest.name}, ${dest.country}. From KES ${(dest.price_from || 0).toLocaleString()}. Rating ${dest.rating || '4.5'}`}
                 >
-                  <View style={styles.destCardIcon}>
-                    <MaterialCommunityIcons name="map-marker" size={32} color={COLORS.primary} />
+                  <View style={[styles.destCardIcon, { backgroundColor: `${theme.primary}10` }]}>
+                    <MaterialCommunityIcons name="map-marker" size={32} color={theme.primary} />
                   </View>
                   <View style={styles.destCardInfo}>
-                    <Text style={styles.destCardName}>{dest.name}</Text>
-                    <Text style={styles.destCardCountry}>{dest.country}</Text>
+                    <Text style={[styles.destCardName, { color: theme.text }]}>{dest.name}</Text>
+                    <Text style={[styles.destCardCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
                     <View style={styles.destCardMeta}>
                       <MaterialCommunityIcons name="star" size={14} color="#F59E0B" />
-                      <Text style={styles.destCardRating}>{dest.rating || '4.5'} ({dest.review_count || 0})</Text>
-                      <Text style={styles.destCardPrice}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
+                      <Text style={[styles.destCardRating, { color: theme.textSecondary }]}>{dest.rating || '4.5'} ({dest.review_count || 0})</Text>
+                      <Text style={[styles.destCardPrice, { color: theme.primary }]}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
                     </View>
                   </View>
                 </View>
@@ -168,35 +174,35 @@ export default function DestinationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
-  header: { paddingHorizontal: 16, paddingVertical: 16, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.gray100 },
-  title: { fontSize: 28, fontWeight: '700', color: COLORS.gray900 },
-  searchContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginVertical: 12, paddingHorizontal: 12, backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.gray200 },
-  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: COLORS.gray900 },
-  categoryContainer: { backgroundColor: COLORS.white },
+  container: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1 },
+  title: { fontSize: 28, fontWeight: '700' },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginVertical: 12, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
+  categoryContainer: {},
   categoryContent: { paddingHorizontal: 12, paddingVertical: 12, gap: 8 },
-  categoryButton: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: COLORS.gray200, backgroundColor: COLORS.gray50 },
+  categoryButton: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
   categoryButtonActive: { borderColor: COLORS.primary, backgroundColor: `${COLORS.primary}10` },
-  categoryText: { fontSize: 13, fontWeight: '600', color: COLORS.gray700 },
+  categoryText: { fontSize: 13, fontWeight: '600' },
   categoryTextActive: { color: COLORS.primary },
-  featuredSection: { marginVertical: 16, backgroundColor: COLORS.white, paddingVertical: 12 },
+  featuredSection: { marginVertical: 16, paddingVertical: 12 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  resultCount: { fontSize: 13, color: COLORS.gray500, fontWeight: '600' },
-  featuredCard: { width: 150, backgroundColor: COLORS.gray50, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.gray200 },
-  featuredName: { fontSize: 14, fontWeight: '700', color: COLORS.gray900, marginTop: 8, textAlign: 'center' },
-  featuredCountry: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
-  featuredPrice: { fontSize: 12, fontWeight: '600', color: COLORS.primary, marginTop: 6 },
+  sectionTitle: { fontSize: 18, fontWeight: '700' },
+  resultCount: { fontSize: 13, fontWeight: '600' },
+  featuredCard: { width: 150, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1 },
+  featuredName: { fontSize: 14, fontWeight: '700', marginTop: 8, textAlign: 'center' },
+  featuredCountry: { fontSize: 12, marginTop: 2 },
+  featuredPrice: { fontSize: 12, fontWeight: '600', marginTop: 6 },
   gridSection: { marginVertical: 16 },
   grid: { paddingHorizontal: 16 },
-  destCard: { flexDirection: 'row', backgroundColor: COLORS.white, borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.gray100 },
-  destCardIcon: { width: 56, height: 56, borderRadius: 12, backgroundColor: `${COLORS.primary}10`, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  destCard: { flexDirection: 'row', borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1 },
+  destCardIcon: { width: 56, height: 56, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   destCardInfo: { flex: 1 },
-  destCardName: { fontSize: 15, fontWeight: '700', color: COLORS.gray900 },
-  destCardCountry: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  destCardName: { fontSize: 15, fontWeight: '700' },
+  destCardCountry: { fontSize: 12, marginTop: 2 },
   destCardMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 4 },
-  destCardRating: { fontSize: 12, color: COLORS.gray600, marginRight: 8 },
-  destCardPrice: { fontSize: 12, fontWeight: '600', color: COLORS.primary },
+  destCardRating: { fontSize: 12, marginRight: 8 },
+  destCardPrice: { fontSize: 12, fontWeight: '600' },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyText: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
+  emptyText: { fontSize: 16, fontWeight: '600', marginTop: 16 },
 });

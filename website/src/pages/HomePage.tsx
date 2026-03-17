@@ -237,14 +237,14 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen dark:bg-gray-900">
       <SEOHead
         title="Save Smart, Travel Further"
         description="TravelSaver helps you save for your dream trips with smart savings plans, group savings, and AI-powered travel planning."
       />
       {/* Hero Section */}
       <section ref={heroRef} className="relative overflow-hidden pt-20 pb-32 lg:pt-28 lg:pb-40">
-        <div className="absolute inset-0 bg-gradient-to-br from-teal-50 via-emerald-50 to-blue-50" />
+        <div className="absolute inset-0 bg-gradient-to-br from-teal-50 via-emerald-50 to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900" />
         {/* Animated background blobs */}
         <motion.div
           animate={{ x: [0, 30, 0], y: [0, -20, 0] }}
@@ -278,7 +278,7 @@ export function HomePage() {
             </motion.div>
 
             <motion.h1 variants={itemVariants} className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 leading-tight">
-              <span className="text-slate-900">Save </span>
+              <span className="text-slate-900 dark:text-white">Save </span>
               <span className="relative inline-block w-[200px] md:w-[300px] lg:w-[380px] text-left">
                 <AnimatePresence mode="wait">
                   <motion.span
@@ -294,12 +294,12 @@ export function HomePage() {
                 </AnimatePresence>
               </span>
               <br />
-              <span className="text-slate-900">Travel Far.</span>
+              <span className="text-slate-900 dark:text-white">Travel Far.</span>
             </motion.h1>
 
             <motion.p
               variants={itemVariants}
-              className="text-lg md:text-xl lg:text-2xl text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed"
+              className="text-lg md:text-xl lg:text-2xl text-gray-600 dark:text-gray-300 mb-10 max-w-3xl mx-auto leading-relaxed"
             >
               Set savings goals, earn rewards, and book your dream destinations.
               The world's most intelligent travel fintech platform.
@@ -355,7 +355,7 @@ export function HomePage() {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   viewport={{ once: true }}
                   whileHover={{ y: -4 }}
-                  className="text-center bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-card hover:shadow-card-lg transition-shadow"
+                  className="text-center bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm rounded-2xl p-6 shadow-card hover:shadow-card-lg transition-shadow"
                 >
                   <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 mb-3">
                     <Icon className="w-5 h-5 text-teal-600" />
@@ -370,7 +370,7 @@ export function HomePage() {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 lg:py-28 bg-white">
+      <section className="py-20 lg:py-28 bg-white dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0 }}
@@ -397,13 +397,13 @@ export function HomePage() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.08 }}
                   whileHover={{ y: -6 }}
-                  className="card p-8 group cursor-default border border-gray-100 hover:border-teal-100 transition-colors"
+                  className="card p-8 group cursor-default border border-gray-100 dark:border-gray-700 hover:border-teal-100 dark:hover:border-teal-800 transition-colors"
                 >
                   <div className={`inline-flex p-4 rounded-2xl bg-gradient-to-br ${feature.color} mb-5 group-hover:scale-110 group-hover:shadow-lg transition-all duration-300`}>
                     <Icon className="w-7 h-7 text-white" />
                   </div>
                   <h3 className="text-xl font-bold mb-3 group-hover:text-teal-700 transition-colors">{feature.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
                   <div className="mt-4 flex items-center text-teal-600 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
                     Learn more <ArrowRight className="w-4 h-4 ml-1" />
                   </div>
@@ -415,7 +415,7 @@ export function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="py-20 lg:py-28 bg-gradient-brand-light relative overflow-hidden">
+      <section className="py-20 lg:py-28 bg-gradient-brand-light dark:bg-gray-800 relative overflow-hidden">
         <div className="absolute inset-0 opacity-30">
           <div className="absolute top-20 right-20 w-40 h-40 border-2 border-teal-200 rounded-full" />
           <div className="absolute bottom-20 left-20 w-24 h-24 border-2 border-emerald-200 rounded-full" />
@@ -478,7 +478,7 @@ export function HomePage() {
       </section>
 
       {/* Savings Calculator */}
-      <section className="py-20 lg:py-28 bg-white">
+      <section className="py-20 lg:py-28 bg-white dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -597,7 +597,7 @@ export function HomePage() {
       </section>
 
       {/* Popular Destinations Carousel */}
-      <section className="py-20 lg:py-28 bg-gradient-brand-light">
+      <section className="py-20 lg:py-28 bg-gradient-brand-light dark:bg-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0 }}
@@ -749,7 +749,7 @@ export function HomePage() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-20 lg:py-28 bg-white overflow-hidden">
+      <section className="py-20 lg:py-28 bg-white dark:bg-gray-900 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0 }}
@@ -977,7 +977,7 @@ export function HomePage() {
       </section>
 
       {/* Newsletter Section */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-white dark:bg-gray-900">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

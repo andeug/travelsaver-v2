@@ -48,7 +48,7 @@ export function Footer() {
   ]
 
   return (
-    <footer className="bg-slate-900 text-white pt-16 pb-8">
+    <footer className="bg-slate-900 dark:bg-gray-950 text-white pt-16 pb-8 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Newsletter Section */}
         <div className="bg-gradient-brand rounded-xl p-8 mb-12">
@@ -100,7 +100,7 @@ export function Footer() {
                 <a
                   key={social.label}
                   href={social.href}
-                  className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800"
+                  className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800 dark:hover:bg-gray-800"
                   aria-label={social.label}
                 >
                   <social.icon className="w-5 h-5" />
@@ -179,7 +179,7 @@ export function Footer() {
         </div>
 
         {/* Payment Methods & Bottom Bar */}
-        <div className="border-t border-slate-800 pt-8">
+        <div className="border-t border-slate-800 dark:border-gray-800 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             {/* Copyright */}
             <p className="text-gray-400 text-sm">
@@ -189,19 +189,19 @@ export function Footer() {
             {/* Payment Method Badges */}
             <div className="flex items-center gap-3">
               <span className="text-xs text-gray-500 mr-1">We accept:</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 dark:bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-300">
                 <Smartphone className="h-3.5 w-3.5 text-green-400" />
                 M-Pesa
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 dark:bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-300">
                 <CreditCard className="h-3.5 w-3.5 text-blue-400" />
                 Visa
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 dark:bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-300">
                 <CreditCard className="h-3.5 w-3.5 text-orange-400" />
                 Mastercard
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 dark:bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-300">
                 <Globe className="h-3.5 w-3.5 text-blue-300" />
                 PayPal
               </span>

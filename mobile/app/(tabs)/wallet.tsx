@@ -13,10 +13,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useWalletStore } from '../../stores/walletStore';
 
 export default function WalletScreen() {
   const router = useRouter();
+  const { theme } = useTheme();
   const {
     balance,
     currency,
@@ -47,21 +49,21 @@ export default function WalletScreen() {
 
   if (isLoading && transactions.length === 0 && balance === 0) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Wallet</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Wallet</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}
       >
         <View style={styles.balanceCard} accessibilityLabel={`Available balance: ${currency} ${balance.toLocaleString()}`}>
           <Text style={styles.balanceLabel}>Available Balance</Text>
@@ -69,15 +71,15 @@ export default function WalletScreen() {
 
           <View style={styles.cardActions}>
             <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/wallet/topup')}>
-              <MaterialCommunityIcons name="plus-circle" size={24} color={COLORS.white} />
+              <MaterialCommunityIcons name="plus-circle" size={24} color="#FFFFFF" />
               <Text style={styles.actionLabel}>Top Up</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/wallet/send')}>
-              <MaterialCommunityIcons name="send" size={24} color={COLORS.white} />
+              <MaterialCommunityIcons name="send" size={24} color="#FFFFFF" />
               <Text style={styles.actionLabel}>Send</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/wallet/pay')}>
-              <MaterialCommunityIcons name="credit-card" size={24} color={COLORS.white} />
+              <MaterialCommunityIcons name="credit-card" size={24} color="#FFFFFF" />
               <Text style={styles.actionLabel}>Pay</Text>
             </TouchableOpacity>
           </View>
@@ -85,25 +87,25 @@ export default function WalletScreen() {
 
         {/* Summary */}
         <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Total Income</Text>
+          <View style={[styles.statCard, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Total Income</Text>
             <Text style={[styles.statAmount, { color: COLORS.success }]}>+{currency} {totalIncome.toLocaleString()}</Text>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Total Expense</Text>
+          <View style={[styles.statCard, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Total Expense</Text>
             <Text style={[styles.statAmount, { color: COLORS.error }]}>-{currency} {totalExpense.toLocaleString()}</Text>
           </View>
         </View>
 
         {/* Transaction History */}
-        <View style={styles.historySection}>
-          <Text style={styles.sectionTitle}>Transaction History</Text>
+        <View style={[styles.historySection, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Transaction History</Text>
           {transactions.length === 0 ? (
-            <Text style={{ padding: 16, color: COLORS.gray500, textAlign: 'center' }}>No transactions yet</Text>
+            <Text style={{ padding: 16, color: theme.textSecondary, textAlign: 'center' }}>No transactions yet</Text>
           ) : transactions.map((tx) => (
             <View
               key={tx.id}
-              style={styles.txRow}
+              style={[styles.txRow, { borderBottomColor: theme.border }]}
               accessibilityLabel={`${tx.description || tx.type || 'Transaction'}, ${isIncome(tx) ? 'received' : 'spent'} ${currency} ${Math.abs(tx.amount || 0).toLocaleString()}`}
             >
               <MaterialCommunityIcons
@@ -112,8 +114,8 @@ export default function WalletScreen() {
                 color={isIncome(tx) ? COLORS.success : COLORS.error}
               />
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.txDesc}>{tx.description || tx.type || 'Transaction'}</Text>
-                <Text style={styles.txMeta}>{tx.reference || ''} {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : ''}</Text>
+                <Text style={[styles.txDesc, { color: theme.text }]}>{tx.description || tx.type || 'Transaction'}</Text>
+                <Text style={[styles.txMeta, { color: theme.textSecondary }]}>{tx.reference || ''} {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : ''}</Text>
               </View>
               <Text style={[styles.txAmt, { color: isIncome(tx) ? COLORS.success : COLORS.error }]}>
                 {isIncome(tx) ? '+' : '-'}{currency} {Math.abs(tx.amount || 0).toLocaleString()}
@@ -141,23 +143,23 @@ function isIncome(tx: any): boolean {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
-  header: { paddingHorizontal: 16, paddingVertical: 16, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.gray100 },
-  title: { fontSize: 28, fontWeight: '700', color: COLORS.gray900 },
+  container: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1 },
+  title: { fontSize: 28, fontWeight: '700' },
   balanceCard: { marginHorizontal: 16, marginTop: 16, marginBottom: 20, borderRadius: 16, padding: 24, backgroundColor: COLORS.primary, ...SHADOWS.large },
-  balanceLabel: { fontSize: 14, color: `${COLORS.white}80`, fontWeight: '500', marginBottom: 8 },
-  balanceAmount: { fontSize: 40, fontWeight: '700', color: COLORS.white, marginBottom: 24 },
+  balanceLabel: { fontSize: 14, color: '#FFFFFF80', fontWeight: '500', marginBottom: 8 },
+  balanceAmount: { fontSize: 40, fontWeight: '700', color: '#FFFFFF', marginBottom: 24 },
   cardActions: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   actionButton: { alignItems: 'center', gap: 8 },
-  actionLabel: { fontSize: 12, color: COLORS.white, fontWeight: '600' },
+  actionLabel: { fontSize: 12, color: '#FFFFFF', fontWeight: '600' },
   statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginBottom: 16 },
-  statCard: { flex: 1, backgroundColor: COLORS.white, padding: 12, borderRadius: 12, alignItems: 'center' },
-  statLabel: { fontSize: 12, color: COLORS.gray600, fontWeight: '600', marginBottom: 6 },
+  statCard: { flex: 1, padding: 12, borderRadius: 12, alignItems: 'center' },
+  statLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
   statAmount: { fontSize: 16, fontWeight: '700' },
-  historySection: { marginBottom: 20, backgroundColor: COLORS.white },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900, paddingHorizontal: 16, paddingVertical: 12 },
-  txRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.gray100 },
-  txDesc: { fontSize: 14, fontWeight: '600', color: COLORS.gray900 },
-  txMeta: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  historySection: { marginBottom: 20 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', paddingHorizontal: 16, paddingVertical: 12 },
+  txRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
+  txDesc: { fontSize: 14, fontWeight: '600' },
+  txMeta: { fontSize: 12, marginTop: 2 },
   txAmt: { fontSize: 14, fontWeight: '700' },
 });

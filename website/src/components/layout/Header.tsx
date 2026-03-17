@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, X, LogOut, User, Settings, Plane } from 'lucide-react'
+import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { useTheme } from '../../contexts/ThemeContext'
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
@@ -17,7 +19,7 @@ export function Header() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header className="sticky top-0 z-50 bg-white dark:bg-gray-900 shadow-sm dark:shadow-gray-800/30 transition-colors duration-200">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -27,7 +29,7 @@ export function Header() {
             </div>
             <div className="hidden sm:block">
               <div className="text-xl font-bold text-gradient-brand">TravelSaver</div>
-              <div className="text-xs text-gray-500">Save Smart. Travel Far.</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Save Smart. Travel Far.</div>
             </div>
           </Link>
 
@@ -37,15 +39,28 @@ export function Header() {
               <Link
                 key={link.path}
                 to={link.path}
-                className="text-slate-700 hover:text-teal-600 font-medium transition-colors"
+                className="text-slate-700 dark:text-gray-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors"
               >
                 {link.name}
               </Link>
             ))}
           </div>
 
-          {/* Auth Section */}
-          <div className="flex items-center gap-4">
+          {/* Auth Section + Theme Toggle */}
+          <div className="flex items-center gap-3">
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            >
+              {theme === 'light' ? (
+                <Moon className="w-5 h-5 text-slate-600 dark:text-gray-300" />
+              ) : (
+                <Sun className="w-5 h-5 text-amber-400" />
+              )}
+            </button>
+
             {isAuthenticated && user ? (
               <div className="relative">
                 <button
@@ -57,22 +72,22 @@ export function Header() {
                     alt={`${user.first_name} ${user.last_name}`}
                     className="w-8 h-8 rounded-full"
                   />
-                  <span className="hidden sm:inline text-sm font-medium">{user.first_name} {user.last_name}</span>
+                  <span className="hidden sm:inline text-sm font-medium dark:text-gray-200">{user.first_name} {user.last_name}</span>
                 </button>
 
                 {/* User Dropdown */}
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2">
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg dark:shadow-gray-900/50 py-2">
                     <Link
                       to="/profile"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200"
                     >
                       <User className="w-4 h-4" />
                       <span>Profile</span>
                     </Link>
                     <Link
                       to="/wallet"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M3 10l2 7h14l2-7M3 10L5.5 5h13l2.5 5" />
@@ -81,15 +96,15 @@ export function Header() {
                     </Link>
                     <Link
                       to="/settings"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200"
                     >
                       <Settings className="w-4 h-4" />
                       <span>Settings</span>
                     </Link>
-                    <hr className="my-2" />
+                    <hr className="my-2 dark:border-gray-700" />
                     <button
                       onClick={logout}
-                      className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-red-600"
+                      className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 text-red-600 dark:text-red-400"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Logout</span>
@@ -101,7 +116,7 @@ export function Header() {
               <div className="hidden sm:flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="px-4 py-2 text-teal-600 font-semibold hover:text-teal-700"
+                  className="px-4 py-2 text-teal-600 dark:text-teal-400 font-semibold hover:text-teal-700 dark:hover:text-teal-300"
                 >
                   Login
                 </Link>
@@ -117,12 +132,12 @@ export function Header() {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
             >
               {mobileMenuOpen ? (
-                <X className="w-6 h-6" />
+                <X className="w-6 h-6 dark:text-gray-200" />
               ) : (
-                <Menu className="w-6 h-6" />
+                <Menu className="w-6 h-6 dark:text-gray-200" />
               )}
             </button>
           </div>
@@ -135,7 +150,7 @@ export function Header() {
               <Link
                 key={link.path}
                 to={link.path}
-                className="block px-4 py-2 text-slate-700 hover:bg-gray-50 rounded-lg transition-colors"
+                className="block px-4 py-2 text-slate-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {link.name}
@@ -145,7 +160,7 @@ export function Header() {
               <div className="flex gap-2 px-4 pt-2">
                 <Link
                   to="/login"
-                  className="flex-1 px-4 py-2 text-center text-teal-600 font-semibold hover:bg-gray-50 rounded-lg"
+                  className="flex-1 px-4 py-2 text-center text-teal-600 dark:text-teal-400 font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg"
                 >
                   Login
                 </Link>

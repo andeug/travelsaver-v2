@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
 import {
   CommunityService,
   CommunityPost,
@@ -31,6 +32,7 @@ const SORT_OPTIONS: { label: string; value: 'recent' | 'popular' }[] = [
 ];
 
 export default function CommunityTabScreen() {
+  const { theme, isDark } = useTheme();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -167,32 +169,32 @@ export default function CommunityTabScreen() {
   };
 
   const renderPost = (post: CommunityPost) => (
-    <View key={post.id} style={styles.postCard}>
+    <View key={post.id} style={[styles.postCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={styles.postHeader}>
         <View style={styles.avatarContainer}>
-          <MaterialCommunityIcons name="account-circle" size={40} color={COLORS.gray400} />
+          <MaterialCommunityIcons name="account-circle" size={40} color={theme.textSecondary} />
         </View>
         <View style={styles.postHeaderInfo}>
-          <Text style={styles.postAuthor}>{post.user_name}</Text>
-          <Text style={styles.postTime}>{formatDate(post.created_at)}</Text>
+          <Text style={[styles.postAuthor, { color: theme.text }]}>{post.user_name}</Text>
+          <Text style={[styles.postTime, { color: theme.textSecondary }]}>{formatDate(post.created_at)}</Text>
         </View>
         {post.destination_name ? (
           <View style={styles.destinationBadge}>
-            <MaterialCommunityIcons name="map-marker" size={12} color={COLORS.primary} />
-            <Text style={styles.destinationBadgeText}>{post.destination_name}</Text>
+            <MaterialCommunityIcons name="map-marker" size={12} color={theme.primary} />
+            <Text style={[styles.destinationBadgeText, { color: theme.primary }]}>{post.destination_name}</Text>
           </View>
         ) : null}
       </View>
 
-      <Text style={styles.postTitle}>{post.title}</Text>
-      <Text style={styles.postContent} numberOfLines={4}>
+      <Text style={[styles.postTitle, { color: theme.text }]}>{post.title}</Text>
+      <Text style={[styles.postContent, { color: theme.textSecondary }]} numberOfLines={4}>
         {post.content}
       </Text>
 
       {post.images && post.images.length > 0 ? (
-        <View style={styles.postImagePlaceholder}>
-          <MaterialCommunityIcons name="image-multiple" size={32} color={COLORS.gray400} />
-          <Text style={styles.postImageCount}>
+        <View style={[styles.postImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
+          <MaterialCommunityIcons name="image-multiple" size={32} color={theme.textSecondary} />
+          <Text style={[styles.postImageCount, { color: theme.textSecondary }]}>
             {post.images.length} photo{post.images.length !== 1 ? 's' : ''}
           </Text>
         </View>
@@ -201,14 +203,14 @@ export default function CommunityTabScreen() {
       {post.tags && post.tags.length > 0 ? (
         <View style={styles.tagsRow}>
           {post.tags.slice(0, 3).map((tag) => (
-            <View key={tag} style={styles.tagChip}>
-              <Text style={styles.tagText}>#{tag}</Text>
+            <View key={tag} style={[styles.tagChip, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
+              <Text style={[styles.tagText, { color: theme.textSecondary }]}>#{tag}</Text>
             </View>
           ))}
         </View>
       ) : null}
 
-      <View style={styles.postActions}>
+      <View style={[styles.postActions, { borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => handleLike(post.id)}
@@ -217,9 +219,9 @@ export default function CommunityTabScreen() {
           <MaterialCommunityIcons
             name={post.is_liked ? 'heart' : 'heart-outline'}
             size={20}
-            color={post.is_liked ? COLORS.error : COLORS.gray500}
+            color={post.is_liked ? COLORS.error : theme.textSecondary}
           />
-          <Text style={[styles.actionText, post.is_liked && { color: COLORS.error }]}>
+          <Text style={[styles.actionText, { color: theme.textSecondary }, post.is_liked && { color: COLORS.error }]}>
             {post.likes_count}
           </Text>
         </TouchableOpacity>
@@ -229,13 +231,13 @@ export default function CommunityTabScreen() {
           onPress={() => openComments(post)}
           activeOpacity={0.7}
         >
-          <MaterialCommunityIcons name="comment-outline" size={20} color={COLORS.gray500} />
-          <Text style={styles.actionText}>{post.comments_count}</Text>
+          <MaterialCommunityIcons name="comment-outline" size={20} color={theme.textSecondary} />
+          <Text style={[styles.actionText, { color: theme.textSecondary }]}>{post.comments_count}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionButton} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="share-variant-outline" size={20} color={COLORS.gray500} />
-          <Text style={styles.actionText}>Share</Text>
+          <MaterialCommunityIcons name="share-variant-outline" size={20} color={theme.textSecondary} />
+          <Text style={[styles.actionText, { color: theme.textSecondary }]}>Share</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -243,26 +245,30 @@ export default function CommunityTabScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Community</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Community</Text>
       </View>
 
-      <View style={styles.sortRow}>
+      <View style={[styles.sortRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         {SORT_OPTIONS.map((opt) => (
           <TouchableOpacity
             key={opt.value}
-            style={[styles.sortButton, sortBy === opt.value && styles.sortButtonActive]}
+            style={[
+              styles.sortButton,
+              { borderColor: theme.border, backgroundColor: isDark ? theme.background : COLORS.gray50 },
+              sortBy === opt.value && styles.sortButtonActive,
+            ]}
             onPress={() => setSortBy(opt.value)}
           >
-            <Text style={[styles.sortText, sortBy === opt.value && styles.sortTextActive]}>
+            <Text style={[styles.sortText, { color: theme.textSecondary }, sortBy === opt.value && styles.sortTextActive]}>
               {opt.label}
             </Text>
           </TouchableOpacity>
@@ -272,7 +278,7 @@ export default function CommunityTabScreen() {
       {error ? (
         <View style={styles.errorContainer}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, { color: theme.textSecondary }]}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchPosts}>
             <Text style={styles.retryText}>Try Again</Text>
           </TouchableOpacity>
@@ -284,15 +290,15 @@ export default function CommunityTabScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={COLORS.primary}
+              tintColor={theme.primary}
             />
           }
         >
           {posts.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="account-group-outline" size={48} color={COLORS.gray400} />
-              <Text style={styles.emptyTitle}>No posts yet</Text>
-              <Text style={styles.emptySubtitle}>
+              <MaterialCommunityIcons name="account-group-outline" size={48} color={theme.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>No posts yet</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
                 Be the first to share your travel experience!
               </Text>
             </View>
@@ -309,7 +315,7 @@ export default function CommunityTabScreen() {
         onPress={() => setShowCreatePost(true)}
         activeOpacity={0.8}
       >
-        <MaterialCommunityIcons name="plus" size={28} color={COLORS.white} />
+        <MaterialCommunityIcons name="plus" size={28} color="#FFFFFF" />
       </TouchableOpacity>
 
       {/* Create Post Modal */}
@@ -323,31 +329,31 @@ export default function CommunityTabScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setShowCreatePost(false)}>
-                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
+                <MaterialCommunityIcons name="close" size={24} color={theme.textSecondary} />
               </TouchableOpacity>
-              <Text style={styles.modalTitle}>Create Post</Text>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Create Post</Text>
               <View style={{ width: 24 }} />
             </View>
 
             <View style={styles.modalForm}>
-              <Text style={styles.inputLabel}>Title</Text>
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Title</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Give your post a title..."
-                placeholderTextColor={COLORS.gray400}
+                placeholderTextColor={theme.textSecondary}
                 value={postTitle}
                 onChangeText={setPostTitle}
                 maxLength={100}
               />
 
-              <Text style={styles.inputLabel}>What's on your mind?</Text>
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>What's on your mind?</Text>
               <TextInput
-                style={[styles.input, styles.textArea]}
+                style={[styles.input, styles.textArea, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Share your travel experience, tips, or ask a question..."
-                placeholderTextColor={COLORS.gray400}
+                placeholderTextColor={theme.textSecondary}
                 value={postContent}
                 onChangeText={setPostContent}
                 multiline
@@ -357,8 +363,8 @@ export default function CommunityTabScreen() {
               />
 
               <TouchableOpacity style={styles.addImageButton}>
-                <MaterialCommunityIcons name="image-plus" size={20} color={COLORS.primary} />
-                <Text style={styles.addImageText}>Add Photo</Text>
+                <MaterialCommunityIcons name="image-plus" size={20} color={theme.primary} />
+                <Text style={[styles.addImageText, { color: theme.primary }]}>Add Photo</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -370,7 +376,7 @@ export default function CommunityTabScreen() {
                 disabled={creating || !postTitle.trim() || !postContent.trim()}
               >
                 {creating ? (
-                  <ActivityIndicator color={COLORS.white} />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
                   <Text style={styles.submitButtonText}>Post</Text>
                 )}
@@ -391,12 +397,12 @@ export default function CommunityTabScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { maxHeight: '80%' }]}>
+          <View style={[styles.modalContent, { backgroundColor: theme.surface, maxHeight: '80%' }]}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setShowComments(false)}>
-                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
+                <MaterialCommunityIcons name="close" size={24} color={theme.textSecondary} />
               </TouchableOpacity>
-              <Text style={styles.modalTitle}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
                 Comments {selectedPost ? `(${selectedPost.comments_count})` : ''}
               </Text>
               <View style={{ width: 24 }} />
@@ -404,12 +410,12 @@ export default function CommunityTabScreen() {
 
             {loadingComments ? (
               <View style={[styles.centered, { paddingVertical: 40 }]}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={theme.primary} />
               </View>
             ) : comments.length === 0 ? (
               <View style={{ padding: 32, alignItems: 'center' }}>
-                <MaterialCommunityIcons name="comment-outline" size={40} color={COLORS.gray400} />
-                <Text style={{ marginTop: 12, color: COLORS.gray500, fontSize: 14 }}>
+                <MaterialCommunityIcons name="comment-outline" size={40} color={theme.textSecondary} />
+                <Text style={{ marginTop: 12, color: theme.textSecondary, fontSize: 14 }}>
                   No comments yet. Be the first!
                 </Text>
               </View>
@@ -419,31 +425,31 @@ export default function CommunityTabScreen() {
                 keyExtractor={(item) => item.id}
                 style={{ maxHeight: 400 }}
                 renderItem={({ item }) => (
-                  <View style={styles.commentItem}>
+                  <View style={[styles.commentItem, { borderBottomColor: theme.border }]}>
                     <View style={styles.commentAvatar}>
                       <MaterialCommunityIcons
                         name="account-circle"
                         size={32}
-                        color={COLORS.gray400}
+                        color={theme.textSecondary}
                       />
                     </View>
                     <View style={styles.commentBody}>
                       <View style={styles.commentHeaderRow}>
-                        <Text style={styles.commentAuthor}>{item.user_name}</Text>
-                        <Text style={styles.commentTime}>{formatDate(item.created_at)}</Text>
+                        <Text style={[styles.commentAuthor, { color: theme.text }]}>{item.user_name}</Text>
+                        <Text style={[styles.commentTime, { color: theme.textSecondary }]}>{formatDate(item.created_at)}</Text>
                       </View>
-                      <Text style={styles.commentText}>{item.content}</Text>
+                      <Text style={[styles.commentText, { color: theme.textSecondary }]}>{item.content}</Text>
                     </View>
                   </View>
                 )}
               />
             )}
 
-            <View style={styles.commentInputRow}>
+            <View style={[styles.commentInputRow, { borderTopColor: theme.border }]}>
               <TextInput
-                style={styles.commentInput}
+                style={[styles.commentInput, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Write a comment..."
-                placeholderTextColor={COLORS.gray400}
+                placeholderTextColor={theme.textSecondary}
                 value={newComment}
                 onChangeText={setNewComment}
                 maxLength={500}
@@ -454,9 +460,9 @@ export default function CommunityTabScreen() {
                 disabled={submittingComment || !newComment.trim()}
               >
                 {submittingComment ? (
-                  <ActivityIndicator size="small" color={COLORS.white} />
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
+                  <MaterialCommunityIcons name="send" size={20} color="#FFFFFF" />
                 )}
               </TouchableOpacity>
             </View>
@@ -468,43 +474,37 @@ export default function CommunityTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
   centered: { justifyContent: 'center', alignItems: 'center' },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
-  headerTitle: { fontSize: 28, fontWeight: '700', color: COLORS.gray900 },
+  headerTitle: { fontSize: 28, fontWeight: '700' },
   sortRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   sortButton: {
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
-    backgroundColor: COLORS.gray50,
   },
   sortButtonActive: {
     borderColor: COLORS.primary,
     backgroundColor: `${COLORS.primary}10`,
   },
-  sortText: { fontSize: 13, fontWeight: '600', color: COLORS.gray700 },
+  sortText: { fontSize: 13, fontWeight: '600' },
   sortTextActive: { color: COLORS.primary },
 
   // Error / Empty
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  errorText: { fontSize: 15, color: COLORS.gray600, marginTop: 12, textAlign: 'center' },
+  errorText: { fontSize: 15, marginTop: 12, textAlign: 'center' },
   retryButton: {
     marginTop: 16,
     paddingHorizontal: 24,
@@ -512,26 +512,24 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     borderRadius: 8,
   },
-  retryText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
+  retryText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.gray700, marginTop: 16 },
-  emptySubtitle: { fontSize: 13, color: COLORS.gray500, marginTop: 4 },
+  emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtitle: { fontSize: 13, marginTop: 4 },
 
   // Post Card
   postCard: {
-    backgroundColor: COLORS.white,
     marginHorizontal: 16,
     marginTop: 12,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: COLORS.gray100,
   },
   postHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   avatarContainer: { marginRight: 10 },
   postHeaderInfo: { flex: 1 },
-  postAuthor: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
-  postTime: { fontSize: 12, color: COLORS.gray500, marginTop: 1 },
+  postAuthor: { fontSize: 14, fontWeight: '700' },
+  postTime: { fontSize: 12, marginTop: 1 },
   destinationBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -541,35 +539,32 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 2,
   },
-  destinationBadgeText: { fontSize: 11, fontWeight: '600', color: COLORS.primary },
-  postTitle: { fontSize: 16, fontWeight: '700', color: COLORS.gray900, marginBottom: 6 },
-  postContent: { fontSize: 14, color: COLORS.gray700, lineHeight: 20, marginBottom: 8 },
+  destinationBadgeText: { fontSize: 11, fontWeight: '600' },
+  postTitle: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  postContent: { fontSize: 14, lineHeight: 20, marginBottom: 8 },
   postImagePlaceholder: {
     height: 160,
-    backgroundColor: COLORS.gray100,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
   },
-  postImageCount: { fontSize: 12, color: COLORS.gray500, marginTop: 4 },
+  postImageCount: { fontSize: 12, marginTop: 4 },
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   tagChip: {
-    backgroundColor: COLORS.gray100,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
   },
-  tagText: { fontSize: 11, color: COLORS.gray600, fontWeight: '500' },
+  tagText: { fontSize: 11, fontWeight: '500' },
   postActions: {
     flexDirection: 'row',
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
     paddingTop: 10,
     gap: 24,
   },
   actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { fontSize: 13, color: COLORS.gray500, fontWeight: '500' },
+  actionText: { fontSize: 13, fontWeight: '500' },
 
   // FAB
   fab: {
@@ -588,7 +583,6 @@ const styles = StyleSheet.create({
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: {
-    backgroundColor: COLORS.white,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingTop: 20,
@@ -601,19 +595,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 20,
   },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
+  modalTitle: { fontSize: 18, fontWeight: '700' },
   modalForm: { paddingHorizontal: 20 },
-  inputLabel: { fontSize: 14, fontWeight: '600', color: COLORS.gray700, marginBottom: 8 },
+  inputLabel: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: COLORS.gray900,
     marginBottom: 16,
-    backgroundColor: COLORS.gray50,
   },
   textArea: { height: 120, textAlignVertical: 'top' },
   addImageButton: {
@@ -623,7 +614,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 16,
   },
-  addImageText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
+  addImageText: { fontSize: 14, fontWeight: '600' },
   submitButton: {
     backgroundColor: COLORS.primary,
     borderRadius: 12,
@@ -632,7 +623,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   submitButtonDisabled: { opacity: 0.5 },
-  submitButtonText: { fontSize: 16, fontWeight: '700', color: COLORS.white },
+  submitButtonText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
 
   // Comments
   commentItem: {
@@ -640,7 +631,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   commentAvatar: { marginRight: 8 },
   commentBody: { flex: 1 },
@@ -650,28 +640,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  commentAuthor: { fontSize: 13, fontWeight: '700', color: COLORS.gray900 },
-  commentTime: { fontSize: 11, color: COLORS.gray400 },
-  commentText: { fontSize: 13, color: COLORS.gray700, lineHeight: 18 },
+  commentAuthor: { fontSize: 13, fontWeight: '700' },
+  commentTime: { fontSize: 11 },
+  commentText: { fontSize: 13, lineHeight: 18 },
   commentInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: COLORS.gray100,
     gap: 8,
   },
   commentInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: COLORS.gray200,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: COLORS.gray900,
-    backgroundColor: COLORS.gray50,
   },
   sendButton: {
     width: 40,

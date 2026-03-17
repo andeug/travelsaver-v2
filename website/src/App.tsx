@@ -1,9 +1,11 @@
 import React, { Suspense } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Header } from './components/layout/Header'
 import { Footer } from './components/layout/Footer'
 import { AuthProvider } from './contexts/AuthContext'
+import { ThemeProvider } from './contexts/ThemeContext'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,29 +52,58 @@ function LoadingSpinner() {
   )
 }
 
-function AppRoutes() {
+const pageVariants = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+}
+
+const pageTransition = {
+  duration: 0.2,
+  ease: 'easeInOut',
+}
+
+function AnimatedPage({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/destinations" element={<DestinationsPage />} />
-        <Route path="/destinations/:id" element={<DestinationDetailPage />} />
-        <Route path="/booking" element={<BookingPage />} />
-        <Route path="/booking/flow" element={<BookingFlowPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/wallet" element={<WalletPage />} />
-        <Route path="/savings" element={<SavingsPage />} />
-        <Route path="/guides" element={<GuidesPage />} />
-        <Route path="/ai-planner" element={<AIPlannerPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/how-it-works" element={<HowItWorksPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+    <motion.div
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      transition={pageTransition}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+function AppRoutes() {
+  const location = useLocation()
+
+  return (
+    <AnimatePresence mode="wait">
+      <Suspense fallback={<LoadingSpinner />} key={location.pathname}>
+        <Routes location={location}>
+          <Route path="/" element={<AnimatedPage><HomePage /></AnimatedPage>} />
+          <Route path="/destinations" element={<AnimatedPage><DestinationsPage /></AnimatedPage>} />
+          <Route path="/destinations/:id" element={<AnimatedPage><DestinationDetailPage /></AnimatedPage>} />
+          <Route path="/booking" element={<AnimatedPage><BookingPage /></AnimatedPage>} />
+          <Route path="/booking/flow" element={<AnimatedPage><BookingFlowPage /></AnimatedPage>} />
+          <Route path="/notifications" element={<AnimatedPage><NotificationsPage /></AnimatedPage>} />
+          <Route path="/wallet" element={<AnimatedPage><WalletPage /></AnimatedPage>} />
+          <Route path="/savings" element={<AnimatedPage><SavingsPage /></AnimatedPage>} />
+          <Route path="/guides" element={<AnimatedPage><GuidesPage /></AnimatedPage>} />
+          <Route path="/ai-planner" element={<AnimatedPage><AIPlannerPage /></AnimatedPage>} />
+          <Route path="/login" element={<AnimatedPage><LoginPage /></AnimatedPage>} />
+          <Route path="/signup" element={<AnimatedPage><SignUpPage /></AnimatedPage>} />
+          <Route path="/profile" element={<AnimatedPage><ProfilePage /></AnimatedPage>} />
+          <Route path="/how-it-works" element={<AnimatedPage><HowItWorksPage /></AnimatedPage>} />
+          <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
+          <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
+          <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
+        </Routes>
+      </Suspense>
+    </AnimatePresence>
   )
 }
 
@@ -80,15 +111,17 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
-        <AuthProvider>
-          <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow">
-              <AppRoutes />
-            </main>
-            <Footer />
-          </div>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-gray-900 text-slate-800 dark:text-gray-100 transition-colors duration-200">
+              <Header />
+              <main className="flex-grow">
+                <AppRoutes />
+              </main>
+              <Footer />
+            </div>
+          </AuthProvider>
+        </ThemeProvider>
       </Router>
     </QueryClientProvider>
   )

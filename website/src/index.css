@@ -13,7 +13,12 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 font-sans;
+  @apply bg-slate-50 text-slate-800 font-sans transition-colors duration-200;
+}
+
+.dark body,
+body:is(.dark *) {
+  /* handled by Tailwind dark: classes */
 }
 
 /* Custom animations */
@@ -76,7 +81,7 @@ body {
 
 /* Card styles */
 .card {
-  @apply rounded-xl shadow-card bg-white;
+  @apply rounded-xl shadow-card bg-white dark:bg-gray-800 dark:shadow-gray-900/30;
 }
 
 .card-hover {
@@ -89,7 +94,7 @@ body {
 }
 
 .btn-secondary {
-  @apply px-6 py-3 rounded-lg font-semibold bg-white border-2 border-teal-600 text-teal-600 transition-all duration-300 hover:bg-teal-50 active:scale-95;
+  @apply px-6 py-3 rounded-lg font-semibold bg-white border-2 border-teal-600 text-teal-600 transition-all duration-300 hover:bg-teal-50 active:scale-95 dark:bg-gray-800 dark:hover:bg-gray-700;
 }
 
 .btn-outline {
@@ -98,7 +103,7 @@ body {
 
 /* Input styles */
 .input-field {
-  @apply w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-teal-600 focus:outline-none transition-colors duration-300 text-slate-800;
+  @apply w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-teal-600 focus:outline-none transition-colors duration-300 text-slate-800 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400;
 }
 
 .input-field::placeholder {

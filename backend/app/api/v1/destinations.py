@@ -119,7 +119,14 @@ async def list_destinations(
     sort_by: str = "created_at",
     db: AsyncSession = Depends(get_db),
 ):
-    """List destinations with filtering and search."""
+    """List destinations with filtering, search, and sorting.
+
+    Returns a paginated list of active destinations. Supports text search across
+    name, description, and country; filtering by continent, country, price range,
+    and featured status; and sorting by rating, price, popularity, or creation date.
+    Results are cached in Redis (5 min for general queries, 10 min for featured).
+    No authentication required.
+    """
     # Build cache key from query parameters
     is_featured_request = featured_only or bool(is_featured)
     cache_ttl = 600 if is_featured_request else 300  # 10 min for featured, 5 min for general
@@ -201,7 +208,13 @@ async def get_destination(
     destination_id: UUID,
     db: AsyncSession = Depends(get_db),
 ):
-    """Get destination details."""
+    """Get detailed information for a specific destination.
+
+    Returns the full destination record including images, rating, review count, and
+    travel metadata (climate, best season, safety score). Results are cached in Redis
+    for 5 minutes. Returns 404 if the destination does not exist.
+    No authentication required.
+    """
     cache_key = f"destinations:detail:{destination_id}"
 
     # Check cache
@@ -238,7 +251,12 @@ async def create_destination(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
-    """Create new destination (admin only)."""
+    """Create a new destination (admin only).
+
+    Add a new travel destination to the platform. The slug must be unique. All
+    destination list caches are invalidated on success. Returns 409 if the slug
+    is already taken. Requires admin or super_admin role.
+    """
     # Check if slug already exists
     stmt = select(Destination).where(Destination.slug == destination.slug)
     result = await db.execute(stmt)
@@ -269,7 +287,13 @@ async def update_destination(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
-    """Update destination (admin only)."""
+    """Update an existing destination (admin only).
+
+    Partially update destination fields. Only the fields included in the request
+    body are modified; omitted fields remain unchanged. Caches for the destination
+    detail and list views are invalidated. Returns 404 if the destination does not
+    exist. Requires admin or super_admin role.
+    """
     stmt = select(Destination).where(Destination.id == destination_id)
     result = await db.execute(stmt)
     destination = result.scalars().first()
@@ -303,7 +327,11 @@ async def delete_destination(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
 ):
-    """Delete destination (super admin only)."""
+    """Permanently delete a destination (super admin only).
+
+    Removes the destination and all associated images. This action cannot be undone.
+    Returns 404 if the destination does not exist. Requires super_admin role.
+    """
     stmt = select(Destination).where(Destination.id == destination_id)
     result = await db.execute(stmt)
     destination = result.scalars().first()
@@ -336,7 +364,12 @@ async def add_destination_image(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
-    """Add image to destination."""
+    """Add an image to a destination (admin only).
+
+    Attach an image URL to the destination. Set is_primary=true to make it the hero
+    image. Returns 404 if the destination does not exist. Requires admin or
+    super_admin role.
+    """
     stmt = select(Destination).where(Destination.id == destination_id)
     result = await db.execute(stmt)
     destination = result.scalars().first()
@@ -380,7 +413,12 @@ async def get_destination_reviews(
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get reviews for a destination."""
+    """Get approved reviews for a destination.
+
+    Returns a list of approved user reviews for the specified destination, ordered
+    by most recent first. Only reviews that have passed moderation are included.
+    No authentication required.
+    """
     stmt = (
         select(Review)
         .where(
@@ -407,7 +445,13 @@ async def add_review(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Add review to destination."""
+    """Submit a review for a destination.
+
+    Post a rating (1-5) and optional title/content for the destination. New reviews
+    require moderation approval before they appear publicly. The destination's average
+    rating is recalculated after submission. Returns 404 if the destination does not
+    exist. Requires authentication.
+    """
     stmt = select(Destination).where(Destination.id == destination_id)
     result = await db.execute(stmt)
     destination = result.scalars().first()

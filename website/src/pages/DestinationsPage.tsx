@@ -39,16 +39,16 @@ export function DestinationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <SEOHead
         title="Destinations"
         description="Explore amazing travel destinations across Kenya and beyond. Find the perfect getaway and start saving with TravelSaver."
       />
       {/* Header */}
-      <div className="bg-gradient-brand-light py-12">
+      <div className="bg-gradient-brand-light dark:bg-gray-800 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">Explore Destinations</h1>
-          <p className="text-xl text-gray-600">Find your next adventure among our incredible destinations</p>
+          <h1 className="text-4xl font-bold mb-4 dark:text-white">Explore Destinations</h1>
+          <p className="text-xl text-gray-600 dark:text-gray-300">Find your next adventure among our incredible destinations</p>
         </div>
       </div>
 
@@ -195,7 +195,7 @@ export function DestinationsPage() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: index * 0.05 }}
-                    className="card card-hover overflow-hidden group flex flex-col"
+                    className="card card-hover overflow-hidden group flex flex-col dark:border dark:border-gray-700"
                   >
                     <div className="relative h-56 overflow-hidden">
                       {destination.images?.[0] ? (
@@ -236,9 +236,9 @@ export function DestinationsPage() {
                           </p>
                         </div>
                       </div>
-                      <p className="text-gray-600 text-sm mb-4 flex-grow line-clamp-2">{destination.description}</p>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 flex-grow line-clamp-2">{destination.description}</p>
 
-                      <div className="grid grid-cols-2 gap-3 mb-4 py-3 border-t border-b border-gray-200">
+                      <div className="grid grid-cols-2 gap-3 mb-4 py-3 border-t border-b border-gray-200 dark:border-gray-700">
                         <div>
                           <div className="text-xs text-gray-500">Category</div>
                           <div className="font-semibold text-sm">{destination.category || 'General'}</div>

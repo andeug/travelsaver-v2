@@ -19,6 +19,8 @@ import { APP_CONFIG, URLS } from '../../constants/config';
 import { StorageService } from '../../services/storage';
 import { AuthService } from '../../services/auth';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useAppStore } from '../../stores/appStore';
 import { ApiClient } from '../../services/api';
 
 // ── Storage Keys ──────────────────────────────────────────────────────────
@@ -54,13 +56,15 @@ const CURRENCIES = [
 
 export default function SettingsScreen() {
   const { logout } = useAuth();
+  const { isDark } = useTheme();
+  const setTheme = useAppStore((s) => s.setTheme);
 
   // Toggle states
   const [notifications, setNotifications] = useState(true);
   const [notificationEmail, setNotificationEmail] = useState(true);
   const [notificationSms, setNotificationSms] = useState(false);
   const [notificationPush, setNotificationPush] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(isDark);
   const [biometric, setBiometric] = useState(false);
 
   // Selectors
@@ -107,7 +111,10 @@ export default function SettingsScreen() {
       if (notifEmail !== null) setNotificationEmail(notifEmail === 'true');
       if (notifSms !== null) setNotificationSms(notifSms === 'true');
       if (notifPush !== null) setNotificationPush(notifPush === 'true');
-      if (dark !== null) setDarkMode(dark === 'true');
+      if (dark !== null) {
+        setDarkMode(dark === 'true');
+        setTheme(dark === 'true' ? 'dark' : 'light');
+      }
       if (bio !== null) setBiometric(bio === 'true');
       if (lang !== null) setLanguage(lang);
       if (curr !== null) setCurrency(curr);
@@ -327,7 +334,10 @@ export default function SettingsScreen() {
           <Text style={styles.label}>Dark Mode</Text>
           <Switch
             value={darkMode}
-            onValueChange={(v) => toggleSetting(SETTINGS_KEYS.DARK_MODE, v, setDarkMode)}
+            onValueChange={(v) => {
+              toggleSetting(SETTINGS_KEYS.DARK_MODE, v, setDarkMode);
+              setTheme(v ? 'dark' : 'light');
+            }}
             trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
             thumbColor={darkMode ? COLORS.primary : COLORS.gray400}
           />

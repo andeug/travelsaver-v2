@@ -100,7 +100,13 @@ class RefreshTokenRequest(BaseModel):
 # Endpoints
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
-    """Register a new user account."""
+    """Register a new user account.
+
+    Create a new user with the provided email, password, first name, and last name.
+    A wallet and profile are automatically created for the user. Returns JWT access
+    and refresh tokens on success. Returns 409 if the email is already registered.
+    No authentication required.
+    """
     # Check if email already exists
     stmt = select(User).where(User.email == request.email)
     result = await db.execute(stmt)
@@ -143,7 +149,15 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db),
 
 @router.post("/login")
 async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
-    """Authenticate user and return JWT tokens. If 2FA enabled, returns temp_token instead."""
+    """Authenticate user and return JWT tokens.
+
+    Validates the user's email and password. If two-factor authentication is enabled
+    on the account, returns a short-lived temp_token and requires_2fa=true instead of
+    full tokens -- the client must then call /2fa/validate to complete login. Accounts
+    are locked for 30 minutes after 5 consecutive failed attempts. The optional
+    remember_me flag extends token lifetimes (24h access / 14d refresh).
+    No authentication required.
+    """
     stmt = select(User).where(User.email == request.email).options(selectinload(User.two_factor))
     result = await db.execute(stmt)
     user = result.scalars().first()
@@ -206,7 +220,13 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
-    """Refresh access token using refresh token."""
+    """Refresh access token using a valid refresh token.
+
+    Exchange an unexpired refresh token for a new access/refresh token pair.
+    The old refresh token is rotated (a new one is issued). Returns 401 if the
+    token is invalid, expired, or the associated user account is inactive.
+    No authentication header required -- the refresh token is sent in the request body.
+    """
     payload = decode_token(request.refresh_token)
 
     if payload.get("type") != "refresh":
@@ -247,7 +267,11 @@ async def get_current_user_info(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get current user information with wallet and profile."""
+    """Get current authenticated user's profile.
+
+    Returns the full user profile including wallet balance, loyalty tier, points,
+    and contact information. Requires a valid JWT bearer token.
+    """
     from sqlalchemy.orm import selectinload
     stmt = select(User).where(User.id == current_user.id).options(
         selectinload(User.profile),
@@ -286,7 +310,12 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Change user password."""
+    """Change the authenticated user's password.
+
+    Requires the current (old) password for verification and a new password of at
+    least 8 characters. The change is logged in the activity audit trail.
+    Requires authentication.
+    """
     if not verify_password(request.old_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -315,7 +344,13 @@ async def forgot_password(
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
-    """Initiate password reset flow."""
+    """Initiate password reset flow.
+
+    Sends a password-reset link to the provided email address (if a matching account
+    exists). For security, always returns a success message regardless of whether the
+    email is registered. In DEBUG mode the reset token is included in the response.
+    Rate-limited. No authentication required.
+    """
     stmt = select(User).where(User.email == request.email)
     result = await db.execute(stmt)
     user = result.scalars().first()
@@ -357,7 +392,12 @@ async def reset_password(
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
-    """Reset password using the token from forgot-password."""
+    """Reset password using a token from the forgot-password flow.
+
+    Accepts the reset token (received via email or the DEBUG response) and a new
+    password. The token expires after 1 hour. Returns 401 if the token is invalid
+    or expired. Rate-limited. No authentication required.
+    """
     try:
         payload = decode_token(request.token)
     except Exception:
@@ -415,7 +455,13 @@ async def setup_2fa(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Generate TOTP secret and QR code URI for 2FA setup."""
+    """Generate a TOTP secret and QR code URI to begin 2FA setup.
+
+    Returns a base32 secret and an otpauth:// URI suitable for scanning with an
+    authenticator app (Google Authenticator, Authy, etc.). The client must call
+    /2fa/verify with a valid code to finalize activation. Returns 400 if 2FA is
+    already enabled. Requires authentication.
+    """
     if current_user.is_2fa_enabled:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is already enabled")
 
@@ -445,7 +491,13 @@ async def verify_2fa(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Verify TOTP code and enable 2FA."""
+    """Verify a TOTP code and enable 2FA on the account.
+
+    After calling /2fa/setup, submit a code from the authenticator app to confirm
+    the secret works. On success, 2FA is activated and 10 one-time backup codes are
+    returned. Store backup codes securely -- they cannot be retrieved again.
+    Requires authentication.
+    """
     stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
     result = await db.execute(stmt)
     tfa = result.scalars().first()
@@ -475,7 +527,13 @@ async def validate_2fa(
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
-    """Validate TOTP code during login (exchange temp_token + code for full tokens)."""
+    """Complete login by validating a TOTP code against a temporary token.
+
+    Called after /login returns requires_2fa=true. Submit the temp_token from the
+    login response together with a current TOTP code. On success, returns full JWT
+    access and refresh tokens. The temp_token expires after 5 minutes. Rate-limited.
+    No bearer token required -- auth is via temp_token in the body.
+    """
     payload = decode_token(request.temp_token)
     if payload.get("type") != "2fa_temp":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid temp token")
@@ -513,7 +571,11 @@ async def disable_2fa(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Disable 2FA (requires current TOTP code)."""
+    """Disable two-factor authentication on the account.
+
+    Requires a valid current TOTP code for confirmation. All backup codes are
+    invalidated. Requires authentication.
+    """
     stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
     result = await db.execute(stmt)
     tfa = result.scalars().first()
@@ -539,7 +601,12 @@ async def regenerate_backup_codes(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Regenerate backup codes (requires current TOTP code)."""
+    """Regenerate 2FA backup codes.
+
+    Invalidates all existing backup codes and generates 10 new ones. Requires a
+    valid TOTP code to authorize the operation. The new codes are returned in the
+    response -- store them securely. Requires authentication.
+    """
     stmt = select(TwoFactorAuth).where(TwoFactorAuth.user_id == current_user.id)
     result = await db.execute(stmt)
     tfa = result.scalars().first()
@@ -564,7 +631,12 @@ async def recover_with_backup_code(
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
-    """Use a backup code to login when TOTP device is unavailable."""
+    """Login using a one-time backup code when the TOTP device is unavailable.
+
+    Submit the temp_token from /login together with one of the backup codes generated
+    during 2FA setup or regeneration. The used code is consumed and cannot be reused.
+    On success, returns full JWT tokens. Rate-limited. No bearer token required.
+    """
     payload = decode_token(request.temp_token)
     if payload.get("type") != "2fa_temp":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid temp token")

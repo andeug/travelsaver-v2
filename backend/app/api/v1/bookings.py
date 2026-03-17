@@ -155,7 +155,13 @@ async def create_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Create new booking."""
+    """Create a new booking.
+
+    Create a trip, hotel, flight, or car rental booking for the authenticated user.
+    Optionally attach hotel, flight, car, and insurance sub-bookings in a single
+    request. The booking starts in 'pending' status. Cashback and loyalty points are
+    calculated automatically based on the user's tier. Requires authentication.
+    """
     service = BookingService(db)
 
     # Map route-level schemas to service-level DTOs
@@ -197,7 +203,13 @@ async def list_bookings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List user's bookings."""
+    """List the authenticated user's bookings.
+
+    Returns a paginated list of bookings owned by the current user. Supports optional
+    filtering by booking status (pending, confirmed, cancelled, completed) and booking
+    type (trip, hotel, flight, car). Results are ordered by creation date descending.
+    Requires authentication.
+    """
     service = BookingService(db)
     bookings, total = await service.list_bookings(
         current_user.id,
@@ -216,7 +228,12 @@ async def get_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get booking details."""
+    """Get detailed information for a specific booking.
+
+    Returns the full booking record including amounts, dates, status, and earned
+    rewards. Returns 404 if the booking does not exist or does not belong to the
+    authenticated user. Requires authentication.
+    """
     service = BookingService(db)
     try:
         booking = await service.get_booking(current_user.id, booking_id)
@@ -235,7 +252,12 @@ async def confirm_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Confirm a booking."""
+    """Confirm a pending booking.
+
+    Transitions the booking from 'pending' to 'confirmed' status. Returns 400 if
+    the booking is not in a confirmable state, or 404 if not found.
+    Requires authentication.
+    """
     service = BookingService(db)
     try:
         result = await service.confirm_booking(current_user, booking_id)
@@ -256,7 +278,13 @@ async def cancel_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Cancel a booking."""
+    """Cancel an existing booking.
+
+    Transitions the booking to 'cancelled' status. An optional reason can be
+    provided for audit purposes. Refund eligibility depends on the cancellation
+    policy. Returns 400 if the booking cannot be cancelled, or 404 if not found.
+    Requires authentication.
+    """
     service = BookingService(db)
     try:
         result = await service.cancel_booking(current_user, booking_id, reason=reason)
@@ -278,7 +306,14 @@ async def process_payment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Process payment for booking."""
+    """Process a payment toward a booking.
+
+    Apply a payment of the specified amount to the booking. Supports partial
+    payments -- the paid_amount is incremented until it reaches the total. The
+    payment_method parameter indicates the funding source (card, wallet, etc.).
+    Returns 400 if the amount exceeds the remaining balance, or 404 if not found.
+    Requires authentication.
+    """
     service = BookingService(db)
     try:
         result = await service.process_payment(
@@ -300,7 +335,12 @@ async def get_hotel_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get hotel booking details."""
+    """Get hotel sub-booking details for a booking.
+
+    Returns the hotel-specific data (hotel name, room type, check-in/out dates, etc.)
+    attached to the parent booking. Returns 404 if the booking or its hotel component
+    is not found. Requires authentication.
+    """
     service = BookingService(db)
     try:
         booking = await service.get_booking(current_user.id, booking_id)
@@ -325,7 +365,12 @@ async def get_flight_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get flight booking details."""
+    """Get flight sub-booking details for a booking.
+
+    Returns the flight-specific data (airline, flight number, departure/arrival, etc.)
+    attached to the parent booking. Returns 404 if the booking or its flight component
+    is not found. Requires authentication.
+    """
     service = BookingService(db)
     try:
         booking = await service.get_booking(current_user.id, booking_id)
@@ -350,7 +395,12 @@ async def get_car_booking(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get car booking details."""
+    """Get car rental sub-booking details for a booking.
+
+    Returns the car-rental-specific data (provider, vehicle type, pickup/dropoff, etc.)
+    attached to the parent booking. Returns 404 if the booking or its car component
+    is not found. Requires authentication.
+    """
     service = BookingService(db)
     try:
         booking = await service.get_booking(current_user.id, booking_id)

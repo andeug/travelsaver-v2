@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { ApiClient } from '../../services/api';
 import { useWalletStore } from '../../stores/walletStore';
 import { useNotificationsStore } from '../../stores/notificationsStore';
@@ -41,6 +42,7 @@ function getFirstName(fullName: string | undefined): string {
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { theme, isDark } = useTheme();
   const walletBalance = useWalletStore((s) => s.balance);
   const walletCurrency = useWalletStore((s) => s.currency);
   const walletTransactions = useWalletStore((s) => s.transactions);
@@ -130,8 +132,8 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface }]}>
           <View>
             <SkeletonLoader width={200} height={20} borderRadius={6} />
             <SkeletonLoader width={160} height={14} borderRadius={4} style={{ marginTop: 8 }} />
@@ -153,86 +155,86 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl {...refreshControlProps} />}
       >
         {/* Header with greeting */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.surface }]}>
           <View>
-            <Text style={styles.greeting}>
+            <Text style={[styles.greeting, { color: theme.text }]}>
               {getTimeOfDayGreeting()}, {getFirstName(user?.name)}!
             </Text>
-            <Text style={styles.subheading}>Ready for your next adventure?</Text>
+            <Text style={[styles.subheading, { color: theme.textSecondary }]}>Ready for your next adventure?</Text>
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.iconButton}>
-              <MaterialCommunityIcons name="bell-outline" size={28} color={COLORS.primary} />
+              <MaterialCommunityIcons name="bell-outline" size={28} color={theme.primary} />
               {unreadCount > 0 && (
-                <View style={styles.notifBadge}>
+                <View style={[styles.notifBadge, { borderColor: theme.surface }]}>
                   <Text style={styles.notifBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
                 </View>
               )}
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.push('/chat')} style={styles.iconButton}>
-              <MaterialCommunityIcons name="chat" size={28} color={COLORS.primary} />
+              <MaterialCommunityIcons name="chat" size={28} color={theme.primary} />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Quick Stats Row */}
-        <View style={styles.statsRow}>
+        <View style={[styles.statsRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/wallet')}
             accessibilityLabel={`Wallet balance: ${walletCurrency} ${walletBalance.toLocaleString()}`}
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="wallet" size={22} color={COLORS.primary} />
-            <Text style={styles.statLabel}>Balance</Text>
+            <MaterialCommunityIcons name="wallet" size={22} color={theme.primary} />
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Balance</Text>
             <AnimatedNumber
               value={walletBalance}
               type="currency"
               prefix={walletCurrency}
-              style={styles.statValue}
+              style={{ ...styles.statValue, color: theme.text }}
             />
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/savings')}
             accessibilityLabel={`Savings: ${savingsProgress > 0 ? `${Math.round(savingsProgress * 100)} percent` : `${walletCurrency} ${totalSavings.toLocaleString()}`}`}
             accessibilityRole="button"
           >
             <MaterialCommunityIcons name="piggy-bank" size={22} color={COLORS.success} />
-            <Text style={styles.statLabel}>Savings</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Savings</Text>
             {savingsProgress > 0 ? (
               <AnimatedNumber
                 value={Math.round(savingsProgress * 100)}
                 type="percent"
-                style={styles.statValue}
+                style={{ ...styles.statValue, color: theme.text }}
               />
             ) : (
               <AnimatedNumber
                 value={totalSavings}
                 type="currency"
                 prefix={walletCurrency}
-                style={styles.statValue}
+                style={{ ...styles.statValue, color: theme.text }}
               />
             )}
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/destinations')}
             accessibilityLabel={`Active bookings: ${activeBookings.length}`}
             accessibilityRole="button"
           >
             <MaterialCommunityIcons name="airplane" size={22} color={COLORS.info} />
-            <Text style={styles.statLabel}>Bookings</Text>
+            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Bookings</Text>
             <AnimatedNumber
               value={activeBookings.length}
               type="count"
-              style={styles.statValue}
+              style={{ ...styles.statValue, color: theme.text }}
             />
           </TouchableOpacity>
         </View>
@@ -240,9 +242,9 @@ export default function HomeScreen() {
         {/* Featured Destinations Carousel */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Featured Destinations</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Featured Destinations</Text>
             <TouchableOpacity onPress={() => router.push('/(tabs)/destinations')}>
-              <Text style={styles.seeAllLink}>See all</Text>
+              <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
             </TouchableOpacity>
           </View>
           {destinations.length === 0 ? (
@@ -262,26 +264,26 @@ export default function HomeScreen() {
               contentContainerStyle={styles.carouselContent}
               renderItem={({ item }: { item: any }) => (
                 <TouchableOpacity
-                  style={styles.destinationCard}
+                  style={[styles.destinationCard, { backgroundColor: theme.card }]}
                   onPress={() => router.push(`/destination/${item.id}`)}
                   activeOpacity={0.8}
                 >
-                  <View style={styles.destinationImagePlaceholder}>
-                    <MaterialCommunityIcons name="image-area" size={40} color={COLORS.gray300} />
+                  <View style={[styles.destinationImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
+                    <MaterialCommunityIcons name="image-area" size={40} color={theme.textSecondary} />
                     {item.image_url && (
-                      <Text style={styles.imageOverlayText} numberOfLines={1}>{item.country}</Text>
+                      <Text style={[styles.imageOverlayText, { color: theme.textSecondary, backgroundColor: `${theme.surface}CC` }]} numberOfLines={1}>{item.country}</Text>
                     )}
                   </View>
                   <View style={styles.destinationCardBody}>
-                    <Text style={styles.destinationCardName} numberOfLines={1}>{item.name}</Text>
+                    <Text style={[styles.destinationCardName, { color: theme.text }]} numberOfLines={1}>{item.name}</Text>
                     <View style={styles.destinationCardMeta}>
-                      <Text style={styles.destinationCardPrice}>
+                      <Text style={[styles.destinationCardPrice, { color: theme.primary }]}>
                         From {item.currency || 'KES'} {(item.price_from || item.average_cost || 0).toLocaleString()}
                       </Text>
                       {(item.rating != null && item.rating > 0) && (
                         <View style={styles.ratingBadge}>
                           <MaterialCommunityIcons name="star" size={12} color={COLORS.accentDark} />
-                          <Text style={styles.ratingText}>{Number(item.rating).toFixed(1)}</Text>
+                          <Text style={[styles.ratingText, { color: theme.textSecondary }]}>{Number(item.rating).toFixed(1)}</Text>
                         </View>
                       )}
                     </View>
@@ -293,12 +295,12 @@ export default function HomeScreen() {
         </View>
 
         {/* Active Bookings */}
-        <View style={styles.sectionWhite}>
+        <View style={[styles.sectionWhite, { backgroundColor: theme.surface }]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Upcoming Trips</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Upcoming Trips</Text>
             {activeBookings.length > 0 && (
               <TouchableOpacity onPress={() => router.push('/(tabs)/destinations')}>
-                <Text style={styles.seeAllLink}>See all</Text>
+                <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -314,16 +316,16 @@ export default function HomeScreen() {
             upcomingBookings.map((booking) => (
               <TouchableOpacity
                 key={booking.id}
-                style={styles.bookingRow}
+                style={[styles.bookingRow, { borderBottomColor: theme.border }]}
                 onPress={() => router.push(`/destination/${booking.destination_id}`)}
                 activeOpacity={0.7}
               >
                 <View style={styles.bookingIcon}>
-                  <MaterialCommunityIcons name="airplane-takeoff" size={22} color={COLORS.primary} />
+                  <MaterialCommunityIcons name="airplane-takeoff" size={22} color={theme.primary} />
                 </View>
                 <View style={styles.bookingInfo}>
-                  <Text style={styles.bookingDest} numberOfLines={1}>{booking.destination_name}</Text>
-                  <Text style={styles.bookingDates}>
+                  <Text style={[styles.bookingDest, { color: theme.text }]} numberOfLines={1}>{booking.destination_name}</Text>
+                  <Text style={[styles.bookingDates, { color: theme.textSecondary }]}>
                     {new Date(booking.check_in).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     {' - '}
                     {new Date(booking.check_out).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -356,8 +358,8 @@ export default function HomeScreen() {
         </View>
 
         {/* Quick Actions 2x3 Grid */}
-        <View style={styles.sectionWhite}>
-          <Text style={[styles.sectionTitle, { paddingHorizontal: 16, marginBottom: 12 }]}>Quick Actions</Text>
+        <View style={[styles.sectionWhite, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.sectionTitle, { paddingHorizontal: 16, marginBottom: 12, color: theme.text }]}>Quick Actions</Text>
           <View style={styles.quickActionsGrid}>
             {quickActions.map((action, idx) => (
               <TouchableOpacity
@@ -368,21 +370,21 @@ export default function HomeScreen() {
                 accessibilityLabel={action.label}
                 accessibilityRole="button"
               >
-                <View style={styles.quickActionIcon}>
-                  <MaterialCommunityIcons name={action.icon} size={28} color={COLORS.primary} />
+                <View style={[styles.quickActionIcon, { backgroundColor: `${theme.primary}10` }]}>
+                  <MaterialCommunityIcons name={action.icon} size={28} color={theme.primary} />
                 </View>
-                <Text style={styles.quickActionLabel}>{action.label}</Text>
+                <Text style={[styles.quickActionLabel, { color: theme.textSecondary }]}>{action.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
 
         {/* Recent Transactions */}
-        <View style={styles.sectionWhite}>
+        <View style={[styles.sectionWhite, { backgroundColor: theme.surface }]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent Activity</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Recent Activity</Text>
             <TouchableOpacity onPress={() => router.push('/(tabs)/wallet')}>
-              <Text style={styles.seeAllLink}>See all</Text>
+              <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
             </TouchableOpacity>
           </View>
           {transactions.length === 0 ? (
@@ -395,15 +397,15 @@ export default function HomeScreen() {
             </View>
           ) : (
             transactions.map((tx: any) => (
-              <View key={tx.id} style={styles.transactionRow}>
+              <View key={tx.id} style={[styles.transactionRow, { borderBottomColor: theme.border }]}>
                 <MaterialCommunityIcons
                   name={getTxIcon(tx)}
                   size={24}
                   color={isTxIncome(tx) ? COLORS.success : COLORS.error}
                 />
                 <View style={styles.txContent}>
-                  <Text style={styles.txDescription}>{tx.description || tx.transaction_type || 'Transaction'}</Text>
-                  <Text style={styles.txCategory}>{tx.reference || tx.status || ''}</Text>
+                  <Text style={[styles.txDescription, { color: theme.text }]}>{tx.description || tx.transaction_type || 'Transaction'}</Text>
+                  <Text style={[styles.txCategory, { color: theme.textSecondary }]}>{tx.reference || tx.status || ''}</Text>
                 </View>
                 <Text style={[styles.txAmount, { color: isTxIncome(tx) ? COLORS.success : COLORS.error }]}>
                   {isTxIncome(tx) ? '+' : '-'}{walletCurrency} {Math.abs(tx.amount || 0).toLocaleString()}
@@ -421,13 +423,13 @@ export default function HomeScreen() {
         >
           <View style={styles.promoContent}>
             <View style={styles.promoIconBg}>
-              <MaterialCommunityIcons name="percent-outline" size={28} color={COLORS.white} />
+              <MaterialCommunityIcons name="percent-outline" size={28} color="#FFFFFF" />
             </View>
             <View style={styles.promoText}>
               <Text style={styles.promoTitle}>Earn 5% interest on savings!</Text>
               <Text style={styles.promoSubtitle}>Start a savings plan today and watch your money grow.</Text>
             </View>
-            <MaterialCommunityIcons name="chevron-right" size={24} color={`${COLORS.white}80`} />
+            <MaterialCommunityIcons name="chevron-right" size={24} color="#FFFFFF80" />
           </View>
         </TouchableOpacity>
 
@@ -438,7 +440,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  container: { flex: 1 },
 
   // Header
   header: {
@@ -447,10 +449,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
   },
-  greeting: { fontSize: 20, fontWeight: '700', color: COLORS.gray900, marginBottom: 4 },
-  subheading: { fontSize: 13, color: COLORS.gray500 },
+  greeting: { fontSize: 20, fontWeight: '700', marginBottom: 4 },
+  subheading: { fontSize: 13 },
   headerActions: { flexDirection: 'row', gap: 16 },
   iconButton: { position: 'relative' },
   notifBadge: {
@@ -465,9 +466,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: COLORS.white,
   },
-  notifBadgeText: { color: COLORS.white, fontSize: 10, fontWeight: '700' },
+  notifBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
 
   // Quick Stats Row
   statsRow: {
@@ -475,24 +475,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 10,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.gray50,
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
     gap: 4,
   },
-  statLabel: { fontSize: 11, fontWeight: '600', color: COLORS.gray500 },
-  statValue: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
+  statLabel: { fontSize: 11, fontWeight: '600' },
+  statValue: { fontSize: 14, fontWeight: '700' },
 
   // Sections
   section: { marginTop: 16 },
-  sectionWhite: { marginTop: 12, backgroundColor: COLORS.white, paddingVertical: 16 },
+  sectionWhite: { marginTop: 12, paddingVertical: 16 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -500,22 +497,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray900 },
-  seeAllLink: { fontSize: 13, color: COLORS.primary, fontWeight: '600' },
+  sectionTitle: { fontSize: 18, fontWeight: '700' },
+  seeAllLink: { fontSize: 13, fontWeight: '600' },
 
   // Destinations Carousel
   carouselContent: { paddingHorizontal: 16, gap: 12 },
   destinationCard: {
     width: CARD_WIDTH,
     borderRadius: 14,
-    backgroundColor: COLORS.white,
     overflow: 'hidden',
     ...SHADOWS.medium,
   },
   destinationImagePlaceholder: {
     width: '100%',
     height: 120,
-    backgroundColor: COLORS.gray100,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -525,18 +520,16 @@ const styles = StyleSheet.create({
     left: 10,
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.gray600,
-    backgroundColor: `${COLORS.white}CC`,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
   },
   destinationCardBody: { padding: 12 },
-  destinationCardName: { fontSize: 15, fontWeight: '700', color: COLORS.gray900, marginBottom: 4 },
+  destinationCardName: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
   destinationCardMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  destinationCardPrice: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
+  destinationCardPrice: { fontSize: 13, fontWeight: '600' },
   ratingBadge: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  ratingText: { fontSize: 12, fontWeight: '600', color: COLORS.gray700 },
+  ratingText: { fontSize: 12, fontWeight: '600' },
 
   // Bookings
   bookingRow: {
@@ -545,7 +538,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   bookingIcon: {
     width: 44,
@@ -557,8 +549,8 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   bookingInfo: { flex: 1 },
-  bookingDest: { fontSize: 15, fontWeight: '600', color: COLORS.gray900 },
-  bookingDates: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  bookingDest: { fontSize: 15, fontWeight: '600' },
+  bookingDates: { fontSize: 12, marginTop: 2 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   statusText: { fontSize: 11, fontWeight: '700' },
 
@@ -579,11 +571,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: `${COLORS.primary}10`,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  quickActionLabel: { fontSize: 12, fontWeight: '600', color: COLORS.gray700 },
+  quickActionLabel: { fontSize: 12, fontWeight: '600' },
 
   // Transactions
   transactionRow: {
@@ -592,11 +583,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.gray100,
   },
   txContent: { flex: 1, marginLeft: 12 },
-  txDescription: { fontSize: 14, fontWeight: '600', color: COLORS.gray900 },
-  txCategory: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  txDescription: { fontSize: 14, fontWeight: '600' },
+  txCategory: { fontSize: 12, marginTop: 2 },
   txAmount: { fontSize: 14, fontWeight: '700' },
 
   // Promo Banner
@@ -618,11 +608,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: `${COLORS.white}20`,
+    backgroundColor: '#FFFFFF20',
     justifyContent: 'center',
     alignItems: 'center',
   },
   promoText: { flex: 1 },
-  promoTitle: { fontSize: 15, fontWeight: '700', color: COLORS.white, marginBottom: 4 },
-  promoSubtitle: { fontSize: 12, color: `${COLORS.white}B0`, lineHeight: 17 },
+  promoTitle: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
+  promoSubtitle: { fontSize: 12, color: '#FFFFFFB0', lineHeight: 17 },
 });

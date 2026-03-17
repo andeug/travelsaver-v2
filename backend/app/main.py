@@ -72,10 +72,147 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="TravelSaver V2 Enterprise API",
-    description="Advanced travel booking and savings management platform",
+    title="TravelSaver API",
+    description=(
+        "The TravelSaver API is a comprehensive travel booking and savings management platform "
+        "that enables users to discover destinations, book trips (hotels, flights, cars), manage "
+        "a digital wallet for payments and transfers, set savings goals, earn rewards, and connect "
+        "with travel buddies.\n\n"
+        "## Key Features\n\n"
+        "- **Authentication** -- Register, login, JWT refresh, TOTP-based 2FA, and password management\n"
+        "- **Destinations** -- Browse, search, and review travel destinations worldwide\n"
+        "- **Bookings** -- Create and manage trip, hotel, flight, and car rental bookings\n"
+        "- **Wallet** -- Top-up, pay, transfer funds, and view transaction history\n"
+        "- **Savings** -- Set savings goals and track progress toward your next trip\n"
+        "- **Rewards** -- Earn points and cashback on bookings; redeem for discounts\n"
+        "- **Travel Buddies** -- Find and connect with fellow travelers\n"
+        "- **AI Planner** -- AI-powered trip planning and personalized recommendations\n"
+        "- **Real-time Chat** -- WebSocket-based live support and community chat\n\n"
+        "## Authentication\n\n"
+        "Most endpoints require a valid JWT bearer token. Obtain one via `POST /api/v1/auth/login` "
+        "and include it in the `Authorization: Bearer <token>` header."
+    ),
     version="2.0.0",
-    lifespan=lifespan
+    contact={
+        "name": "TravelSaver Engineering",
+        "url": "https://travelsaver.com/support",
+        "email": "api-support@travelsaver.com",
+    },
+    license_info={
+        "name": "Proprietary",
+        "url": "https://travelsaver.com/terms",
+    },
+    openapi_tags=[
+        {
+            "name": "Authentication",
+            "description": "User registration, login, JWT token management, password reset, and TOTP two-factor authentication.",
+        },
+        {
+            "name": "Users",
+            "description": "User profile management, account settings, activity logs, and admin user operations.",
+        },
+        {
+            "name": "Destinations",
+            "description": "Browse, search, filter, and review travel destinations. Admin endpoints for CRUD operations.",
+        },
+        {
+            "name": "Bookings",
+            "description": "Create, list, confirm, cancel, and pay for trip, hotel, flight, and car rental bookings.",
+        },
+        {
+            "name": "Savings",
+            "description": "Manage savings goals, track progress, and automate contributions toward travel funds.",
+        },
+        {
+            "name": "Wallet",
+            "description": "Digital wallet operations including top-up, payments, peer-to-peer transfers, balance checks, and transaction history.",
+        },
+        {
+            "name": "Guides",
+            "description": "Travel guides and curated content for destinations, including tips and itineraries.",
+        },
+        {
+            "name": "Support",
+            "description": "Customer support ticket management, live chat sessions, and FAQ access.",
+        },
+        {
+            "name": "CMS",
+            "description": "Content management system for pages, media assets, and editorial content.",
+        },
+        {
+            "name": "Analytics",
+            "description": "Platform analytics, reporting dashboards, and usage statistics (admin only).",
+        },
+        {
+            "name": "Admin",
+            "description": "Administrative operations including user management, system configuration, and audit logs.",
+        },
+        {
+            "name": "Rewards",
+            "description": "Points, cashback, and loyalty reward management. Earn on bookings and redeem for perks.",
+        },
+        {
+            "name": "Community",
+            "description": "Community features including forums, posts, and content moderation.",
+        },
+        {
+            "name": "Notifications",
+            "description": "Push notifications, email alerts, and in-app notification preferences.",
+        },
+        {
+            "name": "AI",
+            "description": "AI-powered trip planning, personalized recommendations, and intelligent search.",
+        },
+        {
+            "name": "Payments",
+            "description": "Payment processing, payment method management, and transaction records.",
+        },
+        {
+            "name": "Communications",
+            "description": "Email, SMS, and in-app messaging services for transactional and marketing communications.",
+        },
+        {
+            "name": "Travel Buddies",
+            "description": "Find, match, and connect with travel companions based on preferences and itineraries.",
+        },
+        {
+            "name": "Weather",
+            "description": "Weather forecasts and climate data for travel destinations.",
+        },
+        {
+            "name": "Gamification",
+            "description": "Achievements, badges, leaderboards, and engagement challenges.",
+        },
+        {
+            "name": "Group Savings",
+            "description": "Collaborative savings pools where groups can save together toward shared trips.",
+        },
+        {
+            "name": "Price Alerts",
+            "description": "Set and manage price drop alerts for destinations, flights, and hotels.",
+        },
+        {
+            "name": "Insurance",
+            "description": "Travel insurance quotes, purchasing, and claims management.",
+        },
+        {
+            "name": "Carbon Footprint",
+            "description": "Carbon footprint estimation and offset tracking for travel activities.",
+        },
+        {
+            "name": "Search",
+            "description": "Full-text and faceted search across destinations, bookings, guides, and more.",
+        },
+        {
+            "name": "Wishlist",
+            "description": "Save and organize favorite destinations and trips for future booking.",
+        },
+        {
+            "name": "Currency",
+            "description": "Currency conversion rates and multi-currency support utilities.",
+        },
+    ],
+    lifespan=lifespan,
 )
 
 # CORS middleware

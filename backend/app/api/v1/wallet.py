@@ -124,7 +124,12 @@ async def get_wallet(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get user's wallet details."""
+    """Get the authenticated user's wallet details.
+
+    Returns the full wallet record including balance, limits, and lifetime totals.
+    If the user does not yet have a wallet, one is automatically created with a
+    zero balance. Requires authentication.
+    """
     service = WalletService(db)
     wallet = await service.get_or_create_wallet(current_user.id)
     await db.commit()
@@ -137,7 +142,13 @@ async def top_up_wallet(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Top-up wallet balance."""
+    """Top up the wallet balance.
+
+    Add funds to the wallet via the specified payment method (e.g., card, M-Pesa).
+    The amount must be greater than zero and within the wallet's daily and monthly
+    limits. Returns the updated wallet record. Returns 400 if limits are exceeded
+    or the wallet is inactive/frozen. Requires authentication.
+    """
     service = WalletService(db)
     try:
         wallet, txn = await service.top_up(
@@ -159,7 +170,13 @@ async def pay_from_wallet(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Make a payment from wallet."""
+    """Make a payment from the wallet.
+
+    Deduct the specified amount from the wallet balance. An optional description
+    and external reference can be attached to the transaction for reconciliation.
+    Returns 400 if the balance is insufficient or limits are exceeded, 403 if the
+    wallet is frozen. Requires authentication.
+    """
     service = WalletService(db)
     try:
         wallet, txn = await service.pay(
@@ -182,7 +199,14 @@ async def transfer_funds(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Transfer funds to another user (by user ID or email)."""
+    """Transfer funds to another user's wallet.
+
+    Send money to another TravelSaver user identified by either their user ID or
+    email address (at least one must be provided). Both sender and recipient wallets
+    must be active and unfrozen. Returns the sender's transaction record on success.
+    Returns 400 if the balance is insufficient or limits are exceeded.
+    Requires authentication.
+    """
     service = WalletService(db)
     try:
         sender_txn, recipient_txn = await service.transfer(
@@ -208,7 +232,12 @@ async def get_transaction_history(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get wallet transaction history."""
+    """Get paginated wallet transaction history.
+
+    Returns a paginated list of transactions for the authenticated user's wallet.
+    Optionally filter by transaction type (top_up, payment, transfer_in, transfer_out,
+    refund). Results are ordered by creation date descending. Requires authentication.
+    """
     service = WalletService(db)
     try:
         transactions, total = await service.get_transaction_history(
@@ -233,7 +262,11 @@ async def get_wallet_balance(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get current wallet balance."""
+    """Get a lightweight wallet balance snapshot.
+
+    Returns the current balance, currency, active status, and remaining daily/monthly
+    transaction allowances without the full wallet record. Requires authentication.
+    """
     service = WalletService(db)
     balance_info = await service.get_balance(current_user.id)
     await db.commit()
@@ -245,7 +278,11 @@ async def freeze_wallet(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Freeze wallet (admin action)."""
+    """Freeze the wallet to prevent all transactions.
+
+    Once frozen, no top-ups, payments, or transfers can be made until the wallet is
+    unfrozen. Intended for administrative or fraud-prevention use. Requires authentication.
+    """
     service = WalletService(db)
     try:
         wallet = await service.freeze_wallet(current_user.id, admin_id=current_user.id)
@@ -261,7 +298,10 @@ async def unfreeze_wallet(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Unfreeze wallet (admin action)."""
+    """Unfreeze the wallet to re-enable transactions.
+
+    Restores normal wallet functionality after a freeze. Requires authentication.
+    """
     service = WalletService(db)
     try:
         wallet = await service.unfreeze_wallet(current_user.id, admin_id=current_user.id)
