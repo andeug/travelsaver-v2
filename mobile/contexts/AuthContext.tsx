@@ -54,12 +54,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const isAuth = await AuthService.isAuthenticated();
 
       if (isAuth && userData) {
-        // Show cached user immediately (no white screen)
+        // Show cached user immediately
         setUser(userData);
         setIsSignedIn(true);
         setIsLoading(false);
 
-        // Then validate token in background (non-blocking)
+        // Validate token in background (non-blocking)
         validateTokenInBackground(userData);
       } else {
         setUser(null);
@@ -91,12 +91,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         await StorageService.setSecure('user_data', JSON.stringify(freshUser));
         setUser(freshUser);
       } else if (meResponse.error?.includes('Session expired')) {
-        // Token invalid and refresh failed — go to login
         setUser(null);
         setIsSignedIn(false);
       }
     } catch {
-      // Network error — keep using cached data (offline mode)
       console.warn('Could not validate token, using cached user data');
     }
   };
@@ -111,7 +109,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       });
 
       if (response) {
-        // Store remember-me preference for token refresh behavior
         if (rememberMe) {
           await StorageService.setSecure('remember_me', 'true');
         } else {
@@ -154,7 +151,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsSignedIn(false);
     } catch (error) {
       console.error('Logout context error:', error);
-      // Force clear even on error
       await StorageService.clearAll();
       setUser(null);
       setIsSignedIn(false);

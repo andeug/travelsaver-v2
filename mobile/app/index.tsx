@@ -1,18 +1,18 @@
 import { Redirect } from 'expo-router';
-import { View, ActivityIndicator, Text, StyleSheet } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { COLORS } from '../constants/colors';
+import { useAppStore } from '../stores/appStore';
+import { SplashScreen } from '../components/SplashScreen';
 
 export default function Index() {
   const { isSignedIn, isLoading } = useAuth();
+  const hasSeenOnboarding = useAppStore((s) => s.hasSeenOnboarding);
 
   if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.logo}>TravelSaver</Text>
-        <ActivityIndicator size="large" color={COLORS.primary} style={styles.spinner} />
-      </View>
-    );
+    return <SplashScreen />;
+  }
+
+  if (!hasSeenOnboarding) {
+    return <Redirect href="/onboarding" />;
   }
 
   if (isSignedIn) {
@@ -21,21 +21,3 @@ export default function Index() {
 
   return <Redirect href="/auth/login" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: COLORS.primary,
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 24,
-  },
-  spinner: {
-    marginTop: 8,
-  },
-});
