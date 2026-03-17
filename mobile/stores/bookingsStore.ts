@@ -75,12 +75,7 @@ export const useBookingsStore = create<BookingsState>()((set, get) => ({
   cancelBooking: async (id) => {
     try {
       set({ isLoading: true, error: null });
-      // Use PATCH to cancel the booking
-      const { ApiClient } = require('../services/api');
-      const response = await ApiClient.patch(`/bookings/${id}`, { status: 'cancelled' });
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to cancel booking');
-      }
+      await BookingsService.cancel(id);
       set((state) => ({
         bookings: state.bookings.map((b) =>
           b.id === id ? { ...b, status: 'cancelled' as const } : b

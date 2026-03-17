@@ -86,7 +86,7 @@ export default function SavingsScreen() {
   const handleDeposit = async (goalId: string, goalName: string) => {
     Alert.prompt ? Alert.prompt('Deposit', `Enter amount to deposit to "${goalName}" (KES)`, async (amount) => {
       if (!amount || isNaN(Number(amount))) return;
-      const res = await ApiClient.post<any>(`/savings/${goalId}/deposit?amount=${amount}`);
+      const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, { amount: Number(amount) });
       if (res.success) {
         Alert.alert('Success', `KES ${Number(amount).toLocaleString()} deposited!`);
         fetchGoals();

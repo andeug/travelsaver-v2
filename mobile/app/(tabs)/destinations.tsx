@@ -44,12 +44,12 @@ export default function DestinationsScreen() {
       ]);
 
       if (allRes.success && allRes.data) {
-        const items = allRes.data.items || allRes.data || [];
+        const items = allRes.data.destinations || allRes.data.items || allRes.data || [];
         setDestinations(Array.isArray(items) ? items : []);
       }
 
       if (featRes.success && featRes.data) {
-        const items = featRes.data.items || featRes.data || [];
+        const items = featRes.data.destinations || featRes.data.items || featRes.data || [];
         setFeatured(Array.isArray(items) ? items.slice(0, 5) : []);
       }
     } catch (e: any) {

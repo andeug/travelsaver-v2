@@ -78,9 +78,9 @@ export default function HomeScreen() {
     }
 
     try {
-      const destRes = await ApiClient.get<any>('/destinations?limit=6&sort_by=popularity');
+      const destRes = await ApiClient.get<any>('/destinations?limit=6&featured_only=true');
       if (destRes.success && destRes.data) {
-        const items = destRes.data.items || destRes.data || [];
+        const items = destRes.data.destinations || destRes.data.items || destRes.data || [];
         setDestinations(Array.isArray(items) ? items.slice(0, 6) : []);
       }
       anySuccess = true;
@@ -102,7 +102,7 @@ export default function HomeScreen() {
     try {
       const savingsRes = await ApiClient.get<any>('/savings');
       if (savingsRes.success && savingsRes.data) {
-        const goals = savingsRes.data.items || savingsRes.data || [];
+        const goals = savingsRes.data.goals || savingsRes.data.items || savingsRes.data || [];
         if (Array.isArray(goals)) {
           const total = goals.reduce((sum: number, g: any) => sum + (g.current_amount || 0), 0);
           const goalTotal = goals.reduce((sum: number, g: any) => sum + (g.target_amount || 0), 0);
@@ -152,7 +152,7 @@ export default function HomeScreen() {
 
   const isTxIncome = (tx: any): boolean => {
     const t = (tx.transaction_type || tx.type || '').toLowerCase();
-    return t.includes('deposit') || t.includes('top') || t.includes('receive') || t.includes('refund');
+    return t.includes('deposit') || t.includes('top') || t.includes('receive') || t.includes('refund') || t.includes('transfer_in');
   };
 
   const quickActions: Array<{
@@ -383,7 +383,7 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Upcoming Trips</Text>
             {activeBookings.length > 0 && (
-              <TouchableOpacity onPress={() => router.push('/(tabs)/destinations')}>
+              <TouchableOpacity onPress={() => router.push('/profile/bookings')}>
                 <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
               </TouchableOpacity>
             )}

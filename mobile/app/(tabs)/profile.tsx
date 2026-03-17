@@ -218,7 +218,7 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
           <View style={styles.statItem}>
             <Text style={styles.statValue}>
-              ${(user?.totalSavings || 0).toLocaleString()}
+              KES {(user?.totalSavings || 0).toLocaleString()}
             </Text>
             <Text style={styles.statLabel}>Saved</Text>
           </View>
