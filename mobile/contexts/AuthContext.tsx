@@ -48,50 +48,56 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const bootstrapAsync = async () => {
     try {
       setIsLoading(true);
+
+      // Quick local check — no network needed
       const userData = await AuthService.getCurrentUser();
       const isAuth = await AuthService.isAuthenticated();
 
       if (isAuth && userData) {
-        // Use cached user immediately to avoid long white screen
+        // Show cached user immediately (no white screen)
         setUser(userData);
         setIsSignedIn(true);
+        setIsLoading(false);
 
-        // Then validate token in background — if it fails, force re-login
-        try {
-          const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
-          if (meResponse.success && meResponse.data) {
-            const me = meResponse.data;
-            const freshUser: User = {
-              id: me.id || userData.id,
-              email: me.email || userData.email,
-              name: me.full_name || me.name || userData.name,
-              tier: me.tier || userData.tier || 'bronze',
-              totalSavings: me.total_savings || 0,
-              tripsCount: me.trips_count || 0,
-              points: me.points || 0,
-            };
-            await StorageService.setSecure('user_data', JSON.stringify(freshUser));
-            setUser(freshUser);
-          } else if (meResponse.error?.includes('Session expired')) {
-            // Token invalid and refresh failed — go to login
-            setUser(null);
-            setIsSignedIn(false);
-          }
-          // For other errors (network, etc.), keep using cached data
-        } catch {
-          // Network error — keep using cached data (offline mode)
-          console.warn('Could not validate token, using cached user data');
-        }
+        // Then validate token in background (non-blocking)
+        validateTokenInBackground(userData);
       } else {
         setUser(null);
         setIsSignedIn(false);
+        setIsLoading(false);
       }
     } catch (error) {
       console.error('Bootstrap error:', error);
       setUser(null);
       setIsSignedIn(false);
-    } finally {
       setIsLoading(false);
+    }
+  };
+
+  const validateTokenInBackground = async (cachedUser: User) => {
+    try {
+      const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
+      if (meResponse.success && meResponse.data) {
+        const me = meResponse.data;
+        const freshUser: User = {
+          id: me.id || cachedUser.id,
+          email: me.email || cachedUser.email,
+          name: me.full_name || me.name || cachedUser.name,
+          tier: me.tier || cachedUser.tier || 'bronze',
+          totalSavings: me.total_savings || 0,
+          tripsCount: me.trips_count || 0,
+          points: me.points || 0,
+        };
+        await StorageService.setSecure('user_data', JSON.stringify(freshUser));
+        setUser(freshUser);
+      } else if (meResponse.error?.includes('Session expired')) {
+        // Token invalid and refresh failed — go to login
+        setUser(null);
+        setIsSignedIn(false);
+      }
+    } catch {
+      // Network error — keep using cached data (offline mode)
+      console.warn('Could not validate token, using cached user data');
     }
   };
 
