@@ -14,8 +14,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useWalletStore } from '../../stores/walletStore';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export default function PayScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const walletStore = useWalletStore();
   const [amount, setAmount] = useState('');
@@ -66,10 +68,10 @@ export default function PayScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={() => router.back()}>
             <MaterialCommunityIcons
               name="arrow-left"
@@ -77,13 +79,13 @@ export default function PayScreen() {
               color={COLORS.primary}
             />
           </TouchableOpacity>
-          <Text style={styles.title}>Make Payment</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Make Payment</Text>
           <View style={{ width: 24 }} />
         </View>
 
         {/* Amount */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Amount</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Amount</Text>
           <View style={styles.amountInputContainer}>
             <Text style={styles.currencySymbol}>KES</Text>
             <TextInput
@@ -98,8 +100,8 @@ export default function PayScreen() {
         </View>
 
         {/* Description */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Description</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Description</Text>
           <View style={styles.inputContainer}>
             <MaterialCommunityIcons
               name="text"
@@ -117,8 +119,8 @@ export default function PayScreen() {
         </View>
 
         {/* Reference */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Reference (Optional)</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Reference (Optional)</Text>
           <View style={styles.inputContainer}>
             <MaterialCommunityIcons
               name="pound"
@@ -137,7 +139,7 @@ export default function PayScreen() {
 
         {/* Summary */}
         {amount ? (
-          <View style={styles.summarySection}>
+          <View style={[styles.summarySection, { backgroundColor: theme.card }]}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Amount</Text>
               <Text style={styles.summaryValue}>
@@ -165,7 +167,7 @@ export default function PayScreen() {
       </ScrollView>
 
       {/* Pay Button */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={[styles.payButton, loading && styles.payButtonDisabled]}
           onPress={handlePay}

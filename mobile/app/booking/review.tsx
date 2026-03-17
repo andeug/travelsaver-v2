@@ -15,8 +15,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, PriceCalculation } from '../../services/bookings';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export default function ReviewScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{
     destination_id: string;
@@ -178,18 +180,18 @@ export default function ReviewScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray700} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Review Booking</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Review Booking</Text>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Progress */}
-      <View style={styles.progressContainer}>
+      <View style={[styles.progressContainer, { backgroundColor: theme.card }]}>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: '75%' }]} />
         </View>
@@ -198,7 +200,7 @@ export default function ReviewScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Booking Summary Card */}
-        <View style={styles.summaryCard}>
+        <View style={[styles.summaryCard, { backgroundColor: theme.card }]}>
           <View style={styles.summaryHeader}>
             <MaterialCommunityIcons name="clipboard-check-outline" size={22} color={COLORS.primary} />
             <Text style={styles.summaryHeaderText}>Booking Summary</Text>
@@ -264,11 +266,11 @@ export default function ReviewScreen() {
         </View>
 
         {/* Promo Code */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Promo Code</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Promo Code</Text>
           <View style={styles.promoRow}>
             <TextInput
-              style={[styles.promoInput, promoApplied && styles.promoInputApplied]}
+              style={[styles.promoInput, { backgroundColor: theme.background, color: theme.text }, promoApplied && styles.promoInputApplied]}
               placeholder="Enter promo code"
               placeholderTextColor={COLORS.gray400}
               value={promoCode}
@@ -312,11 +314,11 @@ export default function ReviewScreen() {
         </View>
 
         {/* Wallet & Savings */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Apply Balance</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Apply Balance</Text>
 
           {/* Wallet */}
-          <TouchableOpacity style={styles.balanceOption} onPress={handleToggleWallet}>
+          <TouchableOpacity style={[styles.balanceOption, { borderBottomColor: theme.border }]} onPress={handleToggleWallet}>
             <View style={styles.balanceIcon}>
               <MaterialCommunityIcons name="wallet" size={22} color={COLORS.primary} />
             </View>
@@ -344,7 +346,7 @@ export default function ReviewScreen() {
                 return (
                   <TouchableOpacity
                     key={goal.id}
-                    style={styles.balanceOption}
+                    style={[styles.balanceOption, { borderBottomColor: theme.border }]}
                     onPress={() => {
                       if (isSelected) {
                         setSelectedSavingsGoal(null);
@@ -382,8 +384,8 @@ export default function ReviewScreen() {
         </View>
 
         {/* Price Breakdown */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Price Breakdown</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Price Breakdown</Text>
           {loadingPrice ? (
             <ActivityIndicator size="small" color={COLORS.primary} style={{ padding: 20 }} />
           ) : pricing ? (
@@ -431,7 +433,7 @@ export default function ReviewScreen() {
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <View style={styles.footerPriceRow}>
           <Text style={styles.footerPriceLabel}>Total</Text>
           <Text style={styles.footerPriceValue}>KES {getFinalTotal().toLocaleString()}</Text>

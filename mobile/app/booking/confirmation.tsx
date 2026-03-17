@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   mpesa: 'M-Pesa',
@@ -21,6 +22,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 export default function ConfirmationScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{
     booking_id: string;
@@ -73,7 +75,7 @@ export default function ConfirmationScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -97,7 +99,7 @@ export default function ConfirmationScreen() {
           </Text>
 
           {/* Booking Reference */}
-          <View style={styles.referenceCard}>
+          <View style={[styles.referenceCard, { backgroundColor: theme.card }]}>
             <Text style={styles.referenceLabel}>Booking Reference</Text>
             <Text style={styles.referenceValue}>{params.booking_reference || 'N/A'}</Text>
             <TouchableOpacity style={styles.copyBtn}>
@@ -107,7 +109,7 @@ export default function ConfirmationScreen() {
           </View>
 
           {/* Booking Details */}
-          <View style={styles.detailsCard}>
+          <View style={[styles.detailsCard, { backgroundColor: theme.card }]}>
             <Text style={styles.detailsTitle}>Booking Details</Text>
 
             <View style={styles.detailRow}>
@@ -186,7 +188,7 @@ export default function ConfirmationScreen() {
       </ScrollView>
 
       {/* Footer Buttons */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={styles.viewBookingsButton}
           onPress={() => {

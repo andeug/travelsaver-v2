@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../constants/colors';
 import { ApiClient } from '../services/api';
+import { useTheme } from '../contexts/ThemeContext';
 
 const FAQItem: React.FC<{ question: string; answer: string }> = ({ question, answer }) => {
   const [expanded, setExpanded] = useState(false);
@@ -29,6 +30,7 @@ const FAQItem: React.FC<{ question: string; answer: string }> = ({ question, ans
 };
 
 export default function SupportScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
@@ -80,23 +82,23 @@ export default function SupportScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Support</Text>
+        <Text style={[styles.title, { color: theme.text }]}>Support</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.actionCard}>
+        <View style={[styles.quickActions]}>
+          <TouchableOpacity style={[styles.actionCard, { backgroundColor: theme.card }]}>
             <MaterialCommunityIcons name="phone" size={24} color={COLORS.primary} />
             <Text style={styles.actionLabel}>Call Us</Text>
             <Text style={styles.actionSubtext}>+254 700 123 456</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionCard}>
+          <TouchableOpacity style={[styles.actionCard, { backgroundColor: theme.card }]}>
             <MaterialCommunityIcons name="email" size={24} color={COLORS.primary} />
             <Text style={styles.actionLabel}>Email</Text>
             <Text style={styles.actionSubtext}>support@travelsaver.com</Text>
@@ -112,8 +114,8 @@ export default function SupportScreen() {
           <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.gray400} />
         </TouchableOpacity>
 
-        <View style={styles.ticketSection}>
-          <Text style={styles.sectionTitle}>Create Support Ticket</Text>
+        <View style={[styles.ticketSection, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Create Support Ticket</Text>
           <TextInput style={styles.input} placeholder="Subject" placeholderTextColor={COLORS.gray400} value={ticketSubject} onChangeText={setTicketSubject} />
           <TextInput style={[styles.input, styles.messageInput]} placeholder="Describe your issue..." placeholderTextColor={COLORS.gray400} value={ticketMessage} onChangeText={setTicketMessage} multiline numberOfLines={4} textAlignVertical="top" />
           <TouchableOpacity style={styles.submitButton} onPress={handleSubmitTicket} disabled={submitting}>
@@ -122,7 +124,7 @@ export default function SupportScreen() {
         </View>
 
         <View style={styles.faqSection}>
-          <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Frequently Asked Questions</Text>
           {loadingFaqs ? (
             <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 20 }} />
           ) : faqs.length === 0 ? (

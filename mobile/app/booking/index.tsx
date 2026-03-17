@@ -17,6 +17,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Destination } from '../../services/bookings';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const BOOKING_TYPES = [
   { id: 'trip', label: 'Trip', icon: 'compass-outline' },
@@ -187,6 +188,7 @@ const calStyles = StyleSheet.create({
 });
 
 export default function BookingStartScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { destinationId } = useLocalSearchParams<{ destinationId?: string }>();
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -307,18 +309,18 @@ export default function BookingStartScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray700} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>New Booking</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>New Booking</Text>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Progress */}
-      <View style={styles.progressContainer}>
+      <View style={[styles.progressContainer, { backgroundColor: theme.card }]}>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: '25%' }]} />
         </View>
@@ -327,14 +329,14 @@ export default function BookingStartScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Booking Type */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Booking Type</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Booking Type</Text>
           <View style={styles.typeGrid}>
             {BOOKING_TYPES.map((type) => (
               <TouchableOpacity
                 key={type.id}
                 style={[
-                  styles.typeCard,
+                  styles.typeCard, { backgroundColor: theme.card },
                   bookingType === type.id && styles.typeCardActive,
                 ]}
                 onPress={() => setBookingType(type.id)}
@@ -358,8 +360,8 @@ export default function BookingStartScreen() {
         </View>
 
         {/* Destination */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Destination</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Destination</Text>
           <TouchableOpacity
             style={styles.destinationSelector}
             onPress={() => setShowDestPicker(true)}
@@ -383,12 +385,12 @@ export default function BookingStartScreen() {
         </View>
 
         {/* Dates */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Travel Dates</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Travel Dates</Text>
           <View style={styles.dateRow}>
             <TouchableOpacity
               style={[
-                styles.dateBox,
+                styles.dateBox, { backgroundColor: theme.card },
                 selectingDate === 'start' && styles.dateBoxActive,
               ]}
               onPress={() => setSelectingDate('start')}
@@ -401,7 +403,7 @@ export default function BookingStartScreen() {
             <MaterialCommunityIcons name="arrow-right" size={20} color={COLORS.gray400} />
             <TouchableOpacity
               style={[
-                styles.dateBox,
+                styles.dateBox, { backgroundColor: theme.card },
                 selectingDate === 'end' && styles.dateBoxActive,
               ]}
               onPress={() => setSelectingDate('end')}
@@ -430,8 +432,8 @@ export default function BookingStartScreen() {
         </View>
 
         {/* Travelers */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Travelers</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Travelers</Text>
           <View style={styles.guestRow}>
             <View style={styles.guestInfo}>
               <MaterialCommunityIcons name="account-group" size={24} color={COLORS.primary} />
@@ -459,7 +461,7 @@ export default function BookingStartScreen() {
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={[styles.nextButton, !canProceed && styles.nextButtonDisabled]}
           onPress={handleNext}
@@ -473,7 +475,7 @@ export default function BookingStartScreen() {
       {/* Destination Picker Modal */}
       <Modal visible={showDestPicker} animationType="slide" transparent onRequestClose={() => setShowDestPicker(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setShowDestPicker(false)}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
@@ -482,7 +484,7 @@ export default function BookingStartScreen() {
               <View style={{ width: 24 }} />
             </View>
 
-            <View style={styles.searchContainer}>
+            <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray400} />
               <TextInput
                 style={styles.searchInput}
@@ -510,7 +512,7 @@ export default function BookingStartScreen() {
                 renderItem={({ item }) => (
                   <TouchableOpacity
                     style={[
-                      styles.destItem,
+                      styles.destItem, { borderBottomColor: theme.border },
                       selectedDestination?.id === item.id && styles.destItemActive,
                     ]}
                     onPress={() => {

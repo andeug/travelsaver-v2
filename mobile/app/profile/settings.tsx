@@ -55,6 +55,7 @@ const CURRENCIES = [
 // ── Main Screen ───────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
+  const { theme } = useTheme();
   const { logout } = useAuth();
   const { isDark } = useTheme();
   const setTheme = useAppStore((s) => s.setTheme);
@@ -268,7 +269,7 @@ export default function SettingsScreen() {
 
   if (loadingSettings) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
@@ -278,7 +279,7 @@ export default function SettingsScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {/* Notifications Section */}
       <Text style={styles.sectionLabel}>Notifications</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <View style={styles.row}>
           <MaterialCommunityIcons name="bell" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Push Notifications</Text>
@@ -328,7 +329,7 @@ export default function SettingsScreen() {
 
       {/* Appearance & Security */}
       <Text style={styles.sectionLabel}>Appearance & Security</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <View style={styles.row}>
           <MaterialCommunityIcons name="theme-light-dark" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Dark Mode</Text>
@@ -363,7 +364,7 @@ export default function SettingsScreen() {
 
       {/* Preferences */}
       <Text style={styles.sectionLabel}>Preferences</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <TouchableOpacity style={styles.row} onPress={() => setShowLanguagePicker(true)}>
           <MaterialCommunityIcons name="translate" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Language</Text>
@@ -385,7 +386,7 @@ export default function SettingsScreen() {
 
       {/* Data & Storage */}
       <Text style={styles.sectionLabel}>Data & Storage</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <TouchableOpacity style={styles.row} onPress={handleClearCache} disabled={clearingCache}>
           <MaterialCommunityIcons name="broom" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Clear Cache</Text>
@@ -399,7 +400,7 @@ export default function SettingsScreen() {
 
       {/* Legal */}
       <Text style={styles.sectionLabel}>Legal</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <TouchableOpacity style={styles.row} onPress={() => openUrl(URLS.TERMS_OF_SERVICE)}>
           <MaterialCommunityIcons name="file-document" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Terms of Service</Text>
@@ -438,7 +439,7 @@ export default function SettingsScreen() {
         onRequestClose={() => setShowPasswordModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Change Password</Text>
               <TouchableOpacity onPress={() => setShowPasswordModal(false)}>
@@ -520,7 +521,7 @@ export default function SettingsScreen() {
         onRequestClose={() => setShowLanguagePicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Language</Text>
               <TouchableOpacity onPress={() => setShowLanguagePicker(false)}>
@@ -555,7 +556,7 @@ export default function SettingsScreen() {
         onRequestClose={() => setShowCurrencyPicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Currency</Text>
               <TouchableOpacity onPress={() => setShowCurrencyPicker(false)}>

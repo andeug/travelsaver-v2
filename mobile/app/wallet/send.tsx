@@ -14,8 +14,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useWalletStore } from '../../stores/walletStore';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export default function SendMoneyScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { transfer } = useWalletStore();
   const [recipientEmail, setRecipientEmail] = useState('');
@@ -66,10 +68,10 @@ export default function SendMoneyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={() => router.back()}>
             <MaterialCommunityIcons
               name="arrow-left"
@@ -77,13 +79,13 @@ export default function SendMoneyScreen() {
               color={COLORS.primary}
             />
           </TouchableOpacity>
-          <Text style={styles.title}>Send Money</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Send Money</Text>
           <View style={{ width: 24 }} />
         </View>
 
         {/* Recipient */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recipient</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Recipient</Text>
           <View style={styles.inputContainer}>
             <MaterialCommunityIcons
               name="email-outline"
@@ -103,8 +105,8 @@ export default function SendMoneyScreen() {
         </View>
 
         {/* Amount */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Amount</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Amount</Text>
           <View style={styles.amountInputContainer}>
             <Text style={styles.currencySymbol}>KES</Text>
             <TextInput
@@ -119,8 +121,8 @@ export default function SendMoneyScreen() {
         </View>
 
         {/* Description */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Description (Optional)</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Description (Optional)</Text>
           <View style={styles.inputContainer}>
             <MaterialCommunityIcons
               name="text"
@@ -141,7 +143,7 @@ export default function SendMoneyScreen() {
       </ScrollView>
 
       {/* Send Button */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={[styles.sendButton, loading && styles.sendButtonDisabled]}
           onPress={handleSend}

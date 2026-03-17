@@ -13,6 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Hotel, RoomType } from '../../services/bookings';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const STAR_FILTERS = [0, 3, 4, 5]; // 0 = all
 
@@ -29,6 +30,7 @@ const AMENITY_ICONS: Record<string, string> = {
 };
 
 export default function AccommodationScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{
     destination_id: string;
@@ -116,7 +118,7 @@ export default function AccommodationScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={{ marginTop: 12, color: COLORS.gray500 }}>Finding best stays...</Text>
       </SafeAreaView>
@@ -124,21 +126,21 @@ export default function AccommodationScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray700} />
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={styles.headerTitle}>Accommodation</Text>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Accommodation</Text>
           <Text style={styles.headerSubtitle}>{params.destination_name}</Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Progress */}
-      <View style={styles.progressContainer}>
+      <View style={[styles.progressContainer, { backgroundColor: theme.card }]}>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: '50%' }]} />
         </View>
@@ -146,7 +148,7 @@ export default function AccommodationScreen() {
       </View>
 
       {/* Star Filter */}
-      <View style={styles.filterRow}>
+      <View style={[styles.filterRow, { backgroundColor: theme.card }]}>
         <Text style={styles.filterLabel}>Filter by rating</Text>
         <View style={styles.filterChips}>
           {STAR_FILTERS.map((star) => (
@@ -251,7 +253,7 @@ export default function AccommodationScreen() {
 
                 {/* Expandable Room Types */}
                 {isExpanded && (
-                  <View style={styles.roomsSection}>
+                  <View style={[styles.roomsSection, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
                     <Text style={styles.roomsSectionTitle}>Select Room Type</Text>
                     {hotel.room_types
                       .filter((r) => r.max_guests >= guests)
@@ -260,7 +262,7 @@ export default function AccommodationScreen() {
                         return (
                           <TouchableOpacity
                             key={room.id}
-                            style={[styles.roomCard, isRoomSelected && styles.roomCardSelected]}
+                            style={[styles.roomCard, { backgroundColor: theme.card }, isRoomSelected && styles.roomCardSelected]}
                             onPress={() => handleSelectRoom(hotel, room)}
                           >
                             <View style={{ flex: 1 }}>
@@ -305,9 +307,9 @@ export default function AccommodationScreen() {
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         {selectedHotel && selectedRoom && (
-          <View style={styles.selectionSummary}>
+          <View style={[styles.selectionSummary]}>
             <Text style={styles.selectionText} numberOfLines={1}>
               {selectedHotel.name} - {selectedRoom.name}
             </Text>

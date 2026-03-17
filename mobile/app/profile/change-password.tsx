@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import { AuthService } from '../../services/auth';
+import { useTheme } from '../../contexts/ThemeContext';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -27,6 +28,7 @@ type PasswordStrength = 'weak' | 'fair' | 'good' | 'strong';
 // ── Component ────────────────────────────────────────────────────
 
 export default function ChangePasswordScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -132,7 +134,7 @@ export default function ChangePasswordScreen() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.card }]} edges={['bottom']}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -144,15 +146,15 @@ export default function ChangePasswordScreen() {
           <View style={styles.iconCircle}>
             <MaterialCommunityIcons name="lock-reset" size={32} color={COLORS.primary} />
           </View>
-          <Text style={styles.headerTitle}>Change Password</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Change Password</Text>
+          <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
             Enter your current password and choose a new one
           </Text>
         </View>
 
         {/* Current Password */}
-        <Text style={styles.label}>Current Password</Text>
-        <View style={styles.passwordContainer}>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Current Password</Text>
+        <View style={[styles.passwordContainer, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <TextInput
             style={styles.passwordInput}
             value={currentPassword}
@@ -176,8 +178,8 @@ export default function ChangePasswordScreen() {
         </View>
 
         {/* New Password */}
-        <Text style={styles.label}>New Password</Text>
-        <View style={styles.passwordContainer}>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>New Password</Text>
+        <View style={[styles.passwordContainer, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <TextInput
             style={styles.passwordInput}
             value={newPassword}
@@ -222,7 +224,7 @@ export default function ChangePasswordScreen() {
 
         {/* Password Requirements */}
         {newPassword.length > 0 && (
-          <View style={styles.requirementsSection}>
+          <View style={[styles.requirementsSection, { backgroundColor: theme.background }]}>
             <Text style={styles.requirementsTitle}>Password Requirements</Text>
             {requirements.map((req) => (
               <View key={req.label} style={styles.requirementRow}>
@@ -245,8 +247,8 @@ export default function ChangePasswordScreen() {
         )}
 
         {/* Confirm New Password */}
-        <Text style={styles.label}>Confirm New Password</Text>
-        <View style={styles.passwordContainer}>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Confirm New Password</Text>
+        <View style={[styles.passwordContainer, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <TextInput
             style={[
               styles.passwordInput,

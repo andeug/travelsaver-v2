@@ -13,6 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../constants/colors';
 import { useAppStore } from '../stores/appStore';
+import { useTheme } from '../contexts/ThemeContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -65,6 +66,7 @@ const PAGES: OnboardingPage[] = [
 ];
 
 export default function OnboardingScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -112,14 +114,14 @@ export default function OnboardingScreen() {
       </View>
 
       <View style={styles.textArea}>
-        <Text style={styles.pageTitle}>{item.title}</Text>
-        <Text style={styles.pageDescription}>{item.description}</Text>
+        <Text style={[styles.pageTitle, { color: theme.text }]}>{item.title}</Text>
+        <Text style={[styles.pageDescription, { color: theme.textSecondary }]}>{item.description}</Text>
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Skip button */}
       <View style={styles.topBar}>
         <View style={{ width: 60 }} />

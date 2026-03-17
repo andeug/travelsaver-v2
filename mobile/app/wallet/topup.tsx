@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { COLORS } from '../../constants/colors';
 import { useWalletStore } from '../../stores/walletStore';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const PRESET_AMOUNTS = [1000, 5000, 10000, 50000];
 
@@ -25,6 +26,7 @@ const PAYMENT_METHODS = [
 ];
 
 export default function TopUpScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { topUp } = useWalletStore();
   const [amount, setAmount] = useState('');
@@ -68,10 +70,10 @@ export default function TopUpScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={() => router.back()}>
             <MaterialCommunityIcons
               name="arrow-left"
@@ -79,13 +81,13 @@ export default function TopUpScreen() {
               color={COLORS.primary}
             />
           </TouchableOpacity>
-          <Text style={styles.title}>Top Up Wallet</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Top Up Wallet</Text>
           <View style={{ width: 24 }} />
         </View>
 
         {/* Amount Input */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Enter Amount</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Enter Amount</Text>
           <View style={styles.amountInputContainer}>
             <Text style={styles.currencySymbol}>KES</Text>
             <TextInput
@@ -100,8 +102,8 @@ export default function TopUpScreen() {
         </View>
 
         {/* Preset Amounts */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Quick Amount</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick Amount</Text>
           <View style={styles.presetsGrid}>
             {PRESET_AMOUNTS.map((preset) => (
               <TouchableOpacity
@@ -128,13 +130,13 @@ export default function TopUpScreen() {
         </View>
 
         {/* Payment Method */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Payment Method</Text>
           {PAYMENT_METHODS.map((method) => (
             <TouchableOpacity
               key={method.id}
               style={[
-                styles.methodCard,
+                styles.methodCard, { backgroundColor: theme.card },
                 selectedMethod === method.id &&
                 styles.methodCardActive,
               ]}
@@ -177,7 +179,7 @@ export default function TopUpScreen() {
 
         {/* Summary */}
         {amount && (
-          <View style={styles.summarySection}>
+          <View style={[styles.summarySection, { backgroundColor: theme.card }]}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Amount</Text>
               <Text style={styles.summaryValue}>
@@ -204,7 +206,7 @@ export default function TopUpScreen() {
       </ScrollView>
 
       {/* Confirm Button */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           onPress={handleConfirm}
           disabled={processing}

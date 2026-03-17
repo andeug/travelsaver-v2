@@ -15,8 +15,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../constants/colors';
 import { GuidesService, Guide } from '../services/guides';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function GuidesScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [guides, setGuides] = useState<Guide[]>([]);
   const [featured, setFeatured] = useState<Guide[]>([]);
@@ -107,7 +109,7 @@ export default function GuidesScreen() {
   const renderFeaturedGuide = (guide: Guide) => (
     <TouchableOpacity
       key={guide.id}
-      style={styles.featuredCard}
+      style={[styles.featuredCard, { backgroundColor: theme.background }]}
       onPress={() => setSelectedGuide(guide)}
       activeOpacity={0.7}
     >
@@ -183,26 +185,26 @@ export default function GuidesScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered]}>
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
           </TouchableOpacity>
-          <Text style={styles.title}>Travel Guides</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Travel Guides</Text>
           <View style={{ width: 40 }} />
         </View>
       </View>
 
       {error ? (
-        <View style={styles.errorContainer}>
+        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchGuides}>
@@ -221,7 +223,7 @@ export default function GuidesScreen() {
           }
         >
           {/* Search */}
-          <View style={styles.searchContainer}>
+          <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchInput}
@@ -239,9 +241,9 @@ export default function GuidesScreen() {
 
           {/* Featured Guides */}
           {!searchQuery && featured.length > 0 ? (
-            <View style={styles.featuredSection}>
+            <View style={[styles.featuredSection, { backgroundColor: theme.card }]}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Featured Guides</Text>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>Featured Guides</Text>
               </View>
               <ScrollView
                 horizontal
@@ -256,7 +258,7 @@ export default function GuidesScreen() {
           {/* All Guides */}
           <View style={styles.listSection}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 {searchQuery ? 'Search Results' : 'All Guides'}
               </Text>
               <Text style={styles.resultCount}>{guides.length} guides</Text>
@@ -280,7 +282,7 @@ export default function GuidesScreen() {
           {/* Guide Detail (inline instead of navigation) */}
           {selectedGuide ? (
             <View style={styles.detailOverlay}>
-              <View style={styles.detailCard}>
+              <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
                 <View style={styles.detailHeader}>
                   <TouchableOpacity onPress={() => setSelectedGuide(null)}>
                     <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />

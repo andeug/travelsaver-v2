@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../constants/colors';
 import { CurrencyService, ExchangeRates, ConversionResult } from '../services/currency';
+import { useTheme } from '../contexts/ThemeContext';
 
 const CURRENCIES = [
   { code: 'KES', name: 'Kenyan Shilling', flag: 'KE' },
@@ -32,6 +33,7 @@ const CURRENCIES = [
 type TabKey = 'converter' | 'rates' | 'alerts';
 
 export default function CurrencyScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('converter');
   const [loading, setLoading] = useState(true);
@@ -136,7 +138,7 @@ export default function CurrencyScreen() {
   };
 
   const renderTabs = () => (
-    <View style={styles.tabs}>
+    <View style={[styles.tabs, { backgroundColor: theme.card }]}>
       {(['converter', 'rates', 'alerts'] as TabKey[]).map((tab) => (
         <TouchableOpacity
           key={tab}
@@ -157,7 +159,7 @@ export default function CurrencyScreen() {
     onClose: () => void
   ) => (
     <View style={styles.pickerOverlay}>
-      <View style={styles.pickerCard}>
+      <View style={[styles.pickerCard, { backgroundColor: theme.card }]}>
         <View style={styles.pickerHeader}>
           <Text style={styles.pickerTitle}>Select Currency</Text>
           <TouchableOpacity onPress={onClose}>
@@ -191,7 +193,7 @@ export default function CurrencyScreen() {
 
   const renderConverter = () => (
     <View>
-      <View style={styles.converterCard}>
+      <View style={[styles.converterCard, { backgroundColor: theme.card }]}>
         <Text style={styles.converterLabel}>Amount</Text>
         <TextInput
           style={styles.converterInput}
@@ -256,7 +258,7 @@ export default function CurrencyScreen() {
       </View>
 
       {/* Historical chart placeholder */}
-      <View style={styles.chartCard}>
+      <View style={[styles.chartCard, { backgroundColor: theme.card }]}>
         <Text style={styles.chartTitle}>
           {fromCurrency}/{toCurrency} Rate History
         </Text>
@@ -293,7 +295,7 @@ export default function CurrencyScreen() {
     return (
       <View>
         <View style={styles.ratesHeaderRow}>
-          <Text style={styles.sectionTitle}>Live Rates</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Live Rates</Text>
           {rates.updated_at && (
             <Text style={styles.ratesUpdated}>
               Updated {new Date(rates.updated_at).toLocaleTimeString()}
@@ -306,7 +308,7 @@ export default function CurrencyScreen() {
           <View style={styles.ratesSection}>
             <Text style={styles.ratesSectionLabel}>Favorites</Text>
             {favoriteRates.map(([code, rate]) => (
-              <View key={code} style={styles.rateRow}>
+              <View key={code} style={[styles.rateRow, { backgroundColor: theme.card }]}>
                 <TouchableOpacity onPress={() => toggleFavorite(code)}>
                   <MaterialCommunityIcons name="star" size={20} color={COLORS.accent} />
                 </TouchableOpacity>
@@ -324,7 +326,7 @@ export default function CurrencyScreen() {
           <View style={styles.ratesSection}>
             <Text style={styles.ratesSectionLabel}>All Currencies</Text>
             {otherRates.map(([code, rate]) => (
-              <View key={code} style={styles.rateRow}>
+              <View key={code} style={[styles.rateRow, { backgroundColor: theme.card }]}>
                 <TouchableOpacity onPress={() => toggleFavorite(code)}>
                   <MaterialCommunityIcons name="star-outline" size={20} color={COLORS.gray300} />
                 </TouchableOpacity>
@@ -343,12 +345,12 @@ export default function CurrencyScreen() {
 
   const renderAlerts = () => (
     <View>
-      <Text style={styles.sectionTitle}>Rate Alerts</Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>Rate Alerts</Text>
       <Text style={styles.alertSubtext}>
         Get notified when an exchange rate reaches your target.
       </Text>
 
-      <View style={styles.alertForm}>
+      <View style={[styles.alertForm, { backgroundColor: theme.card }]}>
         <View style={styles.alertPairRow}>
           <View style={styles.alertPairCol}>
             <Text style={styles.alertLabel}>From</Text>
@@ -452,7 +454,7 @@ export default function CurrencyScreen() {
 
     if (error && activeTab === 'rates') {
       return (
-        <View style={styles.errorContainer}>
+        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchRates}>
@@ -473,12 +475,12 @@ export default function CurrencyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Currency Exchange</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Currency Exchange</Text>
         <View style={{ width: 40 }} />
       </View>
 

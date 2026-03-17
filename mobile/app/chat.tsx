@@ -24,6 +24,7 @@ import { SupportService, ChatMessage, ChatSession } from '../services/support';
 import { WSManager } from '../services/websocket';
 import { StorageService } from '../services/storage';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -53,6 +54,7 @@ interface SessionRating {
 // ── Component ────────────────────────────────────────────────────
 
 export default function ChatScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -694,7 +696,7 @@ export default function ChatScreen() {
       onRequestClose={handleSkipRating}
     >
       <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+        <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
           <Text style={styles.modalTitle}>Rate Your Experience</Text>
           <Text style={styles.modalSubtitle}>How was your support chat?</Text>
 
@@ -752,12 +754,12 @@ export default function ChatScreen() {
     const closedSessions = sessions.filter((s) => s.status === 'closed');
 
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={() => router.back()}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Support Chat</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Support Chat</Text>
           <View style={{ width: 24 }} />
         </View>
 
@@ -783,7 +785,7 @@ export default function ChatScreen() {
                 {/* Active / Waiting sessions */}
                 {activeSessions.length > 0 && (
                   <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Active Conversations</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>Active Conversations</Text>
                     {activeSessions.map((s) => (
                       <TouchableOpacity
                         key={s.id}
@@ -822,7 +824,7 @@ export default function ChatScreen() {
                 {/* Closed sessions (history) */}
                 {closedSessions.length > 0 && (
                   <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Chat History</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>Chat History</Text>
                     {closedSessions.map((s) => (
                       <TouchableOpacity
                         key={s.id}
@@ -890,11 +892,11 @@ export default function ChatScreen() {
   if (connecting) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={goBackFromChat}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Live Chat</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Live Chat</Text>
           <View style={{ width: 24 }} />
         </View>
         <View style={styles.centerContainer}>
@@ -908,12 +910,12 @@ export default function ChatScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={goBackFromChat}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>Live Chat</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Live Chat</Text>
           <View style={styles.onlineIndicator}>
             <View
               style={[

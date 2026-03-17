@@ -13,6 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const TIER_LEVELS = [
   { name: 'Bronze', minPoints: 0 },
@@ -22,6 +23,7 @@ const TIER_LEVELS = [
 ];
 
 export default function ProfileScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { user, logout } = useAuth();
 
@@ -84,14 +86,14 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Profile</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Profile</Text>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
-        <View style={styles.profileCard}>
+        <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
           <View style={styles.profileContent}>
             <View style={styles.avatarContainer}>
               <Image
@@ -139,7 +141,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Stats */}
-        <View style={styles.statsContainer}>
+        <View style={[styles.statsContainer, { backgroundColor: theme.card }]}>
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{user?.tripsCount || 0}</Text>
             <Text style={styles.statLabel}>Trips</Text>
@@ -160,7 +162,7 @@ export default function ProfileScreen() {
 
         {/* Tier Progress */}
         {currentTierIndex < TIER_LEVELS.length - 1 && (
-          <View style={styles.tierSection}>
+          <View style={[styles.tierSection, { backgroundColor: theme.card }]}>
             <View style={styles.tierHeader}>
               <Text style={styles.tierProgressLabel}>
                 {TIER_LEVELS[currentTierIndex].name} →{' '}
@@ -177,7 +179,7 @@ export default function ProfileScreen() {
         )}
 
         {/* Menu Items */}
-        <View style={styles.menuSection}>
+        <View style={[styles.menuSection, { backgroundColor: theme.card }]}>
           {menuItems.map((item, index) => (
             <TouchableOpacity
               key={index}
@@ -219,7 +221,7 @@ export default function ProfileScreen() {
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
-        <View style={styles.footer}>
+        <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
           <Text style={styles.appVersion}>TravelSaver v1.0.0</Text>
         </View>
       </ScrollView>

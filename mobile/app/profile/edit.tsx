@@ -22,6 +22,7 @@ import { API_CONFIG } from '../../constants/config';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthService } from '../../services/auth';
 import { StorageService } from '../../services/storage';
+import { useTheme } from '../../contexts/ThemeContext';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -71,6 +72,7 @@ const COUNTRY_CODES: { label: string; value: string }[] = [
 // ── Component ────────────────────────────────────────────────────
 
 export default function EditProfileScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { user, updateUser } = useAuth();
 
@@ -320,7 +322,7 @@ export default function EditProfileScreen() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.card }]} edges={['bottom']}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -351,7 +353,7 @@ export default function EditProfileScreen() {
         </View>
 
         {/* First Name */}
-        <Text style={styles.label}>First Name *</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>First Name *</Text>
         <TextInput
           style={styles.input}
           value={form.firstName}
@@ -362,7 +364,7 @@ export default function EditProfileScreen() {
         />
 
         {/* Last Name */}
-        <Text style={styles.label}>Last Name *</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Last Name *</Text>
         <TextInput
           style={styles.input}
           value={form.lastName}
@@ -373,7 +375,7 @@ export default function EditProfileScreen() {
         />
 
         {/* Email (read-only) */}
-        <Text style={styles.label}>Email</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
         <View style={styles.readOnlyContainer}>
           <TextInput
             style={[styles.input, styles.readOnlyInput]}
@@ -385,7 +387,7 @@ export default function EditProfileScreen() {
         <Text style={styles.helperText}>Contact support to change your email address</Text>
 
         {/* Phone Number */}
-        <Text style={styles.label}>Phone Number</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Phone Number</Text>
         <View style={styles.phoneRow}>
           <TouchableOpacity
             style={styles.countryCodeBtn}
@@ -406,7 +408,7 @@ export default function EditProfileScreen() {
 
         {/* Country code picker */}
         {showCountryCodePicker && (
-          <View style={styles.pickerDropdown}>
+          <View style={[styles.pickerDropdown, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <ScrollView style={styles.pickerScroll} nestedScrollEnabled>
               {COUNTRY_CODES.map((code) => (
                 <TouchableOpacity
@@ -435,7 +437,7 @@ export default function EditProfileScreen() {
         )}
 
         {/* Date of Birth */}
-        <Text style={styles.label}>Date of Birth</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Date of Birth</Text>
         <TouchableOpacity
           style={styles.input}
           onPress={() => setShowDatePicker(true)}
@@ -445,7 +447,7 @@ export default function EditProfileScreen() {
           </Text>
         </TouchableOpacity>
         {showDatePicker && (
-          <View style={styles.datePickerContainer}>
+          <View style={[styles.datePickerContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <DateTimePicker
               value={form.dateOfBirth || new Date(1990, 0, 1)}
               mode="date"
@@ -466,7 +468,7 @@ export default function EditProfileScreen() {
         )}
 
         {/* Country */}
-        <Text style={styles.label}>Country</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Country</Text>
         <TextInput
           style={styles.input}
           value={form.country}
@@ -477,7 +479,7 @@ export default function EditProfileScreen() {
         />
 
         {/* City */}
-        <Text style={styles.label}>City</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>City</Text>
         <TextInput
           style={styles.input}
           value={form.city}
@@ -488,7 +490,7 @@ export default function EditProfileScreen() {
         />
 
         {/* Nationality */}
-        <Text style={styles.label}>Nationality</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Nationality</Text>
         <TextInput
           style={styles.input}
           value={form.nationality}
@@ -499,7 +501,7 @@ export default function EditProfileScreen() {
         />
 
         {/* Passport Number */}
-        <Text style={styles.label}>Passport Number</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Passport Number</Text>
         <TextInput
           style={styles.input}
           value={form.passportNumber}
@@ -516,7 +518,7 @@ export default function EditProfileScreen() {
         )}
 
         {/* Travel Preferences */}
-        <Text style={styles.label}>Travel Preferences</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Travel Preferences</Text>
         <Text style={styles.helperText}>Select your travel interests</Text>
         <View style={styles.tagsContainer}>
           {TRAVEL_PREFERENCES.map((pref) => {
@@ -536,7 +538,7 @@ export default function EditProfileScreen() {
         </View>
 
         {/* Bio / About Me */}
-        <Text style={styles.label}>About Me</Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>About Me</Text>
         <TextInput
           style={[styles.input, styles.textArea]}
           value={form.bio}

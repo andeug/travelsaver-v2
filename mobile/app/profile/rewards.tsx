@@ -24,6 +24,7 @@ import {
   GamificationStats,
 } from '../../services/rewards';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 
 // ── Tier Colors / Icons ───────────────────────────────────────────────────
 
@@ -101,8 +102,9 @@ function LoadingSkeleton() {
 // ── Error State ───────────────────────────────────────────────────────────
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { theme } = useTheme();
   return (
-    <View style={styles.errorContainer}>
+    <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
       <MaterialCommunityIcons name="alert-circle-outline" size={56} color={COLORS.gray400} />
       <Text style={styles.errorTitle}>Could not load rewards</Text>
       <Text style={styles.errorMessage}>{message}</Text>
@@ -117,6 +119,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 // ── Main Screen ───────────────────────────────────────────────────────────
 
 export default function RewardsScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -232,7 +235,7 @@ export default function RewardsScreen() {
       }
     >
       {/* Points Balance Card */}
-      <View style={styles.pointsCard}>
+      <View style={[styles.pointsCard, { backgroundColor: theme.card }]}>
         <View style={styles.pointsCardTop}>
           <MaterialCommunityIcons name="crown" size={28} color={COLORS.accent} />
           <Text style={styles.pointsLabel}>Your Points</Text>
@@ -242,7 +245,7 @@ export default function RewardsScreen() {
         </View>
 
         {/* Tier Progress */}
-        <View style={styles.tierSection}>
+        <View style={[styles.tierSection, { backgroundColor: theme.card }]}>
           <View style={styles.tierRow}>
             <View style={styles.tierBadge}>
               <MaterialCommunityIcons
@@ -297,7 +300,7 @@ export default function RewardsScreen() {
 
       {/* Gamification Stats */}
       {stats && (
-        <View style={styles.statsRow}>
+        <View style={[styles.statsRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.statsItem}>
             <MaterialCommunityIcons name="fire" size={22} color={COLORS.error} />
             <Text style={styles.statsItemValue}>{stats.streak_weeks}w</Text>
@@ -324,10 +327,10 @@ export default function RewardsScreen() {
       {/* Available Rewards */}
       {rewards.length > 0 && (
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Available Rewards</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Available Rewards</Text>
           <View style={styles.rewardsGrid}>
             {rewards.map((reward) => (
-              <View key={reward.id} style={styles.rewardCard}>
+              <View key={reward.id} style={[styles.rewardCard, { backgroundColor: theme.card }]}>
                 <MaterialCommunityIcons
                   name={(REWARD_ICONS[reward.reward_type] || 'gift') as any}
                   size={28}
@@ -368,7 +371,7 @@ export default function RewardsScreen() {
       {/* Badges Earned */}
       {badges.length > 0 && (
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Badges Earned</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Badges Earned</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.badgesRow}>
               {badges.map((badge) => {
@@ -392,9 +395,9 @@ export default function RewardsScreen() {
       {/* Leaderboard */}
       {leaderboard.length > 0 && (
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Leaderboard</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Leaderboard</Text>
           {leaderboard.map((entry) => (
-            <View key={entry.rank} style={styles.leaderboardRow}>
+            <View key={entry.rank} style={[styles.leaderboardRow, { backgroundColor: theme.card }]}>
               <View style={[
                 styles.rankBadge,
                 entry.rank <= 3 && { backgroundColor: entry.rank === 1 ? '#FFD700' : entry.rank === 2 ? '#C0C0C0' : '#CD7F32' },
@@ -419,11 +422,11 @@ export default function RewardsScreen() {
       {/* Rewards History */}
       {myRewards.length > 0 && (
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Rewards History</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Rewards History</Text>
           {myRewards.map((ur) => {
             const matchedReward = rewards.find((r) => r.id === ur.reward_id);
             return (
-              <View key={ur.id} style={styles.historyCard}>
+              <View key={ur.id} style={[styles.historyCard, { backgroundColor: theme.card }]}>
                 <MaterialCommunityIcons
                   name={ur.is_used ? 'check-circle' : 'ticket-confirmation'}
                   size={22}

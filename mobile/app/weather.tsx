@@ -18,6 +18,7 @@ import {
   WeatherForecast,
   TravelAdvisory,
 } from '../services/weather';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface DestinationWeather {
   id: string;
@@ -105,6 +106,7 @@ const SAMPLE_DESTINATIONS = [
 ];
 
 export default function WeatherScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -175,7 +177,7 @@ export default function WeatherScreen() {
     return (
       <TouchableOpacity
         key={dest.id}
-        style={[styles.destChip, isSelected && styles.destChipActive]}
+        style={[styles.destChip, { backgroundColor: theme.card, borderColor: theme.border }, isSelected && styles.destChipActive]}
         onPress={() => setSelectedDest(dest)}
       >
         <Text style={[styles.destChipText, isSelected && styles.destChipTextActive]}>
@@ -188,7 +190,7 @@ export default function WeatherScreen() {
   const renderCurrentWeather = (dest: DestinationWeather) => {
     if (!dest.current) {
       return (
-        <View style={styles.currentCard}>
+        <View style={[styles.currentCard, { backgroundColor: theme.card }]}>
           <MaterialCommunityIcons name="weather-cloudy-alert" size={48} color={COLORS.gray400} />
           <Text style={styles.noDataText}>No weather data available for {dest.name}</Text>
         </View>
@@ -200,7 +202,7 @@ export default function WeatherScreen() {
     const color = getWeatherColor(current.condition);
 
     return (
-      <View style={styles.currentCard}>
+      <View style={[styles.currentCard, { backgroundColor: theme.card }]}>
         <Text style={styles.currentLocation}>{dest.name}</Text>
         <View style={styles.currentMain}>
           <MaterialCommunityIcons name={icon} size={64} color={color} />
@@ -249,8 +251,8 @@ export default function WeatherScreen() {
 
     return (
       <View style={styles.forecastSection}>
-        <Text style={styles.sectionTitle}>5-Day Forecast</Text>
-        <View style={styles.forecastRow}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>5-Day Forecast</Text>
+        <View style={[styles.forecastRow, { backgroundColor: theme.card }]}>
           {fiveDays.map((day, idx) => {
             const icon = getWeatherIcon(day.condition);
             const color = getWeatherColor(day.condition);
@@ -282,11 +284,11 @@ export default function WeatherScreen() {
 
     return (
       <View style={styles.advisorySection}>
-        <Text style={styles.sectionTitle}>Travel Advisories</Text>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Travel Advisories</Text>
         {dest.advisories.map((advisory) => {
           const severityColor = SEVERITY_COLORS[advisory.severity] || COLORS.info;
           return (
-            <View key={advisory.id} style={[styles.advisoryCard, { borderLeftColor: severityColor, borderLeftWidth: 3 }]}>
+            <View key={advisory.id} style={[styles.advisoryCard, { borderLeftColor: severityColor, borderLeftWidth: 3, backgroundColor: theme.card }]}>
               <View style={styles.advisoryHeader}>
                 <MaterialCommunityIcons name="alert-circle" size={18} color={severityColor} />
                 <Text style={styles.advisoryTitle}>{advisory.title}</Text>
@@ -311,8 +313,8 @@ export default function WeatherScreen() {
 
     return (
       <View style={styles.packSection}>
-        <Text style={styles.sectionTitle}>Packing Suggestions</Text>
-        <View style={styles.packCard}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Packing Suggestions</Text>
+        <View style={[styles.packCard, { backgroundColor: theme.card }]}>
           {recs.map((rec, idx) => (
             <View key={idx} style={styles.packRow}>
               <MaterialCommunityIcons name="check-circle" size={18} color={COLORS.success} />
@@ -326,24 +328,24 @@ export default function WeatherScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered]}>
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
         </TouchableOpacity>
-        <Text style={styles.title}>Weather</Text>
+        <Text style={[styles.title, { color: theme.text }]}>Weather</Text>
         <View style={{ width: 40 }} />
       </View>
 
       {error ? (
-        <View style={styles.errorContainer}>
+        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchWeather}>
@@ -362,7 +364,7 @@ export default function WeatherScreen() {
           }
         >
           {/* Search */}
-          <View style={styles.searchContainer}>
+          <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray500} style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchInput}

@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Booking } from '../../services/bookings';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All' },
@@ -40,6 +41,7 @@ const STATUS_ICONS: Record<string, string> = {
 };
 
 export default function BookingsScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,7 +117,7 @@ export default function BookingsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={{ marginTop: 12, color: COLORS.gray500 }}>Loading bookings...</Text>
       </SafeAreaView>
@@ -123,9 +125,9 @@ export default function BookingsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['bottom']}>
       {/* Status Filters */}
-      <View style={styles.filterContainer}>
+      <View style={[styles.filterContainer, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
           {STATUS_FILTERS.map((filter) => (
             <TouchableOpacity
@@ -178,9 +180,9 @@ export default function BookingsScreen() {
           bookings.map((booking) => {
             const statusColor = getStatusColor(booking.status);
             return (
-              <View key={booking.id} style={styles.card}>
+              <View key={booking.id} style={[styles.card, { backgroundColor: theme.card }]}>
                 {/* Card Header */}
-                <View style={styles.cardHeader}>
+                <View style={[styles.cardHeader, { borderBottomColor: theme.border }]}>
                   <View style={styles.destRow}>
                     <View style={styles.destIcon}>
                       <MaterialCommunityIcons name="map-marker" size={18} color={COLORS.primary} />
@@ -219,7 +221,7 @@ export default function BookingsScreen() {
                 </View>
 
                 {/* Card Footer */}
-                <View style={styles.cardFooter}>
+                <View style={[styles.cardFooter, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
                   <View>
                     <Text style={styles.priceLabel}>Total</Text>
                     <Text style={styles.priceValue}>

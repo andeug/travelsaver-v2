@@ -20,6 +20,7 @@ import {
   InsurancePolicy,
   InsuranceClaim,
 } from '../services/insurance';
+import { useTheme } from '../contexts/ThemeContext';
 
 type TabKey = 'plans' | 'policies' | 'claims';
 
@@ -61,6 +62,7 @@ const PLAN_BENEFITS: Record<string, string[]> = {
 };
 
 export default function InsuranceScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('plans');
   const [loading, setLoading] = useState(true);
@@ -167,7 +169,7 @@ export default function InsuranceScreen() {
   };
 
   const renderTabs = () => (
-    <View style={styles.tabs}>
+    <View style={[styles.tabs, { backgroundColor: theme.card }]}>
       {(['plans', 'policies', 'claims'] as TabKey[]).map((tab) => (
         <TouchableOpacity
           key={tab}
@@ -292,7 +294,7 @@ export default function InsuranceScreen() {
   const renderPolicyCard = (policy: InsurancePolicy) => {
     const isActive = policy.status === 'active';
     return (
-      <View key={policy.id} style={styles.policyCard}>
+      <View key={policy.id} style={[styles.policyCard, { backgroundColor: theme.card }]}>
         <View style={styles.policyHeader}>
           <View style={[styles.policyBadge, { backgroundColor: isActive ? `${COLORS.success}15` : `${COLORS.gray400}15` }]}>
             <Text style={[styles.policyBadgeText, { color: isActive ? COLORS.success : COLORS.gray500 }]}>
@@ -323,7 +325,7 @@ export default function InsuranceScreen() {
   };
 
   const renderClaimCard = (claim: InsuranceClaim) => (
-    <View key={claim.id} style={styles.claimCard}>
+    <View key={claim.id} style={[styles.claimCard, { backgroundColor: theme.card }]}>
       <View style={styles.claimHeader}>
         <View style={[styles.policyBadge, {
           backgroundColor: claim.status === 'approved' ? `${COLORS.success}15` :
@@ -354,7 +356,7 @@ export default function InsuranceScreen() {
 
     if (error) {
       return (
-        <View style={styles.errorContainer}>
+        <View style={[styles.errorContainer, { backgroundColor: theme.background }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchData}>
@@ -368,7 +370,7 @@ export default function InsuranceScreen() {
       return (
         <View>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Insurance Plans</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Insurance Plans</Text>
             <TouchableOpacity onPress={() => setComparePlans(!comparePlans)}>
               <Text style={styles.compareToggle}>
                 {comparePlans ? 'Card View' : 'Compare'}
@@ -394,7 +396,7 @@ export default function InsuranceScreen() {
     if (activeTab === 'policies') {
       return (
         <View>
-          <Text style={styles.sectionTitle}>My Policies</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>My Policies</Text>
           {policies.length === 0 ? (
             <View style={styles.emptyState}>
               <MaterialCommunityIcons name="shield-outline" size={48} color={COLORS.gray400} />
@@ -412,7 +414,7 @@ export default function InsuranceScreen() {
     return (
       <View>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Insurance Claims</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Insurance Claims</Text>
           <TouchableOpacity onPress={() => setShowClaimForm(!showClaimForm)}>
             <MaterialCommunityIcons
               name={showClaimForm ? 'close' : 'plus-circle'}
@@ -423,7 +425,7 @@ export default function InsuranceScreen() {
         </View>
 
         {showClaimForm && (
-          <View style={styles.claimForm}>
+          <View style={[styles.claimForm, { backgroundColor: theme.card }]}>
             <Text style={styles.formTitle}>Submit a Claim</Text>
             <TextInput
               style={styles.input}
@@ -478,12 +480,12 @@ export default function InsuranceScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
         </TouchableOpacity>
-        <Text style={styles.title}>Travel Insurance</Text>
+        <Text style={[styles.title, { color: theme.text }]}>Travel Insurance</Text>
         <View style={{ width: 40 }} />
       </View>
 

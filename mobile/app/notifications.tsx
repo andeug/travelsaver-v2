@@ -14,6 +14,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS } from '../constants/colors';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { Notification } from '../services/notifications';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -113,6 +114,7 @@ type ListItem = SectionHeader | NotificationItem;
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function NotificationsScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const { id: deepLinkNotificationId } = useLocalSearchParams<{ id?: string }>();
   const {
@@ -183,7 +185,7 @@ export default function NotificationsScreen() {
     if (item.type === 'header') {
       return (
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{item.title}</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{item.title}</Text>
         </View>
       );
     }
@@ -194,7 +196,7 @@ export default function NotificationsScreen() {
 
     return (
       <TouchableOpacity
-        style={[styles.notificationRow, !notification.read && styles.unreadRow]}
+        style={[styles.notificationRow, !notification.read && styles.unreadRow, { backgroundColor: theme.card, borderBottomColor: theme.border }]}
         onPress={() => handlePress(notification)}
         activeOpacity={0.7}
       >
@@ -223,12 +225,12 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Notifications</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Notifications</Text>
         {unreadCount > 0 ? (
           <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
             <Text style={styles.markAllText}>Mark All Read</Text>

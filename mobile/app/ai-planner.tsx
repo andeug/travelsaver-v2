@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../constants/colors';
 import { ApiClient } from '../services/api';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface Message {
   id: string;
@@ -23,6 +24,7 @@ interface Message {
 }
 
 export default function AIPlannerScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const scrollRef = useRef<ScrollView>(null);
   const [messages, setMessages] = useState<Message[]>([
@@ -189,12 +191,12 @@ export default function AIPlannerScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>AI Travel Planner</Text>
+        <Text style={[styles.title, { color: theme.text }]}>AI Travel Planner</Text>
         <TouchableOpacity onPress={() => {
           setMessages([{ id: '1', type: 'ai', text: "Hi! Tell me about your dream trip and I'll help you plan it!" }]);
           setShowQuickOptions(true);
@@ -240,7 +242,7 @@ export default function AIPlannerScreen() {
           )}
 
           {showQuickOptions && (
-            <View style={styles.quickOptions}>
+            <View style={[styles.quickOptions, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <Text style={styles.quickTitle}>Quick suggestions:</Text>
               {quickPrompts.map((prompt, i) => (
                 <TouchableOpacity
@@ -255,7 +257,7 @@ export default function AIPlannerScreen() {
           )}
         </ScrollView>
 
-        <View style={styles.inputArea}>
+        <View style={[styles.inputArea, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
           <View style={styles.inputContainer}>
             <TextInput
               style={styles.input}

@@ -17,6 +17,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService } from '../../services/bookings';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const PAYMENT_METHODS = [
   { id: 'mpesa', name: 'M-Pesa', icon: 'cellphone', description: 'Pay via M-Pesa mobile money', fields: ['phone'] },
@@ -26,6 +27,7 @@ const PAYMENT_METHODS = [
 ];
 
 export default function PaymentScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{
     destination_id: string;
@@ -202,18 +204,18 @@ export default function PaymentScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} disabled={processing}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray700} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Payment</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Payment</Text>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Progress */}
-      <View style={styles.progressContainer}>
+      <View style={[styles.progressContainer, { backgroundColor: theme.card }]}>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: '100%' }]} />
         </View>
@@ -222,20 +224,20 @@ export default function PaymentScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Amount to Pay */}
-        <View style={styles.amountCard}>
+        <View style={[styles.amountCard]}>
           <Text style={styles.amountLabel}>Amount to Pay</Text>
           <Text style={styles.amountValue}>KES {totalAmount.toLocaleString()}</Text>
           <Text style={styles.amountMeta}>for {params.destination_name}</Text>
         </View>
 
         {/* Payment Methods */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Payment Method</Text>
           {PAYMENT_METHODS.map((method) => (
             <TouchableOpacity
               key={method.id}
               style={[
-                styles.methodCard,
+                styles.methodCard, { backgroundColor: theme.card },
                 selectedMethod === method.id && styles.methodCardActive,
               ]}
               onPress={() => {
@@ -270,8 +272,8 @@ export default function PaymentScreen() {
         </View>
 
         {/* Payment Details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Details</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Payment Details</Text>
 
           {selectedMethod === 'mpesa' && (
             <View>
@@ -399,7 +401,7 @@ export default function PaymentScreen() {
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
           style={[styles.payButton, processing && styles.payButtonDisabled]}
           onPress={handlePayment}
@@ -417,7 +419,7 @@ export default function PaymentScreen() {
       {/* Processing Modal */}
       <Modal visible={showProcessing} transparent animationType="fade">
         <View style={styles.processingOverlay}>
-          <View style={styles.processingCard}>
+          <View style={[styles.processingCard, { backgroundColor: theme.card }]}>
             <ActivityIndicator size="large" color={COLORS.primary} style={{ marginBottom: 20 }} />
             <Text style={styles.processingTitle}>Processing Payment</Text>
             <Text style={styles.processingStep}>{PROCESSING_STEPS[processingStep]}</Text>
