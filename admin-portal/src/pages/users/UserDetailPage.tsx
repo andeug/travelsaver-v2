@@ -462,27 +462,27 @@ export default function UserDetailPage() {
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">Account Information</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">Email</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">Email</label>
                   <p className="text-sm text-secondary-900 dark:text-white">{user.email}</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">Phone</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">Phone</label>
                   <p className="text-sm text-secondary-900 dark:text-white">{user.phone || '-'}</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">First Name</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">First Name</label>
                   <p className="text-sm text-secondary-900 dark:text-white">{user.first_name || '-'}</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">Last Name</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">Last Name</label>
                   <p className="text-sm text-secondary-900 dark:text-white">{user.last_name || '-'}</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">Role</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">Role</label>
                   <p className="text-sm text-secondary-900 dark:text-white">{user.role ? formatRole(user.role) : '-'}</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-secondary-500 font-semibold uppercase mb-1">2FA Enabled</label>
+                  <label className="block text-xs text-secondary-500 dark:text-gray-400 font-semibold uppercase mb-1">2FA Enabled</label>
                   <p className="text-sm text-secondary-900 dark:text-white flex items-center gap-1">
                     {user.two_factor_enabled ? (
                       <><CheckCircle size={14} className="text-green-500" /> Yes</>
@@ -522,10 +522,10 @@ export default function UserDetailPage() {
               {walletLoading ? (
                 <div className="flex items-center gap-2 py-4">
                   <Loader2 size={18} className="animate-spin text-primary-700" />
-                  <span className="text-sm text-secondary-500">Loading transactions...</span>
+                  <span className="text-sm text-secondary-500 dark:text-gray-400">Loading transactions...</span>
                 </div>
               ) : walletTransactions.length === 0 ? (
-                <p className="text-sm text-secondary-500">No recent transactions.</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No recent transactions.</p>
               ) : (
                 <div className="space-y-2">
                   {walletTransactions.slice(0, 5).map((tx: any, i: number) => (
@@ -538,7 +538,7 @@ export default function UserDetailPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-secondary-900 dark:text-white">{tx.description ?? tx.type ?? 'Transaction'}</p>
-                          <p className="text-xs text-secondary-500">{formatDateTime(tx.created_at ?? tx.date)}</p>
+                          <p className="text-xs text-secondary-500 dark:text-gray-400">{formatDateTime(tx.created_at ?? tx.date)}</p>
                         </div>
                       </div>
                       <span className={`text-sm font-semibold ${
@@ -563,10 +563,10 @@ export default function UserDetailPage() {
               {savingsLoading ? (
                 <div className="flex items-center gap-2 py-4">
                   <Loader2 size={18} className="animate-spin text-primary-700" />
-                  <span className="text-sm text-secondary-500">Loading savings...</span>
+                  <span className="text-sm text-secondary-500 dark:text-gray-400">Loading savings...</span>
                 </div>
               ) : savingsGoals.length === 0 ? (
-                <p className="text-sm text-secondary-500">No savings goals found.</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No savings goals found.</p>
               ) : (
                 <div className="space-y-3">
                   {savingsGoals.slice(0, 3).map((goal: any, i: number) => {
@@ -585,7 +585,7 @@ export default function UserDetailPage() {
                         <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-2 mb-1">
                           <div className="bg-primary-700 h-2 rounded-full transition-all" style={{ width: `${pct}%` }} />
                         </div>
-                        <div className="flex justify-between text-xs text-secondary-500">
+                        <div className="flex justify-between text-xs text-secondary-500 dark:text-gray-400">
                           <span>KES {current.toLocaleString()}</span>
                           <span>KES {target.toLocaleString()}</span>
                         </div>
@@ -607,10 +607,10 @@ export default function UserDetailPage() {
               {bookingsLoading ? (
                 <div className="flex items-center gap-2 py-4">
                   <Loader2 size={18} className="animate-spin text-primary-700" />
-                  <span className="text-sm text-secondary-500">Loading bookings...</span>
+                  <span className="text-sm text-secondary-500 dark:text-gray-400">Loading bookings...</span>
                 </div>
               ) : bookings.length === 0 ? (
-                <p className="text-sm text-secondary-500">No bookings found.</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No bookings found.</p>
               ) : (
                 <div className="space-y-3">
                   {bookings.slice(0, 5).map((booking: any) => {
@@ -632,7 +632,7 @@ export default function UserDetailPage() {
                             {bStatus.charAt(0).toUpperCase() + bStatus.slice(1)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-secondary-500">
+                        <div className="flex items-center gap-4 text-xs text-secondary-500 dark:text-gray-400">
                           <span className="capitalize">{booking.booking_type ?? '-'}</span>
                           {booking.check_in_date && <span>{formatDate(booking.check_in_date)}</span>}
                           <span className="font-semibold text-secondary-900 dark:text-white">
@@ -662,7 +662,7 @@ export default function UserDetailPage() {
                   <Loader2 size={16} className="animate-spin text-primary-700" />
                 </div>
               ) : supportTickets.length === 0 ? (
-                <p className="text-sm text-secondary-500">No tickets found.</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No tickets found.</p>
               ) : (
                 <div className="space-y-2">
                   {supportTickets.slice(0, 5).map((ticket: any) => (
@@ -679,7 +679,7 @@ export default function UserDetailPage() {
                         }`}>
                           {(ticket.status ?? 'open').charAt(0).toUpperCase() + (ticket.status ?? 'open').slice(1)}
                         </span>
-                        <span className="text-xs text-secondary-500">{timeAgo(ticket.created_at)}</span>
+                        <span className="text-xs text-secondary-500 dark:text-gray-400">{timeAgo(ticket.created_at)}</span>
                       </div>
                     </div>
                   ))}
@@ -691,7 +691,7 @@ export default function UserDetailPage() {
             <div className="card">
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">Communication Log</h3>
               {commLog.length === 0 ? (
-                <p className="text-sm text-secondary-500">No communication records.</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No communication records.</p>
               ) : (
                 <div className="space-y-2">
                   {commLog.slice(0, 5).map((log: any, i: number) => (
@@ -701,7 +701,7 @@ export default function UserDetailPage() {
                       </div>
                       <div>
                         <p className="text-xs font-medium text-secondary-900 dark:text-white">{log.subject ?? log.type ?? 'Notification'}</p>
-                        <p className="text-xs text-secondary-500">{formatDateTime(log.created_at ?? log.sent_at)}</p>
+                        <p className="text-xs text-secondary-500 dark:text-gray-400">{formatDateTime(log.created_at ?? log.sent_at)}</p>
                       </div>
                     </div>
                   ))}
@@ -763,7 +763,7 @@ export default function UserDetailPage() {
               <Loader2 size={24} className="animate-spin text-primary-700" />
             </div>
           ) : bookings.length === 0 ? (
-            <p className="text-secondary-500 py-4">No bookings found.</p>
+            <p className="text-secondary-500 dark:text-gray-400 py-4">No bookings found.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -821,14 +821,14 @@ export default function UserDetailPage() {
             <div className="card">
               <div className="flex items-center gap-2 mb-2">
                 <Wallet size={18} className="text-primary-700" />
-                <p className="text-sm text-secondary-500 font-medium">Current Balance</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400 font-medium">Current Balance</p>
               </div>
               <p className="text-3xl font-bold text-primary-700">KES {walletBalance.toLocaleString()}</p>
             </div>
             <div className="card">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp size={18} className="text-green-600" />
-                <p className="text-sm text-secondary-500 font-medium">Total Top-ups</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400 font-medium">Total Top-ups</p>
               </div>
               <p className="text-3xl font-bold text-green-600">
                 KES {walletTransactions.filter((t: any) => t.type === 'credit' || t.amount > 0).reduce((s: number, t: any) => s + Math.abs(t.amount ?? 0), 0).toLocaleString()}
@@ -837,7 +837,7 @@ export default function UserDetailPage() {
             <div className="card">
               <div className="flex items-center gap-2 mb-2">
                 <CreditCard size={18} className="text-amber-600" />
-                <p className="text-sm text-secondary-500 font-medium">Total Spent</p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400 font-medium">Total Spent</p>
               </div>
               <p className="text-3xl font-bold text-amber-600">
                 KES {walletTransactions.filter((t: any) => t.type === 'debit' || t.amount < 0).reduce((s: number, t: any) => s + Math.abs(t.amount ?? 0), 0).toLocaleString()}
@@ -851,7 +851,7 @@ export default function UserDetailPage() {
                 <Loader2 size={24} className="animate-spin text-primary-700" />
               </div>
             ) : walletTransactions.length === 0 ? (
-              <p className="text-secondary-500 py-4">No transactions found.</p>
+              <p className="text-secondary-500 dark:text-gray-400 py-4">No transactions found.</p>
             ) : (
               <div className="space-y-2">
                 {walletTransactions.map((tx: any, i: number) => (
@@ -864,7 +864,7 @@ export default function UserDetailPage() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-secondary-900 dark:text-white">{tx.description ?? tx.type ?? 'Transaction'}</p>
-                        <p className="text-xs text-secondary-500">{formatDateTime(tx.created_at ?? tx.date)}</p>
+                        <p className="text-xs text-secondary-500 dark:text-gray-400">{formatDateTime(tx.created_at ?? tx.date)}</p>
                       </div>
                     </div>
                     <span className={`text-sm font-semibold ${
@@ -886,7 +886,7 @@ export default function UserDetailPage() {
           <div className="card">
             <div className="flex items-center gap-2 mb-2">
               <PiggyBank size={18} className="text-primary-700" />
-              <p className="text-sm text-secondary-500 font-medium">Total Saved</p>
+              <p className="text-sm text-secondary-500 dark:text-gray-400 font-medium">Total Saved</p>
             </div>
             <p className="text-3xl font-bold text-primary-700">KES {totalSavings.toLocaleString()}</p>
           </div>
@@ -897,7 +897,7 @@ export default function UserDetailPage() {
                 <Loader2 size={24} className="animate-spin text-primary-700" />
               </div>
             ) : savingsGoals.length === 0 ? (
-              <p className="text-secondary-500 py-4">No savings goals found.</p>
+              <p className="text-secondary-500 dark:text-gray-400 py-4">No savings goals found.</p>
             ) : (
               <div className="space-y-4">
                 {savingsGoals.map((goal: any, i: number) => {
@@ -913,7 +913,7 @@ export default function UserDetailPage() {
                       <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-3 mb-2">
                         <div className="bg-primary-700 h-3 rounded-full transition-all" style={{ width: `${pct}%` }} />
                       </div>
-                      <div className="flex justify-between text-sm text-secondary-500">
+                      <div className="flex justify-between text-sm text-secondary-500 dark:text-gray-400">
                         <span>Saved: KES {current.toLocaleString()}</span>
                         <span>Target: KES {target.toLocaleString()}</span>
                       </div>
@@ -938,7 +938,7 @@ export default function UserDetailPage() {
               <Loader2 size={24} className="animate-spin text-primary-700" />
             </div>
           ) : supportTickets.length === 0 ? (
-            <p className="text-secondary-500 py-4">No support tickets found.</p>
+            <p className="text-secondary-500 dark:text-gray-400 py-4">No support tickets found.</p>
           ) : (
             <div className="space-y-3">
               {supportTickets.map((ticket: any) => (
@@ -966,7 +966,7 @@ export default function UserDetailPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="text-sm text-secondary-500">{formatDateTime(ticket.created_at)}</p>
+                  <p className="text-sm text-secondary-500 dark:text-gray-400">{formatDateTime(ticket.created_at)}</p>
                 </div>
               ))}
             </div>
@@ -983,7 +983,7 @@ export default function UserDetailPage() {
               <Loader2 size={24} className="animate-spin text-primary-700" />
             </div>
           ) : activityLog.length === 0 ? (
-            <p className="text-secondary-500 py-4">No activity records found.</p>
+            <p className="text-secondary-500 dark:text-gray-400 py-4">No activity records found.</p>
           ) : (
             <div className="space-y-0">
               {activityLog.map((entry: any, i: number) => (

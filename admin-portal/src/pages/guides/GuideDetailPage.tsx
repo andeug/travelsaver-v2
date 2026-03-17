@@ -204,7 +204,7 @@ export default function GuideDetailPage() {
                 <span className="font-semibold text-secondary-900 dark:text-white">
                   {guide.rating?.toFixed(1) ?? 'N/A'}
                 </span>
-                <span className="text-secondary-500 text-sm">
+                <span className="text-secondary-500 dark:text-secondary-400 text-sm">
                   ({guide.review_count ?? 0} reviews)
                 </span>
               </div>
@@ -520,7 +520,7 @@ export default function GuideDetailPage() {
                 <div className="card">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-secondary-500 text-sm mb-2">Total Earnings</p>
+                      <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Total Earnings</p>
                       <p className="text-2xl font-bold text-green-600">{formatKES(totalEarnings)}</p>
                     </div>
                     <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
@@ -529,22 +529,22 @@ export default function GuideDetailPage() {
                   </div>
                 </div>
                 <div className="card">
-                  <p className="text-secondary-500 text-sm mb-2">Completed Bookings</p>
+                  <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Completed Bookings</p>
                   <p className="text-2xl font-bold text-secondary-900 dark:text-white">
                     {completedBookings.length}
                   </p>
-                  <p className="text-xs text-secondary-500 mt-1">
+                  <p className="text-xs text-secondary-500 dark:text-secondary-400 mt-1">
                     Avg: {formatKES(completedBookings.length > 0 ? totalEarnings / completedBookings.length : 0)}
                   </p>
                 </div>
                 <div className="card">
-                  <p className="text-secondary-500 text-sm mb-2">Cancellation Rate</p>
+                  <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Cancellation Rate</p>
                   <p className="text-2xl font-bold text-secondary-900 dark:text-white">
                     {bookings.length > 0
                       ? `${Math.round((cancelledBookings.length / bookings.length) * 100)}%`
                       : '0%'}
                   </p>
-                  <p className="text-xs text-secondary-500 mt-1">
+                  <p className="text-xs text-secondary-500 dark:text-secondary-400 mt-1">
                     {cancelledBookings.length} of {bookings.length} bookings
                   </p>
                 </div>

@@ -127,7 +127,7 @@ export default function TicketsListPage() {
                 placeholder="Search by ticket ID, subject, or user..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="input-field pl-10"
+                className="input-field pl-10 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
           </div>
@@ -139,7 +139,7 @@ export default function TicketsListPage() {
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="input-field"
+              className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
             >
               <option value="all">All Priorities</option>
               <option value="urgent">Urgent</option>
@@ -156,7 +156,7 @@ export default function TicketsListPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="input-field"
+              className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
             >
               <option value="all">All Status</option>
               <option value="open">Open</option>
@@ -171,25 +171,25 @@ export default function TicketsListPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Tickets</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Tickets</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {totalCount}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Open</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Open</p>
           <p className="text-3xl font-bold text-red-600">
             {openCount}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">In Progress</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">In Progress</p>
           <p className="text-3xl font-bold text-amber-600">
             {inProgressCount}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Resolved</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Resolved</p>
           <p className="text-3xl font-bold text-green-600">
             {resolvedCount}
           </p>

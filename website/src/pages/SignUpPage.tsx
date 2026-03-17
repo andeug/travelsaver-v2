@@ -190,7 +190,7 @@ export function SignUpPage() {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2"
+              className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2"
             >
               <AlertCircle className="w-5 h-5 flex-shrink-0" />
               {error}
@@ -209,7 +209,7 @@ export function SignUpPage() {
               >
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                       First Name <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -225,7 +225,7 @@ export function SignUpPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                       Last Name <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -243,7 +243,7 @@ export function SignUpPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                     Email Address <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -260,7 +260,7 @@ export function SignUpPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                     Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -309,7 +309,7 @@ export function SignUpPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                     Confirm Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -345,9 +345,9 @@ export function SignUpPage() {
                     type="checkbox"
                     checked={formData.agreeTerms}
                     onChange={(e) => { setFormData({ ...formData, agreeTerms: e.target.checked }); setError('') }}
-                    className="w-5 h-5 mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                    className="w-5 h-5 mt-0.5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500"
                   />
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
                     I agree to the{' '}
                     <a href="/terms" className="text-teal-600 hover:text-teal-700 font-semibold">
                       Terms of Service
@@ -370,12 +370,12 @@ export function SignUpPage() {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-xl font-bold mb-1">Travel Preferences</h2>
-                  <p className="text-gray-500 text-sm">Help us personalize your experience (optional)</p>
+                  <h2 className="text-xl font-bold mb-1 dark:text-white">Travel Preferences</h2>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">Help us personalize your experience (optional)</p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-3">What type of travel interests you?</label>
+                  <label className="block text-sm font-semibold mb-3 dark:text-gray-200">What type of travel interests you?</label>
                   <div className="grid grid-cols-3 gap-3">
                     {preferences.map((pref) => (
                       <button
@@ -384,8 +384,8 @@ export function SignUpPage() {
                         onClick={() => togglePreference(pref.id)}
                         className={`p-4 rounded-lg text-center transition-all border-2 ${
                           formData.preferences.includes(pref.id)
-                            ? 'border-teal-600 bg-teal-50 text-teal-700'
-                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800'
+                            ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400'
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800 dark:text-gray-300'
                         }`}
                       >
                         <div className="text-lg font-bold mb-1">{pref.icon}</div>
@@ -396,15 +396,15 @@ export function SignUpPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-3">Budget range per trip</label>
+                  <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Budget range per trip</label>
                   <div className="space-y-3">
                     {budgetOptions.map((option) => (
                       <label
                         key={option.value}
                         className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
                           formData.budget === option.value
-                            ? 'border-teal-600 bg-teal-50'
-                            : 'border-gray-200 hover:border-gray-300'
+                            ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/30'
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                         }`}
                       >
                         <input
@@ -416,8 +416,8 @@ export function SignUpPage() {
                           className="w-4 h-4 text-teal-600 focus:ring-teal-500"
                         />
                         <div>
-                          <div className="font-semibold text-sm">{option.label}</div>
-                          <div className="text-xs text-gray-500">{option.description}</div>
+                          <div className="font-semibold text-sm dark:text-gray-200">{option.label}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">{option.description}</div>
                         </div>
                       </label>
                     ))}
@@ -435,7 +435,7 @@ export function SignUpPage() {
                 className="space-y-6"
               >
                 <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-4">
                     <Check className="w-8 h-8 text-emerald-600" />
                   </div>
                   <h2 className="text-2xl font-bold mb-2 dark:text-white">Ready to Go!</h2>
@@ -444,55 +444,55 @@ export function SignUpPage() {
 
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 space-y-4">
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-500">Name</span>
-                    <span className="font-semibold">{formData.first_name} {formData.last_name}</span>
+                    <span className="text-gray-500 dark:text-gray-400">Name</span>
+                    <span className="font-semibold dark:text-white">{formData.first_name} {formData.last_name}</span>
                   </div>
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-500">Email</span>
-                    <span className="font-semibold">{formData.email}</span>
+                    <span className="text-gray-500 dark:text-gray-400">Email</span>
+                    <span className="font-semibold dark:text-white">{formData.email}</span>
                   </div>
                   {formData.preferences.length > 0 && (
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500">Interests</span>
-                      <span className="font-semibold capitalize">
+                      <span className="text-gray-500 dark:text-gray-400">Interests</span>
+                      <span className="font-semibold dark:text-white capitalize">
                         {formData.preferences.join(', ')}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-500">Budget</span>
-                    <span className="font-semibold capitalize">{formData.budget}</span>
+                    <span className="text-gray-500 dark:text-gray-400">Budget</span>
+                    <span className="font-semibold dark:text-white capitalize">{formData.budget}</span>
                   </div>
                 </div>
 
                 <div className="space-y-3 text-sm">
-                  <div className="flex items-center gap-3 text-emerald-700">
-                    <Check className="w-5 h-5 text-emerald-600" />
+                  <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
+                    <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     <span>Account details verified</span>
                   </div>
-                  <div className="flex items-center gap-3 text-emerald-700">
-                    <Check className="w-5 h-5 text-emerald-600" />
+                  <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
+                    <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     <span>Preferences saved</span>
                   </div>
-                  <div className="flex items-center gap-3 text-emerald-700">
-                    <Check className="w-5 h-5 text-emerald-600" />
+                  <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
+                    <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     <span>Terms of Service accepted</span>
                   </div>
                 </div>
 
-                <p className="text-xs text-gray-500 text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
                   A verification email will be sent to <strong>{formData.email}</strong>
                 </p>
               </motion.div>
             )}
 
             {/* Navigation Buttons */}
-            <div className="flex gap-3 mt-8 pt-6 border-t">
+            <div className="flex gap-3 mt-8 pt-6 border-t dark:border-gray-700">
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={step === 1}
-                className="flex-1 px-4 py-3 rounded-lg font-semibold border-2 border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
+                className="flex-1 px-4 py-3 rounded-lg font-semibold border-2 border-gray-300 dark:border-gray-600 dark:text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
                 Back
               </button>
@@ -517,7 +517,7 @@ export function SignUpPage() {
             <>
               <div className="relative my-8">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
+                  <div className="w-full border-t border-gray-200 dark:border-gray-700" />
                 </div>
                 <div className="relative flex justify-center text-sm">
                   <span className="px-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400">Or sign up with</span>
@@ -528,7 +528,7 @@ export function SignUpPage() {
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <button
                   type="button"
-                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 hover:border-gray-200"
+                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -540,7 +540,7 @@ export function SignUpPage() {
                 </button>
                 <button
                   type="button"
-                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 hover:border-gray-200"
+                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />

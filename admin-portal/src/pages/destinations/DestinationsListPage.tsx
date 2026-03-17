@@ -223,21 +223,21 @@ export default function DestinationsListPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Destinations</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Destinations</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {totalDestinations}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Active</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Active</p>
           <p className="text-3xl font-bold text-green-600">{activeCount}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Avg Rating</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Avg Rating</p>
           <p className="text-3xl font-bold text-primary-700">{avgRating}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Featured</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Featured</p>
           <p className="text-3xl font-bold text-yellow-600">{featuredCount}</p>
         </div>
       </div>
@@ -295,7 +295,7 @@ export default function DestinationsListPage() {
                       type="checkbox"
                       checked={selectedIds.has(dest.id)}
                       onChange={() => toggleSelect(dest.id)}
-                      className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                      className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-700"
                     />
                   </label>
                   <div className="flex items-center gap-2">
@@ -402,7 +402,7 @@ export default function DestinationsListPage() {
                     type="checkbox"
                     checked={selectedIds.size === destinations.length && destinations.length > 0}
                     onChange={toggleSelectAll}
-                    className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                    className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-700"
                   />
                 </th>
                 <th className="text-left py-3 px-4">
@@ -461,7 +461,7 @@ export default function DestinationsListPage() {
                       type="checkbox"
                       checked={selectedIds.has(dest.id)}
                       onChange={() => toggleSelect(dest.id)}
-                      className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                      className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-700"
                     />
                   </td>
                   <td className="py-3 px-4">

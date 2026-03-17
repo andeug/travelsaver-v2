@@ -474,7 +474,7 @@ export default function BookingsPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => refetch()}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500"
+            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
             title="Refresh"
           >
             <RefreshCw size={18} />
@@ -500,8 +500,8 @@ export default function BookingsPage() {
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
         <div className="card py-3 px-4">
           <div className="flex items-center gap-2">
-            <Briefcase size={16} className="text-secondary-500" />
-            <p className="text-secondary-500 text-xs font-medium">Total</p>
+            <Briefcase size={16} className="text-secondary-500 dark:text-secondary-400" />
+            <p className="text-secondary-500 dark:text-secondary-400 text-xs font-medium">Total</p>
           </div>
           <p className="text-2xl font-bold text-secondary-900 dark:text-white mt-1">
             {isLoading ? '-' : stats.total}
@@ -711,7 +711,7 @@ export default function BookingsPage() {
         {/* Active filter chips */}
         {hasActiveFilters && (
           <div className="mt-3 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-secondary-500">Active filters:</span>
+            <span className="text-xs text-secondary-500 dark:text-gray-400">Active filters:</span>
             {statusFilter !== 'all' && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900 text-primary-700 text-xs font-medium">
                 Status: {statusFilter}
@@ -848,7 +848,7 @@ export default function BookingsPage() {
               <thead className="bg-gray-50 dark:bg-secondary-700 border-b border-gray-200 dark:border-secondary-600">
                 <tr>
                   <th className="px-4 py-3 text-left">
-                    <button onClick={toggleSelectAll} className="text-secondary-500 hover:text-secondary-700">
+                    <button onClick={toggleSelectAll} className="text-secondary-500 dark:text-gray-400 hover:text-secondary-700 dark:hover:text-gray-200">
                       {selectedIds.size === filteredBookings.length && filteredBookings.length > 0 ? (
                         <CheckSquare size={18} className="text-primary-700" />
                       ) : (
@@ -881,7 +881,7 @@ export default function BookingsPage() {
                       }`}
                     >
                       <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => toggleSelect(booking.id)} className="text-secondary-500 hover:text-secondary-700">
+                        <button onClick={() => toggleSelect(booking.id)} className="text-secondary-500 dark:text-gray-400 hover:text-secondary-700 dark:hover:text-gray-200">
                           {isSelected ? (
                             <CheckSquare size={18} className="text-primary-700" />
                           ) : (
@@ -918,7 +918,7 @@ export default function BookingsPage() {
                         <span className="text-sm text-secondary-600 dark:text-gray-400">
                           {formatDate(booking.check_in_date)}
                           {nights > 0 && (
-                            <span className="text-xs text-secondary-400 block">{nights} nights</span>
+                            <span className="text-xs text-secondary-400 dark:text-gray-500 block">{nights} nights</span>
                           )}
                         </span>
                       </td>
@@ -927,7 +927,7 @@ export default function BookingsPage() {
                           KES {booking.total_amount?.toLocaleString() ?? '0'}
                         </span>
                         {booking.payment_method && (
-                          <span className="text-xs text-secondary-400 block capitalize flex items-center gap-1 mt-0.5">
+                          <span className="text-xs text-secondary-400 dark:text-gray-500 block capitalize flex items-center gap-1 mt-0.5">
                             <CreditCard size={10} /> {booking.payment_method}
                           </span>
                         )}
@@ -961,7 +961,7 @@ export default function BookingsPage() {
               <button
                 onClick={() => setPage(1)}
                 disabled={page === 1}
-                className="px-2 py-1 rounded text-sm text-secondary-600 hover:bg-gray-100 dark:hover:bg-secondary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-2 py-1 rounded text-sm text-secondary-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-secondary-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 First
               </button>
@@ -984,7 +984,7 @@ export default function BookingsPage() {
                     className={`w-8 h-8 rounded-lg text-sm font-medium transition-all ${
                       pageNum === page
                         ? 'bg-primary-700 text-white'
-                        : 'text-secondary-600 hover:bg-gray-100 dark:hover:bg-secondary-700'
+                        : 'text-secondary-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-secondary-700'
                     }`}
                   >
                     {pageNum}
@@ -1001,7 +1001,7 @@ export default function BookingsPage() {
               <button
                 onClick={() => setPage(totalPages)}
                 disabled={page === totalPages}
-                className="px-2 py-1 rounded text-sm text-secondary-600 hover:bg-gray-100 dark:hover:bg-secondary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-2 py-1 rounded text-sm text-secondary-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-secondary-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Last
               </button>

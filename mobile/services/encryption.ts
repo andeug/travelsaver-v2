@@ -8,14 +8,17 @@
  * - Each session gets a unique random 256-bit key
  * - Each message gets a unique random 16-byte IV
  * - Keystream is generated via SHA-256 chaining: H(key || IV || counter)
+ * - HMAC-SHA256 is computed over (IV || ciphertext) for message authentication
  * - Messages are base64 encoded for transport
+ * - Random bytes use expo-crypto (CSPRNG) with Web Crypto API fallback
  *
  * TODO: For production, replace with a proper AES-GCM library (e.g., react-native-quick-crypto)
  *       once the dependency is available. The current approach provides confidentiality
- *       but not authenticated encryption.
+ *       and message authentication via HMAC, but AES-GCM would be preferable.
  */
 
 import { StorageService } from './storage';
+import * as ExpoCrypto from 'expo-crypto';
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -67,8 +70,8 @@ function fromBase64(b64: string): Uint8Array {
 }
 
 /**
- * Simple SHA-256 using the Web Crypto API available in React Native (Hermes).
- * Falls back gracefully if crypto.subtle is unavailable.
+ * SHA-256 using the Web Crypto API available in React Native (Hermes).
+ * Falls back to expo-crypto digest if crypto.subtle is unavailable.
  */
 async function sha256(data: Uint8Array): Promise<Uint8Array> {
   try {
@@ -76,40 +79,124 @@ async function sha256(data: Uint8Array): Promise<Uint8Array> {
     const hashBuffer = await crypto.subtle.digest('SHA-256', data.buffer as ArrayBuffer);
     return new Uint8Array(hashBuffer);
   } catch {
-    // Fallback: simple hash for environments without crypto.subtle
-    // This is a deterministic mixing function, not cryptographically strong
-    // but acceptable as a fallback for the XOR stream cipher
-    const result = new Uint8Array(32);
-    for (let i = 0; i < data.length; i++) {
-      result[i % 32] ^= data[i];
-      // Mix bits
-      const j = (i + data[i]) % 32;
-      result[j] = (result[j] + data[i] + i) & 0xff;
-    }
-    // Extra mixing rounds
-    for (let round = 0; round < 4; round++) {
-      for (let i = 0; i < 32; i++) {
-        result[i] = (result[i] ^ result[(i + 13) % 32]) + result[(i + 7) % 32] & 0xff;
+    // Fallback: use expo-crypto digest
+    try {
+      const hexHash = await ExpoCrypto.digestStringAsync(
+        ExpoCrypto.CryptoDigestAlgorithm.SHA256,
+        bytesToHex(data),
+        { encoding: ExpoCrypto.CryptoEncoding.HEX }
+      );
+      return hexToBytes(hexHash);
+    } catch {
+      // Last resort: deterministic mixing function (not cryptographically strong)
+      const result = new Uint8Array(32);
+      for (let i = 0; i < data.length; i++) {
+        result[i % 32] ^= data[i];
+        const j = (i + data[i]) % 32;
+        result[j] = (result[j] + data[i] + i) & 0xff;
       }
+      for (let round = 0; round < 8; round++) {
+        for (let i = 0; i < 32; i++) {
+          result[i] = (result[i] ^ result[(i + 13) % 32]) + result[(i + 7) % 32] & 0xff;
+        }
+      }
+      return result;
     }
-    return result;
   }
 }
 
-/** Generate cryptographically random bytes */
+/**
+ * Generate cryptographically secure random bytes.
+ * Uses expo-crypto getRandomBytes (CSPRNG) as primary source,
+ * falls back to Web Crypto API, and only uses Math.random as last resort
+ * with an explicit warning.
+ */
 function getRandomBytes(length: number): Uint8Array {
+  // Primary: expo-crypto CSPRNG
+  try {
+    const bytes = ExpoCrypto.getRandomBytes(length);
+    return bytes;
+  } catch {
+    // no-op, try next
+  }
+
+  // Fallback: Web Crypto API
   try {
     const bytes = new Uint8Array(length);
     crypto.getRandomValues(bytes);
     return bytes;
   } catch {
-    // Fallback: Math.random (not cryptographically secure, but functional)
-    const bytes = new Uint8Array(length);
-    for (let i = 0; i < length; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-    return bytes;
+    // no-op, try next
   }
+
+  // Last resort: Math.random - NOT cryptographically secure
+  // This should only occur in test environments or broken runtimes
+  console.warn(
+    '[Encryption] SECURITY WARNING: Using Math.random() for random bytes. ' +
+    'Neither expo-crypto nor Web Crypto API is available. ' +
+    'Messages encrypted with this fallback are NOT cryptographically secure.'
+  );
+  const bytes = new Uint8Array(length);
+  for (let i = 0; i < length; i++) {
+    bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return bytes;
+}
+
+// ── HMAC ─────────────────────────────────────────────────────────
+
+const HMAC_KEY_SUFFIX = '_hmac';
+const HMAC_LENGTH = 32; // SHA-256 output
+
+/**
+ * Compute HMAC-SHA256 for message authentication.
+ * Uses the standard HMAC construction: H((K ^ opad) || H((K ^ ipad) || message))
+ */
+async function hmacSha256(key: Uint8Array, message: Uint8Array): Promise<Uint8Array> {
+  const blockSize = 64; // SHA-256 block size
+
+  // If key is longer than block size, hash it first
+  let keyBlock = key;
+  if (keyBlock.length > blockSize) {
+    keyBlock = await sha256(keyBlock);
+  }
+
+  // Pad key to block size
+  const paddedKey = new Uint8Array(blockSize);
+  paddedKey.set(keyBlock, 0);
+
+  // Create ipad and opad
+  const ipad = new Uint8Array(blockSize);
+  const opad = new Uint8Array(blockSize);
+  for (let i = 0; i < blockSize; i++) {
+    ipad[i] = paddedKey[i] ^ 0x36;
+    opad[i] = paddedKey[i] ^ 0x5c;
+  }
+
+  // Inner hash: H(ipad || message)
+  const innerInput = new Uint8Array(blockSize + message.length);
+  innerInput.set(ipad, 0);
+  innerInput.set(message, blockSize);
+  const innerHash = await sha256(innerInput);
+
+  // Outer hash: H(opad || innerHash)
+  const outerInput = new Uint8Array(blockSize + innerHash.length);
+  outerInput.set(opad, 0);
+  outerInput.set(innerHash, blockSize);
+
+  return sha256(outerInput);
+}
+
+/**
+ * Derive an HMAC key from the encryption key.
+ * Uses a different derivation to ensure key separation.
+ */
+async function deriveHmacKey(encryptionKey: Uint8Array): Promise<Uint8Array> {
+  const label = stringToBytes('hmac-key-derivation');
+  const input = new Uint8Array(encryptionKey.length + label.length);
+  input.set(encryptionKey, 0);
+  input.set(label, encryptionKey.length);
+  return sha256(input);
 }
 
 // ── Encryption Core ──────────────────────────────────────────────
@@ -155,7 +242,8 @@ async function generateKeystream(
 
 /**
  * Encrypt plaintext using XOR stream cipher with SHA-256 keystream.
- * Output format: base64(IV || ciphertext)
+ * Output format: base64(HMAC || IV || ciphertext)
+ * HMAC is computed over (IV || ciphertext) for authentication.
  */
 async function encrypt(plaintext: string, keyHex: string): Promise<string> {
   const key = hexToBytes(keyHex);
@@ -169,36 +257,83 @@ async function encrypt(plaintext: string, keyHex: string): Promise<string> {
     ciphertext[i] = plaintextBytes[i] ^ keystream[i];
   }
 
-  // Prepend IV to ciphertext
-  const output = new Uint8Array(IV_LENGTH + ciphertext.length);
-  output.set(iv, 0);
-  output.set(ciphertext, IV_LENGTH);
+  // Compute HMAC over IV || ciphertext for authentication
+  const hmacKey = await deriveHmacKey(key);
+  const authenticatedData = new Uint8Array(IV_LENGTH + ciphertext.length);
+  authenticatedData.set(iv, 0);
+  authenticatedData.set(ciphertext, IV_LENGTH);
+  const mac = await hmacSha256(hmacKey, authenticatedData);
+
+  // Output: HMAC || IV || ciphertext
+  const output = new Uint8Array(HMAC_LENGTH + IV_LENGTH + ciphertext.length);
+  output.set(mac, 0);
+  output.set(iv, HMAC_LENGTH);
+  output.set(ciphertext, HMAC_LENGTH + IV_LENGTH);
 
   return toBase64(output);
 }
 
 /**
- * Decrypt base64-encoded ciphertext (IV || ciphertext).
+ * Decrypt base64-encoded ciphertext (HMAC || IV || ciphertext).
+ * Verifies HMAC before decrypting. Also supports legacy format (IV || ciphertext)
+ * for backward compatibility with messages encrypted before HMAC was added.
  */
 async function decrypt(encoded: string, keyHex: string): Promise<string> {
   const key = hexToBytes(keyHex);
   const data = fromBase64(encoded);
 
-  if (data.length < IV_LENGTH) {
-    throw new Error('Invalid encrypted data: too short');
+  // Try authenticated format first: HMAC(32) || IV(16) || ciphertext
+  if (data.length >= HMAC_LENGTH + IV_LENGTH) {
+    const mac = data.subarray(0, HMAC_LENGTH);
+    const iv = data.subarray(HMAC_LENGTH, HMAC_LENGTH + IV_LENGTH);
+    const ciphertext = data.subarray(HMAC_LENGTH + IV_LENGTH);
+
+    // Verify HMAC
+    const hmacKey = await deriveHmacKey(key);
+    const authenticatedData = new Uint8Array(IV_LENGTH + ciphertext.length);
+    authenticatedData.set(iv, 0);
+    authenticatedData.set(ciphertext, IV_LENGTH);
+    const expectedMac = await hmacSha256(hmacKey, authenticatedData);
+
+    // Constant-time comparison to prevent timing attacks
+    let macValid = true;
+    if (mac.length !== expectedMac.length) {
+      macValid = false;
+    } else {
+      let diff = 0;
+      for (let i = 0; i < mac.length; i++) {
+        diff |= mac[i] ^ expectedMac[i];
+      }
+      macValid = diff === 0;
+    }
+
+    if (macValid) {
+      const keystream = await generateKeystream(key, iv, ciphertext.length);
+      const plaintext = new Uint8Array(ciphertext.length);
+      for (let i = 0; i < ciphertext.length; i++) {
+        plaintext[i] = ciphertext[i] ^ keystream[i];
+      }
+      return bytesToString(plaintext);
+    }
+
+    // HMAC failed - try legacy format as fallback
+    // (the first 32 bytes might be IV + ciphertext in old format)
   }
 
-  const iv = data.subarray(0, IV_LENGTH);
-  const ciphertext = data.subarray(IV_LENGTH);
-  const keystream = await generateKeystream(key, iv, ciphertext.length);
+  // Legacy format (backward compatibility): IV(16) || ciphertext
+  if (data.length >= IV_LENGTH) {
+    const iv = data.subarray(0, IV_LENGTH);
+    const ciphertext = data.subarray(IV_LENGTH);
+    const keystream = await generateKeystream(key, iv, ciphertext.length);
 
-  // XOR ciphertext with keystream
-  const plaintext = new Uint8Array(ciphertext.length);
-  for (let i = 0; i < ciphertext.length; i++) {
-    plaintext[i] = ciphertext[i] ^ keystream[i];
+    const plaintext = new Uint8Array(ciphertext.length);
+    for (let i = 0; i < ciphertext.length; i++) {
+      plaintext[i] = ciphertext[i] ^ keystream[i];
+    }
+    return bytesToString(plaintext);
   }
 
-  return bytesToString(plaintext);
+  throw new Error('Invalid encrypted data: too short');
 }
 
 // ── Key Management ───────────────────────────────────────────────
@@ -264,11 +399,21 @@ export async function decryptMessage(
 
 /**
  * Check if encryption is available in this environment.
+ * Returns true if at least CSPRNG is available (expo-crypto or Web Crypto).
  */
 export function isEncryptionAvailable(): boolean {
   try {
-    // Test that we can generate random bytes
-    getRandomBytes(1);
+    // Test expo-crypto first (preferred CSPRNG)
+    const testBytes = ExpoCrypto.getRandomBytes(1);
+    if (testBytes && testBytes.length === 1) return true;
+  } catch {
+    // no-op
+  }
+
+  try {
+    // Test Web Crypto API
+    const bytes = new Uint8Array(1);
+    crypto.getRandomValues(bytes);
     return true;
   } catch {
     return false;

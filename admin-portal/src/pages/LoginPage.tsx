@@ -55,14 +55,14 @@ export default function LoginPage() {
         </div>
 
         {/* Login Card */}
-        <div className="bg-white rounded-xl shadow-2xl p-8">
-          <h2 className="text-2xl font-bold text-secondary-900 mb-2">Admin Login</h2>
-          <p className="text-secondary-600 mb-8">
+        <div className="bg-white dark:bg-secondary-800 rounded-xl shadow-2xl p-8">
+          <h2 className="text-2xl font-bold text-secondary-900 dark:text-white mb-2">Admin Login</h2>
+          <p className="text-secondary-600 dark:text-secondary-400 mb-8">
             Sign in to access the TravelSaver management portal
           </p>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
               {error}
             </div>
           )}
@@ -71,11 +71,11 @@ export default function LoginPage() {
             {show2FA ? (
               <>
                 <div className="text-center mb-6">
-                  <div className="mx-auto w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mb-4">
+                  <div className="mx-auto w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mb-4">
                     <Shield className="text-primary-700" size={32} />
                   </div>
-                  <h3 className="text-lg font-semibold text-secondary-900">Two-Factor Authentication</h3>
-                  <p className="text-sm text-secondary-600 mt-1">Enter the 6-digit code from your authenticator app</p>
+                  <h3 className="text-lg font-semibold text-secondary-900 dark:text-white">Two-Factor Authentication</h3>
+                  <p className="text-sm text-secondary-600 dark:text-secondary-400 mt-1">Enter the 6-digit code from your authenticator app</p>
                 </div>
                 <div>
                   <input
@@ -106,7 +106,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-secondary-300 mb-2">
                     Email Address
                   </label>
                   <input
@@ -120,7 +120,7 @@ export default function LoginPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-secondary-300 mb-2">
                     Password
                   </label>
                   <input
@@ -137,9 +137,9 @@ export default function LoginPage() {
                   <label className="flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
-                      className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                      className="w-4 h-4 rounded border-gray-300 dark:border-secondary-600 text-primary-700"
                     />
-                    <span className="text-secondary-700">Remember me</span>
+                    <span className="text-secondary-700 dark:text-secondary-300">Remember me</span>
                   </label>
                   <Link
                     to="/forgot-password"
@@ -169,11 +169,11 @@ export default function LoginPage() {
             )}
           </form>
 
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <p className="text-center text-secondary-600 text-sm">
+          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-secondary-700">
+            <p className="text-center text-secondary-600 dark:text-secondary-400 text-sm">
               Demo: admin@travelsaver.com / Admin@123456
               <br />
-              2FA Secret: <code className="bg-gray-100 px-2 py-1 rounded text-xs font-mono">JBSWY3DPEHPK3PXP</code>
+              2FA Secret: <code className="bg-gray-100 dark:bg-secondary-700 px-2 py-1 rounded text-xs font-mono">JBSWY3DPEHPK3PXP</code>
             </p>
           </div>
         </div>

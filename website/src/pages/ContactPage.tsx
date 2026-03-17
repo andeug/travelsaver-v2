@@ -180,12 +180,12 @@ export function ContactPage() {
                 transition={{ duration: 0.4, delay: index * 0.1 }}
                 className="card p-6 hover:shadow-lg transition-shadow group cursor-pointer"
               >
-                <div className="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mb-4 group-hover:bg-teal-200 transition-colors">
+                <div className="w-12 h-12 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center mb-4 group-hover:bg-teal-200 dark:group-hover:bg-teal-900/50 transition-colors">
                   <Icon className="w-6 h-6 text-teal-600" />
                 </div>
-                <h3 className="font-bold text-lg mb-1">{method.title}</h3>
-                <p className="font-semibold text-gray-900 mb-1">{method.value}</p>
-                <p className="text-sm text-gray-500">{method.description}</p>
+                <h3 className="font-bold text-lg mb-1 dark:text-white">{method.title}</h3>
+                <p className="font-semibold text-gray-900 dark:text-white mb-1">{method.value}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{method.description}</p>
               </motion.a>
             )
           })}
@@ -208,15 +208,15 @@ export function ContactPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="card p-12 text-center"
               >
-                <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
+                <div className="w-20 h-20 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-6">
                   <CheckCircle className="w-10 h-10 text-emerald-600" />
                 </div>
-                <h2 className="text-3xl font-bold mb-4">Message Sent!</h2>
-                <p className="text-gray-600 mb-2 text-lg">
+                <h2 className="text-3xl font-bold mb-4 dark:text-white">Message Sent!</h2>
+                <p className="text-gray-600 dark:text-gray-300 mb-2 text-lg">
                   Thank you for reaching out. We have received your message and will get back
                   to you within 24 hours.
                 </p>
-                <p className="text-sm text-gray-500 mb-8">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-8">
                   A confirmation has been sent to your email address.
                 </p>
                 <button
@@ -228,13 +228,13 @@ export function ContactPage() {
               </motion.div>
             ) : (
               <div className="card p-8">
-                <h2 className="text-2xl font-bold mb-2">Send us a Message</h2>
-                <p className="text-gray-600 mb-8">
+                <h2 className="text-2xl font-bold mb-2 dark:text-white">Send us a Message</h2>
+                <p className="text-gray-600 dark:text-gray-400 mb-8">
                   Fill out the form below and we will respond as soon as possible.
                 </p>
 
                 {submitError && (
-                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
                     {submitError}
                   </div>
                 )}
@@ -242,7 +242,7 @@ export function ContactPage() {
                 <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                   <div className="grid sm:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                         Full Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -258,7 +258,7 @@ export function ContactPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -275,7 +275,7 @@ export function ContactPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                       Subject <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -299,7 +299,7 @@ export function ContactPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">
                       Message <span className="text-red-500">*</span>
                     </label>
                     <textarea
@@ -354,23 +354,23 @@ export function ContactPage() {
             <div className="card p-6">
               <div className="flex items-center gap-3 mb-4">
                 <Clock className="w-6 h-6 text-teal-600" />
-                <h3 className="text-lg font-bold">Operating Hours</h3>
+                <h3 className="text-lg font-bold dark:text-white">Operating Hours</h3>
               </div>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Monday - Friday</span>
-                  <span className="font-semibold">8:00 AM - 6:00 PM EAT</span>
+                  <span className="text-gray-600 dark:text-gray-400">Monday - Friday</span>
+                  <span className="font-semibold dark:text-white">8:00 AM - 6:00 PM EAT</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Saturday</span>
-                  <span className="font-semibold">9:00 AM - 4:00 PM EAT</span>
+                  <span className="text-gray-600 dark:text-gray-400">Saturday</span>
+                  <span className="font-semibold dark:text-white">9:00 AM - 4:00 PM EAT</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Sunday</span>
-                  <span className="font-semibold text-gray-400">Closed</span>
+                  <span className="text-gray-600 dark:text-gray-400">Sunday</span>
+                  <span className="font-semibold text-gray-400 dark:text-gray-500">Closed</span>
                 </div>
-                <div className="pt-3 border-t">
-                  <p className="text-gray-500">
+                <div className="pt-3 border-t dark:border-gray-700">
+                  <p className="text-gray-500 dark:text-gray-400">
                     Emergency support available 24/7 via live chat for active bookings.
                   </p>
                 </div>
@@ -381,7 +381,7 @@ export function ContactPage() {
             <div className="card p-6">
               <div className="flex items-center gap-3 mb-4">
                 <Globe className="w-6 h-6 text-teal-600" />
-                <h3 className="text-lg font-bold">Follow Us</h3>
+                <h3 className="text-lg font-bold dark:text-white">Follow Us</h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {socialLinks.map((social) => {
@@ -392,7 +392,7 @@ export function ContactPage() {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 hover:bg-teal-50 hover:text-teal-600 transition-colors text-sm font-semibold"
+                      className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-teal-50 dark:hover:bg-teal-900/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-sm font-semibold dark:text-gray-300"
                     >
                       <Icon className="w-4 h-4" />
                       {social.label}
@@ -404,14 +404,14 @@ export function ContactPage() {
 
             {/* Office Map Placeholder */}
             <div id="office-map" className="card overflow-hidden">
-              <div className="bg-gradient-to-br from-teal-50 to-emerald-50 p-8 text-center">
+              <div className="bg-gradient-to-br from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 p-8 text-center">
                 <MapPin className="w-10 h-10 text-teal-600 mx-auto mb-3" />
-                <h3 className="text-lg font-bold mb-2">Our Office</h3>
-                <p className="text-gray-600 text-sm mb-1">Westlands Business Park</p>
-                <p className="text-gray-600 text-sm mb-1">4th Floor, Suite 401</p>
-                <p className="text-gray-600 text-sm mb-4">Nairobi, Kenya</p>
-                <div className="bg-gray-200 rounded-lg h-32 flex items-center justify-center">
-                  <span className="text-gray-500 text-sm">Interactive map coming soon</span>
+                <h3 className="text-lg font-bold mb-2 dark:text-white">Our Office</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-1">Westlands Business Park</p>
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-1">4th Floor, Suite 401</p>
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">Nairobi, Kenya</p>
+                <div className="bg-gray-200 dark:bg-gray-700 rounded-lg h-32 flex items-center justify-center">
+                  <span className="text-gray-500 dark:text-gray-400 text-sm">Interactive map coming soon</span>
                 </div>
               </div>
             </div>
@@ -420,7 +420,7 @@ export function ContactPage() {
       </div>
 
       {/* FAQ Section */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-white dark:bg-gray-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0 }}
@@ -429,8 +429,8 @@ export function ContactPage() {
             viewport={{ once: true }}
             className="text-center mb-12"
           >
-            <h2 className="text-4xl font-bold mb-4">Frequently Asked Questions</h2>
-            <p className="text-gray-600 text-lg">
+            <h2 className="text-4xl font-bold mb-4 dark:text-white">Frequently Asked Questions</h2>
+            <p className="text-gray-600 dark:text-gray-400 text-lg">
               Quick answers to common questions. Need more help?{' '}
               <Link to="/support" className="text-teal-600 hover:text-teal-700 font-semibold inline-flex items-center gap-1">
                 Visit our support center <ExternalLink className="w-4 h-4" />
@@ -448,11 +448,11 @@ export function ContactPage() {
                 viewport={{ once: true }}
                 className="card group"
               >
-                <summary className="p-6 font-bold cursor-pointer flex justify-between items-center hover:text-teal-600 transition-colors">
+                <summary className="p-6 font-bold cursor-pointer flex justify-between items-center hover:text-teal-600 dark:text-white transition-colors">
                   <span>{faq.q}</span>
                   <ChevronDown className="w-5 h-5 text-teal-600 group-open:rotate-180 transition-transform flex-shrink-0 ml-4" />
                 </summary>
-                <div className="px-6 pb-6 text-gray-600 leading-relaxed">{faq.a}</div>
+                <div className="px-6 pb-6 text-gray-600 dark:text-gray-400 leading-relaxed">{faq.a}</div>
               </motion.details>
             ))}
           </div>
@@ -468,8 +468,8 @@ export function ContactPage() {
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl font-bold mb-4">Still need help?</h2>
-            <p className="text-gray-600 mb-8 text-lg">
+            <h2 className="text-3xl font-bold mb-4 dark:text-white">Still need help?</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-8 text-lg">
               Our support team is available to assist you with any questions or concerns.
             </p>
             <div className="flex flex-wrap justify-center gap-4">

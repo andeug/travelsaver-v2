@@ -27,10 +27,10 @@ const iconMap: Record<ToastType, React.ReactNode> = {
 }
 
 const bgMap: Record<ToastType, string> = {
-  success: 'border-green-200 bg-green-50',
-  error: 'border-red-200 bg-red-50',
-  warning: 'border-amber-200 bg-amber-50',
-  info: 'border-blue-200 bg-blue-50',
+  success: 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/30',
+  error: 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30',
+  warning: 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30',
+  info: 'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/30',
 }
 
 function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) => void }) {
@@ -58,10 +58,10 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
       )}
     >
       {iconMap[toast.type]}
-      <p className="flex-1 text-sm font-medium text-gray-800">{toast.message}</p>
+      <p className="flex-1 text-sm font-medium text-gray-800 dark:text-gray-100">{toast.message}</p>
       <button
         onClick={() => onRemove(toast.id)}
-        className="rounded p-0.5 text-gray-400 hover:text-gray-600 transition-colors"
+        className="rounded p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
         aria-label="Dismiss"
       >
         <X className="h-4 w-4" />

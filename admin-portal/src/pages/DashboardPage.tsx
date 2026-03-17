@@ -136,7 +136,7 @@ const KPICard = ({
     >
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
-          <p className="text-secondary-500 text-sm font-medium mb-2">{label}</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">{label}</p>
           {isLoading ? (
             <>
               <SkeletonBlock className="h-9 w-32 mb-2" />
@@ -146,7 +146,7 @@ const KPICard = ({
             <>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white truncate">{value}</h3>
               {subValue && (
-                <p className="text-xs text-secondary-500 mt-1">{subValue}</p>
+                <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">{subValue}</p>
               )}
               <div className="flex items-center gap-1 mt-2">
                 {isPositive ? (
@@ -157,7 +157,7 @@ const KPICard = ({
                 <span className={`text-sm font-semibold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
                   {change}
                 </span>
-                <span className="text-secondary-500 text-xs">vs last month</span>
+                <span className="text-secondary-500 dark:text-gray-400 text-xs">vs last month</span>
               </div>
             </>
           )}
@@ -211,7 +211,7 @@ const HealthIndicator = ({
       <Icon size={18} className={colors[status]} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-secondary-900 dark:text-white">{label}</p>
-        <p className="text-xs text-secondary-500">{detail}</p>
+        <p className="text-xs text-secondary-500 dark:text-gray-400">{detail}</p>
       </div>
       <div className="flex items-center gap-1.5">
         <div className={`w-2 h-2 rounded-full ${dotColors[status]} animate-pulse`} />
@@ -236,7 +236,7 @@ function LiveClock() {
       <p className="text-sm font-semibold text-secondary-900 dark:text-white">
         {format(now, 'h:mm:ss a')}
       </p>
-      <p className="text-xs text-secondary-500">
+      <p className="text-xs text-secondary-500 dark:text-gray-400">
         {format(now, 'EEEE, MMM d, yyyy')}
       </p>
     </div>
@@ -449,7 +449,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Revenue Trend</h3>
-              <p className="text-secondary-500 text-sm">
+              <p className="text-secondary-500 dark:text-gray-400 text-sm">
                 {revenuePeriod === '7d' ? 'Last 7 days' : revenuePeriod === '30d' ? 'Last 30 days' : 'Last 90 days'}
                 {periodRevenue > 0 && ` - Total: ${formatKES(periodRevenue)}`}
               </p>
@@ -540,7 +540,7 @@ export default function DashboardPage() {
           {bookingsQuery.isLoading ? (
             <SectionSpinner />
           ) : bookingStatusDist.length === 0 ? (
-            <p className="text-secondary-500 text-sm text-center py-4">No booking data yet.</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm text-center py-4">No booking data yet.</p>
           ) : (
             <>
               <ResponsiveContainer width="100%" height={200}>
@@ -586,7 +586,7 @@ export default function DashboardPage() {
         <div className="card lg:col-span-2">
           <div className="mb-6">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">User Growth</h3>
-            <p className="text-secondary-500 text-sm">New user registrations and active users over time</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm">New user registrations and active users over time</p>
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
@@ -621,7 +621,7 @@ export default function DashboardPage() {
           {topDestsQuery.isLoading ? (
             <SectionSpinner />
           ) : topDests.length === 0 ? (
-            <p className="text-secondary-500 text-sm text-center py-4">No destination data yet.</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm text-center py-4">No destination data yet.</p>
           ) : (() => {
             const maxReviews = Math.max(...topDests.map((d: any) => d.review_count || d.bookings_count || 0), 1)
             return (
@@ -658,7 +658,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Booking Trends</h3>
-            <p className="text-secondary-500 text-sm">By booking type over time</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm">By booking type over time</p>
           </div>
           <button
             onClick={() => navigate('/analytics')}
@@ -702,22 +702,22 @@ export default function DashboardPage() {
           {bookingsQuery.isLoading ? (
             <SectionSpinner />
           ) : recentBookings.length === 0 ? (
-            <p className="text-secondary-500 text-sm text-center py-4">No recent bookings found.</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm text-center py-4">No recent bookings found.</p>
           ) : (
             <div className="overflow-x-auto -mx-6">
               <table className="w-full">
                 <thead className="border-b border-gray-200 dark:border-secondary-700">
                   <tr>
-                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 uppercase">
+                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 dark:text-gray-400 uppercase">
                       ID
                     </th>
-                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 uppercase">
+                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 dark:text-gray-400 uppercase">
                       Type
                     </th>
-                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 uppercase">
+                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 dark:text-gray-400 uppercase">
                       Amount
                     </th>
-                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 uppercase">
+                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 dark:text-gray-400 uppercase">
                       Status
                     </th>
                   </tr>
@@ -733,7 +733,7 @@ export default function DashboardPage() {
                         <span className="font-mono text-xs text-primary-700 dark:text-primary-400">
                           {booking.id?.slice(0, 8)}...
                         </span>
-                        <p className="text-xs text-secondary-400 mt-0.5">
+                        <p className="text-xs text-secondary-400 dark:text-gray-500 mt-0.5">
                           {timeAgo(booking.created_at)}
                         </p>
                       </td>
@@ -784,7 +784,7 @@ export default function DashboardPage() {
           ) : supportTickets.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8">
               <CheckCircle size={32} className="text-green-500 mb-2" />
-              <p className="text-secondary-500 text-sm">All caught up! No open tickets.</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm">All caught up! No open tickets.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -823,7 +823,7 @@ export default function DashboardPage() {
                     >
                       {capitalize(ticket.priority ?? 'low')}
                     </span>
-                    <p className="text-xs text-secondary-400 mt-1">
+                    <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">
                       {timeAgo(ticket.created_at ?? '')}
                     </p>
                   </div>
@@ -841,7 +841,7 @@ export default function DashboardPage() {
             <Activity size={20} className="text-primary-700" />
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">System Health</h3>
           </div>
-          <span className="text-xs text-secondary-500">
+          <span className="text-xs text-secondary-500 dark:text-gray-400">
             Auto-refreshes every 60s
           </span>
         </div>
@@ -926,7 +926,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <p className="font-semibold text-secondary-900 dark:text-white text-sm">Create Booking</p>
-            <p className="text-xs text-secondary-500">New manual booking</p>
+            <p className="text-xs text-secondary-500 dark:text-gray-400">New manual booking</p>
           </div>
         </button>
         <button
@@ -938,7 +938,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <p className="font-semibold text-secondary-900 dark:text-white text-sm">Add Destination</p>
-            <p className="text-xs text-secondary-500">New travel destination</p>
+            <p className="text-xs text-secondary-500 dark:text-gray-400">New travel destination</p>
           </div>
         </button>
         <button
@@ -950,7 +950,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <p className="font-semibold text-secondary-900 dark:text-white text-sm">View Reports</p>
-            <p className="text-xs text-secondary-500">Analytics & insights</p>
+            <p className="text-xs text-secondary-500 dark:text-gray-400">Analytics & insights</p>
           </div>
         </button>
         <button
@@ -962,7 +962,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <p className="font-semibold text-secondary-900 dark:text-white text-sm">Manage Users</p>
-            <p className="text-xs text-secondary-500">User administration</p>
+            <p className="text-xs text-secondary-500 dark:text-gray-400">User administration</p>
           </div>
         </button>
       </div>
@@ -978,7 +978,7 @@ export default function DashboardPage() {
             {healthQuery.isFetching && (
               <Loader2 size={14} className="animate-spin text-secondary-400" />
             )}
-            <span className="text-xs text-secondary-500">Auto-refreshes every 60s</span>
+            <span className="text-xs text-secondary-500 dark:text-gray-400">Auto-refreshes every 60s</span>
           </div>
         </div>
         {healthQuery.isLoading ? (
@@ -1000,7 +1000,7 @@ export default function DashboardPage() {
                 }`}>
                   Backend: {healthData.status === 'healthy' ? 'Healthy' : 'Degraded'}
                 </p>
-                <p className="text-xs text-secondary-500">
+                <p className="text-xs text-secondary-500 dark:text-gray-400">
                   {healthData.service ?? 'travelsaver-v2'} v{healthData.version ?? '2.0.0'}
                 </p>
               </div>
@@ -1025,7 +1025,7 @@ export default function DashboardPage() {
                 <Server size={18} className={healthData.status === 'healthy' ? 'text-green-500' : 'text-red-500'} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-secondary-900 dark:text-white">Backend API</p>
-                  <p className="text-xs text-secondary-500">
+                  <p className="text-xs text-secondary-500 dark:text-gray-400">
                     {healthData.status === 'healthy' ? 'Responding normally' : 'Service degraded'}
                   </p>
                 </div>
@@ -1050,7 +1050,7 @@ export default function DashboardPage() {
                 <Database size={18} className={healthData.checks?.database === 'ok' ? 'text-green-500' : 'text-red-500'} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-secondary-900 dark:text-white">Database</p>
-                  <p className="text-xs text-secondary-500">
+                  <p className="text-xs text-secondary-500 dark:text-gray-400">
                     {healthData.checks?.database === 'ok' ? 'Connected & responding' : 'Connection error'}
                   </p>
                 </div>
@@ -1075,7 +1075,7 @@ export default function DashboardPage() {
                 <Wifi size={18} className={healthData.checks?.redis === 'ok' ? 'text-green-500' : 'text-amber-500'} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-secondary-900 dark:text-white">Redis Cache</p>
-                  <p className="text-xs text-secondary-500">
+                  <p className="text-xs text-secondary-500 dark:text-gray-400">
                     {healthData.checks?.redis === 'ok' ? 'Connected & caching' : 'Cache unavailable'}
                   </p>
                 </div>

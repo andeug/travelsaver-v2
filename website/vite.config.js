@@ -17,9 +17,10 @@ export default defineConfig({
         rollupOptions: {
             output: {
                 manualChunks: {
-                    'vendor': ['react', 'react-dom', 'react-router-dom'],
-                    'charts': ['recharts'],
-                    'animation': ['framer-motion']
+                    'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+                    'vendor-query': ['@tanstack/react-query'],
+                    'vendor-charts': ['recharts'],
+                    'vendor-animation': ['framer-motion'],
                 }
             }
         }

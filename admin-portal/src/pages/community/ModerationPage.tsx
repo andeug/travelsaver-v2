@@ -165,29 +165,29 @@ export default function ModerationPage() {
       {/* Content Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Posts</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Posts</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">{totalPosts}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Pending Review</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Pending Review</p>
           <p className="text-3xl font-bold text-yellow-600">{pendingCount}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Approved</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Approved</p>
           <p className="text-3xl font-bold text-green-600">{approvedCount}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Flagged</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Flagged</p>
           <p className="text-3xl font-bold text-orange-600">{flaggedCount}</p>
-          <p className="text-xs text-secondary-500 mt-1">{flaggedRate}% rate</p>
+          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">{flaggedRate}% rate</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Removed</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Removed</p>
           <p className="text-3xl font-bold text-red-600">{rejectedCount}</p>
-          <p className="text-xs text-secondary-500 mt-1">{removedRate}% rate</p>
+          <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">{removedRate}% rate</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Featured</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Featured</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">{featuredCount}</p>
         </div>
       </div>
@@ -222,13 +222,13 @@ export default function ModerationPage() {
                 <div className="flex gap-2 flex-shrink-0">
                   <button
                     onClick={() => approveMutation.mutate(String(post.id))}
-                    className="p-1.5 bg-green-100 dark:bg-green-900 rounded-lg hover:bg-green-200 transition-all"
+                    className="p-1.5 bg-green-100 dark:bg-green-900 rounded-lg hover:bg-green-200 dark:hover:bg-green-800 transition-all"
                     title="Approve"
                   >
                     <CheckCircle size={16} className="text-green-600" />
                   </button>
                   <button
-                    className="p-1.5 bg-red-100 dark:bg-red-900 rounded-lg hover:bg-red-200 transition-all"
+                    className="p-1.5 bg-red-100 dark:bg-red-900 rounded-lg hover:bg-red-200 dark:hover:bg-red-800 transition-all"
                     title="Remove"
                   >
                     <Trash2 size={16} className="text-red-600" />
@@ -238,7 +238,7 @@ export default function ModerationPage() {
                       setShowWarningFor(String(post.id))
                       setWarningText('')
                     }}
-                    className="p-1.5 bg-yellow-100 dark:bg-yellow-900 rounded-lg hover:bg-yellow-200 transition-all"
+                    className="p-1.5 bg-yellow-100 dark:bg-yellow-900 rounded-lg hover:bg-yellow-200 dark:hover:bg-yellow-800 transition-all"
                     title="Warn user"
                   >
                     <AlertTriangle size={16} className="text-yellow-600" />

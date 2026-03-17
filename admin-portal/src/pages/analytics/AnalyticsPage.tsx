@@ -145,7 +145,7 @@ function KPICard({
     <div className="card hover:shadow-lg transition-shadow">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
-          <p className="text-secondary-500 text-sm font-medium mb-2">{label}</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">{label}</p>
           {isLoading ? (
             <div className="animate-pulse bg-gray-200 dark:bg-secondary-700 rounded h-9 w-28 mb-2" />
           ) : (
@@ -155,7 +155,7 @@ function KPICard({
             <div className="flex items-center gap-1 mt-2">
               {isPositive ? <TrendingUp size={14} className="text-green-500" /> : <TrendingDown size={14} className="text-red-500" />}
               <span className={`text-sm font-semibold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>{trend}</span>
-              <span className="text-secondary-500 text-xs">vs prior period</span>
+              <span className="text-secondary-500 dark:text-gray-400 text-xs">vs prior period</span>
             </div>
           )}
         </div>
@@ -306,7 +306,7 @@ export default function AnalyticsPage() {
           <button
             onClick={handleRefresh}
             disabled={dashboardQuery.isFetching}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 disabled:opacity-50"
+            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400 disabled:opacity-50"
             title="Refresh"
           >
             <RefreshCw size={18} className={dashboardQuery.isFetching ? 'animate-spin' : ''} />
@@ -331,7 +331,7 @@ export default function AnalyticsPage() {
       {/* Date Range Selector */}
       <div className="card">
         <div className="flex items-center gap-4 flex-wrap">
-          <Calendar size={18} className="text-secondary-500" />
+          <Calendar size={18} className="text-secondary-500 dark:text-gray-400" />
           <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">Date Range:</span>
           <div className="flex bg-gray-100 dark:bg-secondary-700 rounded-lg p-0.5">
             {([
@@ -347,7 +347,7 @@ export default function AnalyticsPage() {
                 className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
                   datePreset === key
                     ? 'bg-white dark:bg-secondary-600 text-secondary-900 dark:text-white shadow-sm'
-                    : 'text-secondary-500 hover:text-secondary-700'
+                    : 'text-secondary-500 dark:text-gray-400 hover:text-secondary-700 dark:hover:text-gray-200'
                 }`}
               >
                 {label}
@@ -360,14 +360,14 @@ export default function AnalyticsPage() {
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="input-field text-sm py-1"
+                className="input-field text-sm py-1 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
-              <span className="text-secondary-500">to</span>
+              <span className="text-secondary-500 dark:text-gray-400">to</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="input-field text-sm py-1"
+                className="input-field text-sm py-1 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
           )}
@@ -389,14 +389,14 @@ export default function AnalyticsPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Revenue Analytics</h3>
-            <p className="text-secondary-500 text-sm">Revenue breakdown over time</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm">Revenue breakdown over time</p>
           </div>
           <label className="flex items-center gap-1.5 text-xs text-secondary-600 dark:text-gray-400 cursor-pointer">
             <input
               type="checkbox"
               checked={showBreakdown}
               onChange={(e) => setShowBreakdown(e.target.checked)}
-              className="rounded border-gray-300 text-primary-700 focus:ring-primary-500"
+              className="rounded border-gray-300 dark:border-gray-600 text-primary-700 focus:ring-primary-500"
             />
             Show booking overlay
           </label>
@@ -576,7 +576,7 @@ export default function AnalyticsPage() {
                       <span className="text-sm font-bold text-secondary-900 dark:text-white">{formatNumber(step.value)}</span>
                     </div>
                     {i > 0 && (
-                      <span className="absolute right-0 top-1/2 -translate-y-1/2 -mr-16 text-xs font-medium text-secondary-500">
+                      <span className="absolute right-0 top-1/2 -translate-y-1/2 -mr-16 text-xs font-medium text-secondary-500 dark:text-gray-400">
                         {convRate}%
                       </span>
                     )}
@@ -631,7 +631,7 @@ export default function AnalyticsPage() {
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Top Destinations</h3>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-secondary-500">By bookings & revenue</span>
+            <span className="text-sm text-secondary-500 dark:text-gray-400">By bookings & revenue</span>
             <button
               onClick={() => {
                 if (topDests.length > 0) {
@@ -649,7 +649,7 @@ export default function AnalyticsPage() {
                   )
                 }
               }}
-              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500"
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
               title="Export destinations"
             >
               <FileSpreadsheet size={16} />
@@ -659,7 +659,7 @@ export default function AnalyticsPage() {
         {topDestsQuery.isLoading ? (
           <SectionSpinner />
         ) : topDests.length === 0 ? (
-          <p className="text-secondary-500 text-sm text-center py-4">No destination data available.</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm text-center py-4">No destination data available.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -680,7 +680,7 @@ export default function AnalyticsPage() {
                   const score = ((dest.review_count || dest.bookings_count || 0) / maxReviews) * 100
                   return (
                     <tr key={dest.id || i} className="hover:bg-gray-50 dark:hover:bg-secondary-700 transition-all">
-                      <td className="px-6 py-4 text-sm font-medium text-secondary-500">{i + 1}</td>
+                      <td className="px-6 py-4 text-sm font-medium text-secondary-500 dark:text-gray-400">{i + 1}</td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <MapPin size={14} className="text-primary-700" />
@@ -702,7 +702,7 @@ export default function AnalyticsPage() {
                           <div className="w-20 bg-gray-200 dark:bg-secondary-600 rounded-full h-2">
                             <div className="bg-primary-700 h-2 rounded-full" style={{ width: `${score}%` }} />
                           </div>
-                          <span className="text-xs font-medium text-secondary-500 w-8 text-right">{score.toFixed(0)}%</span>
+                          <span className="text-xs font-medium text-secondary-500 dark:text-gray-400 w-8 text-right">{score.toFixed(0)}%</span>
                         </div>
                       </td>
                     </tr>
@@ -744,7 +744,7 @@ export default function AnalyticsPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {bottomStats.map((stat: any, i: number) => (
           <div key={i} className="card">
-            <p className="text-secondary-500 text-sm mb-2">{stat.label}</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">{stat.label}</p>
             <p className="text-2xl font-bold text-secondary-900 dark:text-white">{stat.value}</p>
             <p className={`text-xs mt-2 font-medium ${String(stat.trend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
               {stat.trend} vs prior period

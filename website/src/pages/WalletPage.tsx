@@ -323,7 +323,7 @@ export function WalletPage() {
           transition={{ duration: 0.5 }}
           className="mb-8"
         >
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">My Wallet</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-2 dark:text-white">My Wallet</h1>
           <p className="text-lg text-gray-600 dark:text-gray-300">Manage your TravelSaver funds securely</p>
         </motion.div>
 
@@ -515,7 +515,7 @@ export function WalletPage() {
                 {/* Spending Chart */}
                 <div className="card p-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                    <h3 className="text-lg font-bold">Last 30 Days Activity</h3>
+                    <h3 className="text-lg font-bold dark:text-white">Last 30 Days Activity</h3>
                     <div className="flex items-center gap-4 text-sm">
                       <span className="flex items-center gap-1.5">
                         <span className="w-3 h-3 rounded-full bg-emerald-500" />
@@ -556,43 +556,43 @@ export function WalletPage() {
                 <div className="grid lg:grid-cols-3 gap-6">
                   {/* Quick Actions */}
                   <div className="card p-6">
-                    <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
+                    <h3 className="text-lg font-bold mb-4 dark:text-white">Quick Actions</h3>
                     <div className="space-y-3">
                       <button
                         onClick={() => setActiveModal('topup')}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-teal-50 transition-colors group"
+                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-colors group"
                       >
                         <div className="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center group-hover:scale-110 transition-transform">
                           <Plus className="w-5 h-5 text-teal-600" />
                         </div>
                         <div className="text-left">
-                          <p className="font-semibold text-sm">Top Up Wallet</p>
+                          <p className="font-semibold text-sm dark:text-white">Top Up Wallet</p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">Add funds via M-Pesa or card</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
                       </button>
                       <button
                         onClick={() => setActiveModal('send')}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 transition-colors group"
+                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group"
                       >
                         <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center group-hover:scale-110 transition-transform">
                           <Send className="w-5 h-5 text-blue-600" />
                         </div>
                         <div className="text-left">
-                          <p className="font-semibold text-sm">Send Money</p>
+                          <p className="font-semibold text-sm dark:text-white">Send Money</p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">Transfer to another user</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
                       </button>
                       <Link
                         to="/savings"
-                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-emerald-50 transition-colors group"
+                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors group"
                       >
                         <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center group-hover:scale-110 transition-transform">
                           <PiggyBank className="w-5 h-5 text-emerald-600" />
                         </div>
                         <div className="text-left">
-                          <p className="font-semibold text-sm">Save for a Trip</p>
+                          <p className="font-semibold text-sm dark:text-white">Save for a Trip</p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">Start a savings goal</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-gray-400 ml-auto" />
@@ -603,7 +603,7 @@ export function WalletPage() {
                   {/* Recent Transactions */}
                   <div className="card p-6 lg:col-span-2">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-bold">Recent Transactions</h3>
+                      <h3 className="text-lg font-bold dark:text-white">Recent Transactions</h3>
                       <button
                         onClick={() => setActiveTab('transactions')}
                         className="text-sm text-teal-600 font-semibold hover:text-teal-700 flex items-center gap-1"
@@ -630,7 +630,7 @@ export function WalletPage() {
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-sm truncate">{transaction.description}</p>
+                                <p className="font-semibold text-sm truncate dark:text-white">{transaction.description}</p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400">
                                   {new Date(transaction.created_at || transaction.date).toLocaleDateString('en-GB', {
                                     day: 'numeric', month: 'short', year: 'numeric',
@@ -685,7 +685,7 @@ export function WalletPage() {
               >
                 <div className="flex flex-col gap-4 mb-6">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <h3 className="text-lg font-bold">Transaction History</h3>
+                    <h3 className="text-lg font-bold dark:text-white">Transaction History</h3>
                     <div className="flex gap-2 flex-wrap">
                       {/* Search */}
                       <div className="relative flex-1 md:w-56">
@@ -779,7 +779,7 @@ export function WalletPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead>
-                          <tr className="border-b text-left">
+                          <tr className="border-b dark:border-gray-700 text-left">
                             <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Type</th>
                             <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Description</th>
                             <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Date</th>
@@ -787,7 +787,7 @@ export function WalletPage() {
                             <th className="pb-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase text-right">Amount</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y">
+                        <tbody className="divide-y dark:divide-gray-700">
                           {paginatedTx.map((tx: any) => (
                             <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                               <td className="py-3">
@@ -802,7 +802,7 @@ export function WalletPage() {
                                 </div>
                               </td>
                               <td className="py-3">
-                                <p className="font-medium text-sm">{tx.description}</p>
+                                <p className="font-medium text-sm dark:text-white">{tx.description}</p>
                               </td>
                               <td className="py-3 text-sm text-gray-500 dark:text-gray-400">
                                 {new Date(tx.created_at || tx.date).toLocaleDateString('en-GB', {
@@ -836,7 +836,7 @@ export function WalletPage() {
 
                     {/* Pagination */}
                     {totalPages > 1 && (
-                      <div className="flex items-center justify-between mt-6 pt-4 border-t">
+                      <div className="flex items-center justify-between mt-6 pt-4 border-t dark:border-gray-700">
                         <p className="text-sm text-gray-500 dark:text-gray-400">
                           Showing {(txPage - 1) * TX_PER_PAGE + 1}-{Math.min(txPage * TX_PER_PAGE, filteredTx.length)} of {filteredTx.length}
                         </p>
@@ -925,7 +925,7 @@ export function WalletPage() {
                 </div>
 
                 <div className="card p-6">
-                  <h3 className="text-lg font-bold mb-4">Monthly Income vs Expenses</h3>
+                  <h3 className="text-lg font-bold mb-4 dark:text-white">Monthly Income vs Expenses</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={analytics.monthlyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -942,7 +942,7 @@ export function WalletPage() {
                 </div>
 
                 <div className="card p-6">
-                  <h3 className="text-lg font-bold mb-4">Spending Trend (30 Days)</h3>
+                  <h3 className="text-lg font-bold mb-4 dark:text-white">Spending Trend (30 Days)</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <AreaChart data={analytics.dailySpending}>
                       <defs>

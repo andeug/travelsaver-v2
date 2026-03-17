@@ -127,39 +127,39 @@ export function DestinationDetailPage() {
   if (destLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="bg-white border-b">
+        <div className="bg-white dark:bg-gray-800 border-b dark:border-gray-700">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="h-6 w-48 bg-gray-200 rounded animate-pulse" />
+            <div className="h-6 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="animate-pulse space-y-8">
             <div className="flex justify-between">
               <div className="space-y-3">
-                <div className="h-10 w-64 bg-gray-200 rounded" />
-                <div className="h-5 w-48 bg-gray-200 rounded" />
+                <div className="h-10 w-64 bg-gray-200 dark:bg-gray-700 rounded" />
+                <div className="h-5 w-48 bg-gray-200 dark:bg-gray-700 rounded" />
               </div>
               <div className="flex gap-2">
-                <div className="w-12 h-12 bg-gray-200 rounded-full" />
-                <div className="w-12 h-12 bg-gray-200 rounded-full" />
+                <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded-full" />
+                <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded-full" />
               </div>
             </div>
             {/* Gallery skeleton */}
             <div className="grid grid-cols-4 gap-2">
-              <div className="col-span-4 md:col-span-2 md:row-span-2 h-72 md:h-96 bg-gray-200 rounded-xl" />
-              <div className="hidden md:block h-[188px] bg-gray-200 rounded-xl" />
-              <div className="hidden md:block h-[188px] bg-gray-200 rounded-xl" />
-              <div className="hidden md:block h-[188px] bg-gray-200 rounded-xl" />
-              <div className="hidden md:block h-[188px] bg-gray-200 rounded-xl" />
+              <div className="col-span-4 md:col-span-2 md:row-span-2 h-72 md:h-96 bg-gray-200 dark:bg-gray-700 rounded-xl" />
+              <div className="hidden md:block h-[188px] bg-gray-200 dark:bg-gray-700 rounded-xl" />
+              <div className="hidden md:block h-[188px] bg-gray-200 dark:bg-gray-700 rounded-xl" />
+              <div className="hidden md:block h-[188px] bg-gray-200 dark:bg-gray-700 rounded-xl" />
+              <div className="hidden md:block h-[188px] bg-gray-200 dark:bg-gray-700 rounded-xl" />
             </div>
             <div className="grid lg:grid-cols-3 gap-12">
               <div className="lg:col-span-2 space-y-4">
-                <div className="h-8 w-32 bg-gray-200 rounded" />
-                <div className="h-4 bg-gray-200 rounded" />
-                <div className="h-4 bg-gray-200 rounded w-3/4" />
-                <div className="h-4 bg-gray-200 rounded w-1/2" />
+                <div className="h-8 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
               </div>
-              <div className="h-64 bg-gray-200 rounded-xl" />
+              <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded-xl" />
             </div>
           </div>
         </div>
@@ -169,11 +169,11 @@ export function DestinationDetailPage() {
 
   if (!destination) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <MapPin className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Destination not found</h2>
-          <p className="text-gray-600 mb-4">The destination you are looking for does not exist.</p>
+          <MapPin className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold mb-2 dark:text-white">Destination not found</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">The destination you are looking for does not exist.</p>
           <Link to="/destinations" className="btn-primary">
             Browse Destinations
           </Link>
@@ -228,21 +228,21 @@ export function DestinationDetailPage() {
                 </span>
               )}
             </div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3">{destination.name}</h1>
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 dark:text-white">{destination.name}</h1>
             <div className="flex items-center gap-4 flex-wrap">
               <div className="flex items-center gap-1">
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
                       key={s}
-                      className={`w-4 h-4 ${s <= Math.round(averageRating) ? 'text-amber-400 fill-current' : 'text-gray-200'}`}
+                      className={`w-4 h-4 ${s <= Math.round(averageRating) ? 'text-amber-400 fill-current' : 'text-gray-200 dark:text-gray-600'}`}
                     />
                   ))}
                 </div>
-                <span className="font-bold ml-1">{averageRating}</span>
-                <span className="text-gray-500">({reviewCount} reviews)</span>
+                <span className="font-bold ml-1 dark:text-white">{averageRating}</span>
+                <span className="text-gray-500 dark:text-gray-400">({reviewCount} reviews)</span>
               </div>
-              <div className="flex items-center gap-1 text-gray-600">
+              <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
                 <MapPin className="w-4 h-4" />
                 {destination.country}
               </div>
@@ -253,7 +253,7 @@ export function DestinationDetailPage() {
               onClick={handleToggleWishlist}
               disabled={addToWishlist.isPending || removeFromWishlist.isPending}
               className={`p-3 rounded-full transition-all shadow-sm ${
-                liked ? 'bg-red-100 text-red-600 scale-110' : 'bg-white hover:bg-gray-50 border border-gray-200'
+                liked ? 'bg-red-100 text-red-600 scale-110' : 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-600'
               }`}
             >
               <Heart className={`w-5 h-5 ${liked ? 'fill-current' : ''}`} />
@@ -261,7 +261,7 @@ export function DestinationDetailPage() {
             <div className="relative">
               <button
                 onClick={() => setShowShareMenu(!showShareMenu)}
-                className="p-3 rounded-full bg-white hover:bg-gray-50 transition-colors border border-gray-200 shadow-sm"
+                className="p-3 rounded-full bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border border-gray-200 dark:border-gray-600 shadow-sm"
               >
                 <Share2 className="w-5 h-5" />
               </button>
@@ -271,34 +271,34 @@ export function DestinationDetailPage() {
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute right-0 top-14 bg-white rounded-xl shadow-card-lg p-4 z-20 w-56 border border-gray-100"
+                    className="absolute right-0 top-14 bg-white dark:bg-gray-800 rounded-xl shadow-card-lg p-4 z-20 w-56 border border-gray-100 dark:border-gray-700"
                   >
-                    <p className="text-sm font-semibold mb-3">Share this destination</p>
+                    <p className="text-sm font-semibold mb-3 dark:text-white">Share this destination</p>
                     <div className="space-y-1">
                       <button
                         onClick={handleCopyLink}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 text-sm transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-sm transition-colors dark:text-gray-300"
                       >
                         {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                         {copied ? 'Copied!' : 'Copy Link'}
                       </button>
                       <button
                         onClick={() => handleShareSocial('twitter')}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 text-sm transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-sm transition-colors dark:text-gray-300"
                       >
                         <Globe className="w-4 h-4" />
                         Share on Twitter
                       </button>
                       <button
                         onClick={() => handleShareSocial('facebook')}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 text-sm transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-sm transition-colors dark:text-gray-300"
                       >
                         <Globe className="w-4 h-4" />
                         Share on Facebook
                       </button>
                       <button
                         onClick={() => handleShareSocial('whatsapp')}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 text-sm transition-colors"
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-sm transition-colors dark:text-gray-300"
                       >
                         <MessageSquare className="w-4 h-4" />
                         Share on WhatsApp
@@ -384,15 +384,15 @@ export function DestinationDetailPage() {
         <div className="grid lg:grid-cols-3 gap-8 lg:gap-12">
           <div className="lg:col-span-2">
             {/* Content Tabs */}
-            <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1 overflow-x-auto">
+            <div className="flex gap-1 mb-6 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 overflow-x-auto">
               {infoTabs.map((tab) => (
                 <button
                   key={tab.key}
                   onClick={() => setActiveInfoTab(tab.key)}
                   className={`flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${
                     activeInfoTab === tab.key
-                      ? 'bg-white text-teal-600 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-800'
+                      ? 'bg-white dark:bg-gray-700 text-teal-600 dark:text-teal-400 shadow-sm'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
                   }`}
                 >
                   {tab.label}
@@ -412,21 +412,21 @@ export function DestinationDetailPage() {
                 >
                   {/* About */}
                   <section>
-                    <h2 className="text-2xl font-bold mb-4">About {destination.name}</h2>
-                    <p className="text-gray-700 text-lg leading-relaxed">{destination.description}</p>
+                    <h2 className="text-2xl font-bold mb-4 dark:text-white">About {destination.name}</h2>
+                    <p className="text-gray-700 dark:text-gray-300 text-lg leading-relaxed">{destination.description}</p>
                   </section>
 
                   {/* Key Info Cards */}
                   <section>
-                    <h2 className="text-2xl font-bold mb-6">Key Information</h2>
+                    <h2 className="text-2xl font-bold mb-6 dark:text-white">Key Information</h2>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div className="card p-5 flex items-start gap-4 hover:shadow-card-lg transition-shadow">
                         <div className="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center flex-shrink-0">
                           <MapPin className="w-6 h-6 text-teal-600" />
                         </div>
                         <div>
-                          <h3 className="font-semibold mb-1">Location</h3>
-                          <p className="text-gray-600 text-sm">{destination.country}</p>
+                          <h3 className="font-semibold mb-1 dark:text-white">Location</h3>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">{destination.country}</p>
                         </div>
                       </div>
                       <div className="card p-5 flex items-start gap-4 hover:shadow-card-lg transition-shadow">
@@ -434,8 +434,8 @@ export function DestinationDetailPage() {
                           <Star className="w-6 h-6 text-amber-600" />
                         </div>
                         <div>
-                          <h3 className="font-semibold mb-1">Rating</h3>
-                          <p className="text-gray-600 text-sm">{averageRating} / 5 ({reviewCount} reviews)</p>
+                          <h3 className="font-semibold mb-1 dark:text-white">Rating</h3>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">{averageRating} / 5 ({reviewCount} reviews)</p>
                         </div>
                       </div>
                       {destination.category && (
@@ -444,8 +444,8 @@ export function DestinationDetailPage() {
                             <Umbrella className="w-6 h-6 text-blue-600" />
                           </div>
                           <div>
-                            <h3 className="font-semibold mb-1">Category</h3>
-                            <p className="text-gray-600 text-sm">{destination.category}</p>
+                            <h3 className="font-semibold mb-1 dark:text-white">Category</h3>
+                            <p className="text-gray-600 dark:text-gray-400 text-sm">{destination.category}</p>
                           </div>
                         </div>
                       )}
@@ -454,8 +454,8 @@ export function DestinationDetailPage() {
                           <CreditCard className="w-6 h-6 text-emerald-600" />
                         </div>
                         <div>
-                          <h3 className="font-semibold mb-1">Currency</h3>
-                          <p className="text-gray-600 text-sm">{destination.currency || 'KES'}</p>
+                          <h3 className="font-semibold mb-1 dark:text-white">Currency</h3>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">{destination.currency || 'KES'}</p>
                         </div>
                       </div>
                     </div>
@@ -464,7 +464,7 @@ export function DestinationDetailPage() {
                   {/* Weather Info */}
                   {weather && (
                     <section>
-                      <h2 className="text-2xl font-bold mb-6">Weather</h2>
+                      <h2 className="text-2xl font-bold mb-6 dark:text-white">Weather</h2>
                       <div className="card p-6">
                         <div className="flex flex-col sm:flex-row gap-6">
                           <div className="flex items-center gap-4">
@@ -476,19 +476,19 @@ export function DestinationDetailPage() {
                               )}
                             </div>
                             <div>
-                              <p className="text-3xl font-bold">{weather.temperature || '--'}°C</p>
-                              <p className="text-gray-600 capitalize">{weather.condition || 'Data unavailable'}</p>
+                              <p className="text-3xl font-bold dark:text-white">{weather.temperature || '--'}°C</p>
+                              <p className="text-gray-600 dark:text-gray-400 capitalize">{weather.condition || 'Data unavailable'}</p>
                             </div>
                           </div>
                           {weather.humidity && (
-                            <div className="flex items-center gap-3 text-sm text-gray-600">
+                            <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
                               <Thermometer className="w-5 h-5 text-gray-400" />
                               Humidity: {weather.humidity}%
                             </div>
                           )}
                         </div>
                         {weather.best_time_to_visit && (
-                          <div className="mt-4 bg-blue-50 rounded-xl p-4 flex items-start gap-3">
+                          <div className="mt-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 flex items-start gap-3">
                             <Calendar className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                             <div>
                               <p className="text-sm font-semibold text-blue-700">Best Time to Visit</p>
@@ -512,7 +512,7 @@ export function DestinationDetailPage() {
                   className="space-y-8"
                 >
                   <section>
-                    <h2 className="text-2xl font-bold mb-6">Things to Do in {destination.name}</h2>
+                    <h2 className="text-2xl font-bold mb-6 dark:text-white">Things to Do in {destination.name}</h2>
                     {destination.activities && destination.activities.length > 0 ? (
                       <div className="grid sm:grid-cols-2 gap-3">
                         {destination.activities.map((activity: string, index: number) => (
@@ -521,12 +521,12 @@ export function DestinationDetailPage() {
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.05 }}
-                            className="flex items-center gap-3 p-4 bg-teal-50 rounded-xl hover:bg-teal-100 transition-colors group"
+                            className="flex items-center gap-3 p-4 bg-teal-50 dark:bg-teal-900/20 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-900/30 transition-colors group"
                           >
                             <div className="w-8 h-8 rounded-full bg-teal-100 group-hover:bg-teal-200 flex items-center justify-center flex-shrink-0 transition-colors">
                               <CheckCircle className="w-4 h-4 text-teal-600" />
                             </div>
-                            <span className="text-sm font-medium text-gray-700">{activity}</span>
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{activity}</span>
                           </motion.div>
                         ))}
                       </div>
@@ -541,12 +541,12 @@ export function DestinationDetailPage() {
                   {/* Highlights */}
                   {destination.highlights && destination.highlights.length > 0 && (
                     <section>
-                      <h2 className="text-2xl font-bold mb-6">Highlights</h2>
+                      <h2 className="text-2xl font-bold mb-6 dark:text-white">Highlights</h2>
                       <div className="grid sm:grid-cols-3 gap-4">
                         {destination.highlights.map((highlight: string, index: number) => (
                           <div key={index} className="card p-5 text-center hover:shadow-card-lg transition-shadow">
                             <Star className="w-6 h-6 text-amber-400 mx-auto mb-2" />
-                            <p className="text-sm font-medium">{highlight}</p>
+                            <p className="text-sm font-medium dark:text-gray-200">{highlight}</p>
                           </div>
                         ))}
                       </div>
@@ -564,7 +564,7 @@ export function DestinationDetailPage() {
                   exit={{ opacity: 0 }}
                   className="space-y-6"
                 >
-                  <h2 className="text-2xl font-bold">Travel Information</h2>
+                  <h2 className="text-2xl font-bold dark:text-white">Travel Information</h2>
 
                   {/* Visa Info */}
                   <div className="card p-6">
@@ -573,8 +573,8 @@ export function DestinationDetailPage() {
                         <Globe className="w-6 h-6 text-blue-600" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-lg mb-2">Visa Requirements</h3>
-                        <p className="text-gray-600 text-sm leading-relaxed">
+                        <h3 className="font-bold text-lg mb-2 dark:text-white">Visa Requirements</h3>
+                        <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
                           {destination.visa_info || 'Many countries offer visa on arrival or e-visa services for tourists visiting this destination. Please check with your local embassy for the most up-to-date requirements specific to your nationality.'}
                         </p>
                         <div className="mt-3 flex items-center gap-2 text-xs text-blue-600">
@@ -592,8 +592,8 @@ export function DestinationDetailPage() {
                         <Shield className="w-6 h-6 text-emerald-600" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-lg mb-2">Safety Information</h3>
-                        <p className="text-gray-600 text-sm leading-relaxed">
+                        <h3 className="font-bold text-lg mb-2 dark:text-white">Safety Information</h3>
+                        <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
                           {destination.safety_info || 'This destination is generally considered safe for tourists. As with any travel, exercise common sense, keep valuables secure, and stay aware of your surroundings. It is recommended to have travel insurance.'}
                         </p>
                         <div className="mt-3 flex gap-4">
@@ -612,8 +612,8 @@ export function DestinationDetailPage() {
                         <MessageSquare className="w-6 h-6 text-purple-600" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-lg mb-2">Language & Communication</h3>
-                        <p className="text-gray-600 text-sm leading-relaxed">
+                        <h3 className="font-bold text-lg mb-2 dark:text-white">Language & Communication</h3>
+                        <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
                           {destination.language_info || 'English is widely spoken in tourist areas. Local languages vary by region. Translation apps can be helpful for off-the-beaten-path exploration.'}
                         </p>
                       </div>
@@ -625,40 +625,40 @@ export function DestinationDetailPage() {
                     <div className="card p-5 flex items-center gap-3">
                       <Wifi className="w-5 h-5 text-gray-400" />
                       <div>
-                        <p className="font-semibold text-sm">Internet</p>
-                        <p className="text-xs text-gray-500">WiFi available in most hotels and cafes</p>
+                        <p className="font-semibold text-sm dark:text-white">Internet</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">WiFi available in most hotels and cafes</p>
                       </div>
                     </div>
                     <div className="card p-5 flex items-center gap-3">
                       <Phone className="w-5 h-5 text-gray-400" />
                       <div>
-                        <p className="font-semibold text-sm">Emergency</p>
-                        <p className="text-xs text-gray-500">Local emergency services available</p>
+                        <p className="font-semibold text-sm dark:text-white">Emergency</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">Local emergency services available</p>
                       </div>
                     </div>
                     <div className="card p-5 flex items-center gap-3">
                       <CreditCard className="w-5 h-5 text-gray-400" />
                       <div>
-                        <p className="font-semibold text-sm">Payments</p>
-                        <p className="text-xs text-gray-500">{destination.currency || 'KES'} - Cards accepted in major areas</p>
+                        <p className="font-semibold text-sm dark:text-white">Payments</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{destination.currency || 'KES'} - Cards accepted in major areas</p>
                       </div>
                     </div>
                     <div className="card p-5 flex items-center gap-3">
                       <Clock className="w-5 h-5 text-gray-400" />
                       <div>
-                        <p className="font-semibold text-sm">Best Visit Time</p>
-                        <p className="text-xs text-gray-500">{weather?.best_time_to_visit || 'Year round'}</p>
+                        <p className="font-semibold text-sm dark:text-white">Best Visit Time</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{weather?.best_time_to_visit || 'Year round'}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Safety Tips */}
-                  <div className="card p-6 bg-amber-50 border border-amber-100">
+                  <div className="card p-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
                     <div className="flex items-start gap-3">
                       <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                       <div>
-                        <h3 className="font-bold text-sm text-amber-800 mb-2">Travel Tips</h3>
-                        <ul className="text-sm text-amber-700 space-y-1.5">
+                        <h3 className="font-bold text-sm text-amber-800 dark:text-amber-300 mb-2">Travel Tips</h3>
+                        <ul className="text-sm text-amber-700 dark:text-amber-400 space-y-1.5">
                           <li className="flex items-start gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 flex-shrink-0" />
                             Keep copies of important documents (passport, visa) in digital and physical form
@@ -692,7 +692,7 @@ export function DestinationDetailPage() {
                   className="space-y-6"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <h2 className="text-2xl font-bold">Traveler Reviews</h2>
+                    <h2 className="text-2xl font-bold dark:text-white">Traveler Reviews</h2>
                     <div className="flex gap-2">
                       <select
                         value={reviewSort}
@@ -718,23 +718,23 @@ export function DestinationDetailPage() {
                     <div className="card p-6">
                       <div className="flex flex-col md:flex-row gap-8 items-center">
                         <div className="text-center flex-shrink-0">
-                          <div className="text-5xl font-bold text-teal-600 mb-1">{averageRating}</div>
+                          <div className="text-5xl font-bold text-teal-600 dark:text-teal-400 mb-1">{averageRating}</div>
                           <div className="flex gap-1 justify-center mb-1">
                             {[1, 2, 3, 4, 5].map((s) => (
                               <Star
                                 key={s}
-                                className={`w-5 h-5 ${s <= Math.round(averageRating) ? 'text-amber-400 fill-current' : 'text-gray-200'}`}
+                                className={`w-5 h-5 ${s <= Math.round(averageRating) ? 'text-amber-400 fill-current' : 'text-gray-200 dark:text-gray-600'}`}
                               />
                             ))}
                           </div>
-                          <p className="text-sm text-gray-500">{reviewCount} reviews</p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">{reviewCount} reviews</p>
                         </div>
                         <div className="flex-1 space-y-2 w-full">
                           {ratingDistribution.map(({ star, count, percentage }) => (
                             <div key={star} className="flex items-center gap-3">
-                              <span className="text-sm font-medium w-4">{star}</span>
+                              <span className="text-sm font-medium w-4 dark:text-gray-300">{star}</span>
                               <Star className="w-4 h-4 text-amber-400 fill-current" />
-                              <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                              <div className="flex-1 h-2.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                                 <motion.div
                                   initial={{ width: 0 }}
                                   animate={{ width: `${percentage}%` }}
@@ -742,7 +742,7 @@ export function DestinationDetailPage() {
                                   className="h-full bg-amber-400 rounded-full"
                                 />
                               </div>
-                              <span className="text-sm text-gray-500 w-8 text-right">{count}</span>
+                              <span className="text-sm text-gray-500 dark:text-gray-400 w-8 text-right">{count}</span>
                             </div>
                           ))}
                         </div>
@@ -759,11 +759,11 @@ export function DestinationDetailPage() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                       >
-                        <form onSubmit={handleSubmitReview} className="card p-6 border border-teal-100">
-                          <h3 className="font-bold text-lg mb-4">Write Your Review</h3>
+                        <form onSubmit={handleSubmitReview} className="card p-6 border border-teal-100 dark:border-teal-800">
+                          <h3 className="font-bold text-lg mb-4 dark:text-white">Write Your Review</h3>
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-semibold mb-2">Rating</label>
+                              <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Rating</label>
                               <div className="flex gap-2">
                                 {[1, 2, 3, 4, 5].map((s) => (
                                   <button
@@ -776,7 +776,7 @@ export function DestinationDetailPage() {
                                       className={`w-8 h-8 ${
                                         s <= reviewForm.rating
                                           ? 'text-amber-400 fill-current'
-                                          : 'text-gray-200 hover:text-amber-200'
+                                          : 'text-gray-200 dark:text-gray-600 hover:text-amber-200'
                                       }`}
                                     />
                                   </button>
@@ -787,7 +787,7 @@ export function DestinationDetailPage() {
                               </div>
                             </div>
                             <div>
-                              <label className="block text-sm font-semibold mb-2">Title</label>
+                              <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Title</label>
                               <input
                                 type="text"
                                 placeholder="Summarize your experience"
@@ -798,7 +798,7 @@ export function DestinationDetailPage() {
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-semibold mb-2">Your Review</label>
+                              <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Your Review</label>
                               <textarea
                                 placeholder="Share details about your experience, tips for other travelers..."
                                 className="input-field min-h-[120px] resize-y"
@@ -809,7 +809,7 @@ export function DestinationDetailPage() {
                               <p className="text-xs text-gray-400 mt-1">{reviewForm.content.length}/500 characters</p>
                             </div>
                             {submitReview.isError && (
-                              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                              <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
                                 {(submitReview.error as any)?.response?.data?.detail || 'Failed to submit review. Please log in and try again.'}
                               </div>
                             )}
@@ -817,7 +817,7 @@ export function DestinationDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => setShowReviewForm(false)}
-                                className="px-4 py-2 rounded-lg border-2 border-gray-300 font-semibold hover:bg-gray-50 text-sm"
+                                className="px-4 py-2 rounded-lg border-2 border-gray-300 dark:border-gray-600 font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 text-sm dark:text-gray-300"
                               >
                                 Cancel
                               </button>
@@ -846,16 +846,16 @@ export function DestinationDetailPage() {
                   {reviewsLoading ? (
                     <div className="space-y-4">
                       {[1, 2, 3].map((i) => (
-                        <div key={i} className="card p-6 animate-pulse">
+                        <div key={i} className="card p-6 animate-pulse dark:bg-gray-800">
                           <div className="flex items-center gap-4 mb-4">
-                            <div className="w-12 h-12 bg-gray-200 rounded-full" />
+                            <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded-full" />
                             <div className="space-y-2 flex-1">
-                              <div className="h-4 bg-gray-200 rounded w-32" />
-                              <div className="h-3 bg-gray-200 rounded w-24" />
+                              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32" />
+                              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-24" />
                             </div>
                           </div>
-                          <div className="h-4 bg-gray-200 rounded w-full" />
-                          <div className="h-4 bg-gray-200 rounded w-3/4 mt-2" />
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full" />
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mt-2" />
                         </div>
                       ))}
                     </div>
@@ -878,8 +878,8 @@ export function DestinationDetailPage() {
                             <div className="flex-1">
                               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1">
                                 <div>
-                                  <h3 className="font-bold">{review.title || 'Review'}</h3>
-                                  <p className="text-sm text-gray-500">
+                                  <h3 className="font-bold dark:text-white">{review.title || 'Review'}</h3>
+                                  <p className="text-sm text-gray-500 dark:text-gray-400">
                                     {review.user_name || 'Traveler'} --{' '}
                                     {review.created_at
                                       ? new Date(review.created_at).toLocaleDateString('en-US', {
@@ -895,7 +895,7 @@ export function DestinationDetailPage() {
                                     <Star
                                       key={i}
                                       className={`w-4 h-4 ${
-                                        i < (review.rating || 0) ? 'text-amber-400 fill-current' : 'text-gray-200'
+                                        i < (review.rating || 0) ? 'text-amber-400 fill-current' : 'text-gray-200 dark:text-gray-600'
                                       }`}
                                     />
                                   ))}
@@ -903,9 +903,9 @@ export function DestinationDetailPage() {
                               </div>
                             </div>
                           </div>
-                          <p className="text-gray-700 leading-relaxed">{review.content}</p>
-                          <div className="flex items-center gap-4 mt-4 pt-3 border-t">
-                            <button className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-teal-600 transition-colors">
+                          <p className="text-gray-700 dark:text-gray-300 leading-relaxed">{review.content}</p>
+                          <div className="flex items-center gap-4 mt-4 pt-3 border-t dark:border-gray-700">
+                            <button className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-teal-600 transition-colors">
                               <ThumbsUp className="w-4 h-4" />
                               Helpful
                             </button>
@@ -914,10 +914,10 @@ export function DestinationDetailPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="card p-10 text-center">
-                      <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500 font-semibold mb-1">No reviews yet</p>
-                      <p className="text-gray-400 text-sm mb-4">Be the first to review this destination!</p>
+                    <div className="card p-10 text-center dark:bg-gray-800">
+                      <MessageSquare className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+                      <p className="text-gray-500 dark:text-gray-400 font-semibold mb-1">No reviews yet</p>
+                      <p className="text-gray-400 dark:text-gray-500 text-sm mb-4">Be the first to review this destination!</p>
                       <button
                         onClick={() => setShowReviewForm(true)}
                         className="btn-primary text-sm"
@@ -967,34 +967,34 @@ export function DestinationDetailPage() {
                     {liked ? 'Saved to Wishlist' : 'Save for Later'}
                   </button>
 
-                  <hr className="my-5" />
+                  <hr className="my-5 dark:border-gray-700" />
 
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between items-center">
-                      <span className="text-gray-600 flex items-center gap-2">
+                      <span className="text-gray-600 dark:text-gray-400 flex items-center gap-2">
                         <MapPin className="w-4 h-4" /> Country
                       </span>
-                      <span className="font-semibold">{destination.country}</span>
+                      <span className="font-semibold dark:text-white">{destination.country}</span>
                     </div>
                     {destination.category && (
                       <div className="flex justify-between items-center">
-                        <span className="text-gray-600 flex items-center gap-2">
+                        <span className="text-gray-600 dark:text-gray-400 flex items-center gap-2">
                           <Umbrella className="w-4 h-4" /> Category
                         </span>
-                        <span className="font-semibold">{destination.category}</span>
+                        <span className="font-semibold dark:text-white">{destination.category}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center">
-                      <span className="text-gray-600 flex items-center gap-2">
+                      <span className="text-gray-600 dark:text-gray-400 flex items-center gap-2">
                         <CreditCard className="w-4 h-4" /> Currency
                       </span>
-                      <span className="font-semibold">{destination.currency || 'KES'}</span>
+                      <span className="font-semibold dark:text-white">{destination.currency || 'KES'}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-gray-600 flex items-center gap-2">
+                      <span className="text-gray-600 dark:text-gray-400 flex items-center gap-2">
                         <Users className="w-4 h-4" /> Reviews
                       </span>
-                      <span className="font-semibold">{reviewCount}</span>
+                      <span className="font-semibold dark:text-white">{reviewCount}</span>
                     </div>
                   </div>
                 </div>
@@ -1002,42 +1002,42 @@ export function DestinationDetailPage() {
 
               {/* Quick Facts */}
               <div className="card p-6">
-                <h3 className="font-bold mb-4 flex items-center gap-2">
+                <h3 className="font-bold mb-4 flex items-center gap-2 dark:text-white">
                   <Info className="w-4 h-4 text-teal-600" />
                   Quick Facts
                 </h3>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-sm">
                     <Clock className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-600">Best visited: {weather?.best_time_to_visit || 'Year round'}</span>
+                    <span className="text-gray-600 dark:text-gray-400">Best visited: {weather?.best_time_to_visit || 'Year round'}</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <Shield className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-600">Safe for travelers</span>
+                    <span className="text-gray-600 dark:text-gray-400">Safe for travelers</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <Plane className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-600">Visa on arrival for many countries</span>
+                    <span className="text-gray-600 dark:text-gray-400">Visa on arrival for many countries</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <Wifi className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-600">Good internet connectivity</span>
+                    <span className="text-gray-600 dark:text-gray-400">Good internet connectivity</span>
                   </div>
                 </div>
               </div>
 
               {/* Save with TravelSaver */}
-              <div className="card p-6 bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-100">
+              <div className="card p-6 bg-gradient-to-br from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 border border-teal-100 dark:border-teal-800">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center">
                     <PiggyBank className="w-5 h-5 text-teal-600" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm">Save for this trip</h3>
-                    <p className="text-xs text-gray-500">Start a savings goal</p>
+                    <h3 className="font-bold text-sm dark:text-white">Save for this trip</h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Start a savings goal</p>
                   </div>
                 </div>
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                   Create a savings goal for {destination.name} and earn 5% annual interest while you save.
                 </p>
                 <Link
@@ -1058,10 +1058,10 @@ export function DestinationDetailPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="mt-16 pt-16 border-t"
+            className="mt-16 pt-16 border-t dark:border-gray-700"
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl md:text-3xl font-bold">You Might Also Like</h2>
+              <h2 className="text-2xl md:text-3xl font-bold dark:text-white">You Might Also Like</h2>
               <Link to="/destinations" className="text-teal-600 font-semibold text-sm hover:underline flex items-center gap-1">
                 View All <ChevronRight className="w-4 h-4" />
               </Link>
@@ -1098,13 +1098,13 @@ export function DestinationDetailPage() {
                       </div>
                     </div>
                     <div className="p-4">
-                      <h3 className="font-bold mb-1 group-hover:text-teal-700 transition-colors">{dest.name}</h3>
-                      <p className="text-sm text-gray-500 mb-2 flex items-center gap-1">
+                      <h3 className="font-bold mb-1 group-hover:text-teal-700 transition-colors dark:text-white">{dest.name}</h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" /> {dest.country}
                       </p>
                       <div className="text-xl font-bold text-teal-600">
                         KES {dest.price_per_night?.toLocaleString()}
-                        <span className="text-sm font-normal text-gray-500"> /night</span>
+                        <span className="text-sm font-normal text-gray-500 dark:text-gray-400"> /night</span>
                       </div>
                     </div>
                   </Link>

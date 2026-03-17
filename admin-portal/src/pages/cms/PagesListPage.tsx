@@ -549,15 +549,15 @@ export default function PagesListPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Pages</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Pages</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">{pages.length}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Published</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Published</p>
           <p className="text-3xl font-bold text-green-600">{publishedCount}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Drafts</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Drafts</p>
           <p className="text-3xl font-bold text-primary-700">{draftCount}</p>
         </div>
       </div>

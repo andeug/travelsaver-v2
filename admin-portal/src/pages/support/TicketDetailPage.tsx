@@ -192,7 +192,7 @@ export default function TicketDetailPage() {
               {messagesLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin text-primary-700" />
-                  <span className="ml-2 text-secondary-500">Loading messages...</span>
+                  <span className="ml-2 text-secondary-500 dark:text-gray-400">Loading messages...</span>
                 </div>
               ) : messages.length === 0 ? (
                 <p className="text-center text-secondary-500 dark:text-gray-400 py-8">
@@ -244,7 +244,7 @@ export default function TicketDetailPage() {
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Type your message here..."
                   rows={3}
-                  className="input-field"
+                  className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 />
                 <div className="flex items-center justify-between">
                   <button className="flex items-center gap-2 text-secondary-700 dark:text-gray-300 hover:text-secondary-900 dark:hover:text-white transition-colors">

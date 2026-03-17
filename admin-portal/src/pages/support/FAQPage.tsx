@@ -53,8 +53,8 @@ export default function FAQPage() {
 
   if (error) {
     return (
-      <div className="card text-center py-12">
-        <p className="text-red-600 text-lg mb-2">Failed to load FAQs</p>
+      <div className="card dark:bg-gray-800 dark:border-gray-700 text-center py-12">
+        <p className="text-red-600 dark:text-red-400 text-lg mb-2">Failed to load FAQs</p>
         <p className="text-secondary-500 dark:text-gray-400 text-sm">
           {(error as Error).message}
         </p>
@@ -96,7 +96,7 @@ export default function FAQPage() {
                 type="text"
                 value={newFaq.question}
                 onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 placeholder="Enter the question..."
                 required
               />
@@ -108,7 +108,7 @@ export default function FAQPage() {
               <textarea
                 value={newFaq.answer}
                 onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 rows={4}
                 placeholder="Enter the answer..."
                 required
@@ -123,7 +123,7 @@ export default function FAQPage() {
                   type="text"
                   value={newFaq.category}
                   onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })}
-                  className="input-field w-full"
+                  className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
                   placeholder="e.g., Bookings, Payments"
                 />
               </div>
@@ -135,7 +135,7 @@ export default function FAQPage() {
                   type="number"
                   value={newFaq.order}
                   onChange={(e) => setNewFaq({ ...newFaq, order: parseInt(e.target.value) || 0 })}
-                  className="input-field w-full"
+                  className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 />
               </div>
             </div>
@@ -156,7 +156,7 @@ export default function FAQPage() {
               </button>
             </div>
             {createMutation.isError && (
-              <p className="text-red-600 text-sm">
+              <p className="text-red-600 dark:text-red-400 text-sm">
                 Failed to create FAQ: {(createMutation.error as Error).message}
               </p>
             )}
@@ -171,26 +171,26 @@ export default function FAQPage() {
           placeholder="Search FAQs..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="input-field w-full"
+          className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
         />
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total FAQs</p>
+        <div className="card dark:bg-gray-800 dark:border-gray-700">
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total FAQs</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {faqs.length}
           </p>
         </div>
-        <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Categories</p>
+        <div className="card dark:bg-gray-800 dark:border-gray-700">
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Categories</p>
           <p className="text-3xl font-bold text-primary-700">
             {categories.length}
           </p>
         </div>
-        <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Matching Search</p>
+        <div className="card dark:bg-gray-800 dark:border-gray-700">
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Matching Search</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {filteredFAQs.length}
           </p>
@@ -241,11 +241,11 @@ export default function FAQPage() {
                         <div className="px-6 py-4 bg-gray-50 dark:bg-secondary-700/50 border-t border-gray-200 dark:border-secondary-700">
                           <p className="text-secondary-700 dark:text-gray-300 mb-4">{faq.answer}</p>
                           <div className="flex items-center gap-2">
-                            <button className="text-sm text-primary-700 hover:text-primary-800 font-medium">
+                            <button className="text-sm text-primary-700 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
                               Edit
                             </button>
-                            <span className="text-gray-300">|</span>
-                            <button className="text-sm text-red-600 hover:text-red-700 font-medium">
+                            <span className="text-gray-300 dark:text-gray-600">|</span>
+                            <button className="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium">
                               Delete
                             </button>
                           </div>
@@ -294,11 +294,11 @@ export default function FAQPage() {
                       <div className="px-6 py-4 bg-gray-50 dark:bg-secondary-700/50 border-t border-gray-200 dark:border-secondary-700">
                         <p className="text-secondary-700 dark:text-gray-300 mb-4">{faq.answer}</p>
                         <div className="flex items-center gap-2">
-                          <button className="text-sm text-primary-700 hover:text-primary-800 font-medium">
+                          <button className="text-sm text-primary-700 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
                             Edit
                           </button>
-                          <span className="text-gray-300">|</span>
-                          <button className="text-sm text-red-600 hover:text-red-700 font-medium">
+                          <span className="text-gray-300 dark:text-gray-600">|</span>
+                          <button className="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium">
                             Delete
                           </button>
                         </div>

@@ -179,7 +179,7 @@ function TimelineStep({
           {label}
         </p>
         {date && (
-          <p className="text-xs text-secondary-500">{formatDateTime(date)}</p>
+          <p className="text-xs text-secondary-500 dark:text-gray-400">{formatDateTime(date)}</p>
         )}
       </div>
     </div>
@@ -228,7 +228,7 @@ function RefundDialog({
                 className="input-field"
                 max={maxAmount}
               />
-              <p className="text-xs text-secondary-500 mt-1">
+              <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                 Max: KES {maxAmount?.toLocaleString()}
               </p>
             </div>
@@ -483,7 +483,7 @@ export default function BookingDetailPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => window.print()}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500"
+            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 dark:text-gray-400"
             title="Print"
           >
             <Printer size={18} />
@@ -620,38 +620,38 @@ export default function BookingDetailPage() {
             {userQuery.isLoading ? (
               <div className="flex items-center gap-2 py-4">
                 <Loader2 size={18} className="animate-spin text-primary-700" />
-                <span className="text-sm text-secondary-500">Loading customer info...</span>
+                <span className="text-sm text-secondary-500 dark:text-gray-400">Loading customer info...</span>
               </div>
             ) : user ? (
               <div className="flex items-start gap-4">
                 <img
                   src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`}
                   alt={userName}
-                  className="w-14 h-14 rounded-full border-2 border-gray-200"
+                  className="w-14 h-14 rounded-full border-2 border-gray-200 dark:border-secondary-600"
                 />
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-secondary-500 uppercase font-semibold">Name</p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Name</p>
                     <p className="text-sm font-semibold text-secondary-900 dark:text-white">{userName}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-secondary-500 uppercase font-semibold">Email</p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Email</p>
                     <div className="flex items-center gap-1">
-                      <Mail size={12} className="text-secondary-400" />
+                      <Mail size={12} className="text-secondary-400 dark:text-gray-500" />
                       <p className="text-sm text-secondary-700 dark:text-gray-300">{user.email}</p>
                     </div>
                   </div>
                   <div>
-                    <p className="text-xs text-secondary-500 uppercase font-semibold">Phone</p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Phone</p>
                     <div className="flex items-center gap-1">
-                      <Phone size={12} className="text-secondary-400" />
+                      <Phone size={12} className="text-secondary-400 dark:text-gray-500" />
                       <p className="text-sm text-secondary-700 dark:text-gray-300">{user.phone ?? '-'}</p>
                     </div>
                   </div>
                   <div>
-                    <p className="text-xs text-secondary-500 uppercase font-semibold">Role / Tier</p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Role / Tier</p>
                     <div className="flex items-center gap-1">
-                      <Shield size={12} className="text-secondary-400" />
+                      <Shield size={12} className="text-secondary-400 dark:text-gray-500" />
                       <p className="text-sm text-secondary-700 dark:text-gray-300 capitalize">
                         {user.role ?? '-'}{user.tier ? ` / ${user.tier}` : ''}
                       </p>
@@ -661,7 +661,7 @@ export default function BookingDetailPage() {
               </div>
             ) : (
               <div>
-                <p className="text-sm text-secondary-500">User ID: <span className="font-mono">{booking.user_id}</span></p>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">User ID: <span className="font-mono">{booking.user_id}</span></p>
               </div>
             )}
           </div>
@@ -682,12 +682,12 @@ export default function BookingDetailPage() {
             {paymentsQuery.isLoading ? (
               <div className="flex items-center gap-2 py-4">
                 <Loader2 size={18} className="animate-spin text-primary-700" />
-                <span className="text-sm text-secondary-500">Loading payments...</span>
+                <span className="text-sm text-secondary-500 dark:text-gray-400">Loading payments...</span>
               </div>
             ) : payments.length === 0 ? (
               <div className="text-center py-6">
-                <CreditCard size={32} className="text-secondary-300 mx-auto mb-2" />
-                <p className="text-sm text-secondary-500">No payment records found.</p>
+                <CreditCard size={32} className="text-secondary-300 dark:text-secondary-600 mx-auto mb-2" />
+                <p className="text-sm text-secondary-500 dark:text-gray-400">No payment records found.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -712,7 +712,7 @@ export default function BookingDetailPage() {
                         <p className="text-sm font-medium text-secondary-900 dark:text-white capitalize">
                           {payment.type ?? payment.transaction_type ?? 'Payment'}
                         </p>
-                        <p className="text-xs text-secondary-500">
+                        <p className="text-xs text-secondary-500 dark:text-gray-400">
                           {payment.method ?? payment.payment_method ?? '-'} - {formatDateTime(payment.created_at ?? payment.date)}
                         </p>
                       </div>
@@ -753,19 +753,19 @@ export default function BookingDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <p className="text-secondary-500">Hotel Name</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Hotel Name</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{hotelData.hotel_name ?? hotelData.name ?? '-'}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Room Type</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Room Type</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{hotelData.room_type ?? '-'}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Check-in</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Check-in</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{formatDate(hotelData.check_in_date ?? '')}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Check-out</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Check-out</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{formatDate(hotelData.check_out_date ?? '')}</p>
                     </div>
                   </div>
@@ -779,19 +779,19 @@ export default function BookingDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <p className="text-secondary-500">Airline</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Airline</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{flightData.airline ?? '-'}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Flight Number</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Flight Number</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{flightData.flight_number ?? '-'}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Departure</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Departure</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{flightData.departure ?? '-'}</p>
                     </div>
                     <div>
-                      <p className="text-secondary-500">Arrival</p>
+                      <p className="text-secondary-500 dark:text-gray-400">Arrival</p>
                       <p className="font-medium text-secondary-900 dark:text-white">{flightData.arrival ?? '-'}</p>
                     </div>
                   </div>
@@ -810,7 +810,7 @@ export default function BookingDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-900 dark:text-white">Booking created</p>
-                  <p className="text-xs text-secondary-500">{formatDateTime(booking.created_at)} - System</p>
+                  <p className="text-xs text-secondary-500 dark:text-gray-400">{formatDateTime(booking.created_at)} - System</p>
                 </div>
               </div>
               {booking.status !== 'pending' && (
@@ -828,7 +828,7 @@ export default function BookingDetailPage() {
                     <p className="text-sm text-secondary-900 dark:text-white">
                       Booking {booking.status}
                     </p>
-                    <p className="text-xs text-secondary-500">
+                    <p className="text-xs text-secondary-500 dark:text-gray-400">
                       {formatDateTime(booking.updated_at || booking.created_at)} - Admin
                     </p>
                   </div>
@@ -888,7 +888,7 @@ export default function BookingDetailPage() {
                         <p className="text-sm font-medium text-secondary-900 dark:text-white capitalize">
                           {rb.booking_type ?? '-'} - {rb.destination_name ?? rb.id?.slice(0, 8)}
                         </p>
-                        <p className="text-xs text-secondary-500">{timeAgo(rb.created_at)}</p>
+                        <p className="text-xs text-secondary-500 dark:text-gray-400">{timeAgo(rb.created_at)}</p>
                       </div>
                     </div>
                     <div className="text-right">
@@ -913,13 +913,13 @@ export default function BookingDetailPage() {
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">Payment Summary</h3>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-secondary-500">Subtotal</span>
+                <span className="text-secondary-500 dark:text-gray-400">Subtotal</span>
                 <span className="font-medium text-secondary-900 dark:text-white">
                   KES {booking.total_amount?.toLocaleString() ?? '0'}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-secondary-500">Taxes & Fees</span>
+                <span className="text-secondary-500 dark:text-gray-400">Taxes & Fees</span>
                 <span className="font-medium text-secondary-900 dark:text-white">Included</span>
               </div>
               {totalRefunded > 0 && (
@@ -934,12 +934,12 @@ export default function BookingDetailPage() {
                   <p className="text-2xl font-bold text-primary-700">
                     KES {booking.total_amount?.toLocaleString() ?? '0'}
                   </p>
-                  <p className="text-xs text-secondary-500">{booking.currency || 'KES'}</p>
+                  <p className="text-xs text-secondary-500 dark:text-gray-400">{booking.currency || 'KES'}</p>
                 </div>
               </div>
               {nights > 0 && booking.total_amount > 0 && (
                 <div className="flex justify-between text-sm pt-2">
-                  <span className="text-secondary-500">Per Night</span>
+                  <span className="text-secondary-500 dark:text-gray-400">Per Night</span>
                   <span className="font-medium text-secondary-700 dark:text-gray-300">
                     KES {Math.round(booking.total_amount / nights).toLocaleString()}
                   </span>
@@ -947,7 +947,7 @@ export default function BookingDetailPage() {
               )}
               {booking.payment_method && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary-500">Method</span>
+                  <span className="text-secondary-500 dark:text-gray-400">Method</span>
                   <span className="font-medium text-secondary-700 dark:text-gray-300 capitalize flex items-center gap-1">
                     <CreditCard size={12} /> {booking.payment_method}
                   </span>
@@ -1047,7 +1047,7 @@ export default function BookingDetailPage() {
                       }`}>
                         {(ticket.status ?? 'open').charAt(0).toUpperCase() + (ticket.status ?? 'open').slice(1)}
                       </span>
-                      <span className="text-xs text-secondary-400">{timeAgo(ticket.created_at)}</span>
+                      <span className="text-xs text-secondary-400 dark:text-gray-500">{timeAgo(ticket.created_at)}</span>
                     </div>
                   </div>
                 ))}
@@ -1060,11 +1060,11 @@ export default function BookingDetailPage() {
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">Reference IDs</h3>
             <div className="space-y-3">
               <div>
-                <p className="text-xs text-secondary-500 uppercase font-semibold">Booking ID</p>
+                <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Booking ID</p>
                 <p className="font-mono text-xs text-secondary-700 dark:text-gray-300 mt-1 break-all">{booking.id}</p>
               </div>
               <div>
-                <p className="text-xs text-secondary-500 uppercase font-semibold">User ID</p>
+                <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">User ID</p>
                 <button
                   onClick={() => navigate(`/users/${booking.user_id}`)}
                   className="font-mono text-xs text-primary-700 mt-1 hover:underline break-all"
@@ -1074,19 +1074,19 @@ export default function BookingDetailPage() {
               </div>
               {booking.destination_id && (
                 <div>
-                  <p className="text-xs text-secondary-500 uppercase font-semibold">Destination ID</p>
+                  <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Destination ID</p>
                   <p className="font-mono text-xs text-secondary-700 dark:text-gray-300 mt-1 break-all">
                     {booking.destination_id}
                   </p>
                 </div>
               )}
               <div>
-                <p className="text-xs text-secondary-500 uppercase font-semibold">Created</p>
+                <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Created</p>
                 <p className="text-xs text-secondary-700 dark:text-gray-300 mt-1">{formatDateTime(booking.created_at)}</p>
               </div>
               {booking.updated_at && (
                 <div>
-                  <p className="text-xs text-secondary-500 uppercase font-semibold">Last Updated</p>
+                  <p className="text-xs text-secondary-500 dark:text-gray-400 uppercase font-semibold">Last Updated</p>
                   <p className="text-xs text-secondary-700 dark:text-gray-300 mt-1">{formatDateTime(booking.updated_at)}</p>
                 </div>
               )}

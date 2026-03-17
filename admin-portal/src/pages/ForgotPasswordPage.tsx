@@ -33,17 +33,17 @@ export default function ForgotPasswordPage() {
         </div>
 
         {/* Reset Card */}
-        <div className="bg-white rounded-xl shadow-2xl p-8">
+        <div className="bg-white dark:bg-secondary-800 rounded-xl shadow-2xl p-8">
           {!isSubmitted ? (
             <>
-              <h2 className="text-2xl font-bold text-secondary-900 mb-2">Reset Password</h2>
-              <p className="text-secondary-600 mb-8">
+              <h2 className="text-2xl font-bold text-secondary-900 dark:text-white mb-2">Reset Password</h2>
+              <p className="text-secondary-600 dark:text-secondary-400 mb-8">
                 Enter your email address and we'll send you a link to reset your password.
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-secondary-300 mb-2">
                     Email Address
                   </label>
                   <input
@@ -76,9 +76,9 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <div className="text-center">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
                   <svg
-                    className="w-8 h-8 text-green-600"
+                    className="w-8 h-8 text-green-600 dark:text-green-400"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -92,11 +92,11 @@ export default function ForgotPasswordPage() {
                   </svg>
                 </div>
 
-                <h2 className="text-2xl font-bold text-secondary-900 mb-2">Check Your Email</h2>
-                <p className="text-secondary-600 mb-4">
+                <h2 className="text-2xl font-bold text-secondary-900 dark:text-white mb-2">Check Your Email</h2>
+                <p className="text-secondary-600 dark:text-gray-400 mb-4">
                   We've sent a password reset link to <strong>{email}</strong>
                 </p>
-                <p className="text-secondary-500 text-sm mb-8">
+                <p className="text-secondary-500 dark:text-gray-400 text-sm mb-8">
                   The link will expire in 24 hours. If you don't see the email, check your spam
                   folder.
                 </p>

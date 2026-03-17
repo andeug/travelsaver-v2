@@ -17,10 +17,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const html = document.documentElement
-    html.classList.remove('theme-light', 'theme-dark', 'theme-ocean', 'theme-sunset', 'theme-forest')
+    html.classList.remove('theme-light', 'theme-dark', 'theme-ocean', 'theme-sunset', 'theme-forest', 'dark')
 
     if (theme !== 'light') {
       html.classList.add(`theme-${theme}`)
+    }
+
+    // Add 'dark' class for Tailwind dark: prefix support on dark-background themes
+    if (theme === 'dark') {
+      html.classList.add('dark')
     }
 
     localStorage.setItem('theme_preference', theme)

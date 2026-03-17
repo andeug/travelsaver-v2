@@ -308,7 +308,7 @@ export function SavingsPage() {
           className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-8"
         >
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-2">Savings Goals</h1>
+            <h1 className="text-3xl md:text-4xl font-bold mb-2 dark:text-white">Savings Goals</h1>
             <p className="text-lg text-gray-600 dark:text-gray-300">Track your travel savings and reach your destinations faster</p>
           </div>
           <button
@@ -386,7 +386,7 @@ export function SavingsPage() {
             transition={{ duration: 0.5 }}
             className="card p-6"
           >
-            <h3 className="text-lg font-bold mb-4">Savings Growth</h3>
+            <h3 className="text-lg font-bold mb-4 dark:text-white">Savings Growth</h3>
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={savingsHistory}>
                 <defs>
@@ -413,7 +413,7 @@ export function SavingsPage() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="card p-6"
           >
-            <h3 className="text-lg font-bold mb-4">Distribution by Goal</h3>
+            <h3 className="text-lg font-bold mb-4 dark:text-white">Distribution by Goal</h3>
             {pieData.length > 0 ? (
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
@@ -457,7 +457,7 @@ export function SavingsPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.15 }}
-          className="card p-6 mb-8 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-100"
+          className="card p-6 mb-8 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border-amber-100 dark:border-amber-800"
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -469,7 +469,7 @@ export function SavingsPage() {
                 <Sparkles className="w-6 h-6 text-amber-600" />
               </motion.div>
               <div>
-                <h3 className="font-bold text-lg">Interest Tracker</h3>
+                <h3 className="font-bold text-lg dark:text-white">Interest Tracker</h3>
                 <p className="text-sm text-gray-600 dark:text-gray-300">Earn 0.5% monthly interest on your savings</p>
               </div>
             </div>
@@ -491,7 +491,7 @@ export function SavingsPage() {
         {/* Goals Section */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold">Your Goals</h2>
+            <h2 className="text-2xl font-bold dark:text-white">Your Goals</h2>
             <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
               {[
                 { key: 'all', label: `All (${goals.length})` },
@@ -519,10 +519,10 @@ export function SavingsPage() {
               animate={{ opacity: 1 }}
               className="card p-12 text-center"
             >
-              <div className="w-20 h-20 rounded-full bg-teal-50 flex items-center justify-center mx-auto mb-4">
+              <div className="w-20 h-20 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-4">
                 <Target className="w-10 h-10 text-teal-300" />
               </div>
-              <h3 className="text-xl font-bold mb-2">No savings goals yet</h3>
+              <h3 className="text-xl font-bold mb-2 dark:text-white">No savings goals yet</h3>
               <p className="text-gray-600 dark:text-gray-300 mb-6 max-w-md mx-auto">
                 Create your first savings goal to start tracking your progress toward your dream trip.
               </p>
@@ -536,7 +536,7 @@ export function SavingsPage() {
 
               {/* Destination suggestions */}
               {featuredDestinations.length > 0 && (
-                <div className="mt-8 pt-8 border-t">
+                <div className="mt-8 pt-8 border-t dark:border-gray-700">
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Or save for one of these popular destinations</p>
                   <div className="flex gap-3 justify-center flex-wrap">
                     {featuredDestinations.slice(0, 3).map((dest: any) => (
@@ -698,7 +698,7 @@ export function SavingsPage() {
                           transition={{ duration: 0.3 }}
                           className="overflow-hidden"
                         >
-                          <div className="pt-4 border-t mt-3 space-y-6">
+                          <div className="pt-4 border-t dark:border-gray-700 mt-3 space-y-6">
                             {/* Details Grid */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                               <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
@@ -787,7 +787,7 @@ export function SavingsPage() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mt-8 card p-6 bg-gradient-to-r from-teal-50 to-emerald-50 border-teal-100"
+            className="mt-8 card p-6 bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 border-teal-100 dark:border-teal-800"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">

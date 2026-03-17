@@ -1,13 +1,15 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plane, Facebook, Twitter, Instagram, Youtube, Mail, CreditCard, Smartphone, Globe } from 'lucide-react'
+import { useToast } from '../shared/Toast'
 
 export function Footer() {
   const [email, setEmail] = useState('')
+  const { addToast } = useToast()
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    alert(`Subscribed with ${email}`)
+    addToast('success', `Successfully subscribed with ${email}!`)
     setEmail('')
   }
 

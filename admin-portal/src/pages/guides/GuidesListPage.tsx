@@ -100,7 +100,7 @@ export default function GuidesListPage() {
     >
       <div className="flex items-center gap-1">
         {children}
-        <ArrowUpDown size={14} className={sortField === field ? 'text-primary-700' : 'text-gray-400'} />
+        <ArrowUpDown size={14} className={sortField === field ? 'text-primary-700' : 'text-gray-400 dark:text-secondary-500'} />
       </div>
     </th>
   )
@@ -158,7 +158,7 @@ export default function GuidesListPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm mb-2">Total Guides</p>
+              <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Total Guides</p>
               <p className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {totalGuides}
               </p>
@@ -171,7 +171,7 @@ export default function GuidesListPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm mb-2">Avg Rating</p>
+              <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Avg Rating</p>
               <p className="text-3xl font-bold text-primary-700">{avgRating}</p>
             </div>
             <div className="p-3 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
@@ -182,7 +182,7 @@ export default function GuidesListPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm mb-2">Available</p>
+              <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Available</p>
               <p className="text-3xl font-bold text-green-600">
                 {availableCount}
               </p>
@@ -195,7 +195,7 @@ export default function GuidesListPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm mb-2">Pending Approval</p>
+              <p className="text-secondary-500 dark:text-secondary-400 text-sm mb-2">Pending Approval</p>
               <p className="text-3xl font-bold text-orange-600">
                 {pendingCount}
               </p>

@@ -85,7 +85,7 @@ export function Modal({
         >
           <motion.div
             className={clsx(
-              'w-full rounded-2xl bg-white shadow-xl',
+              'w-full rounded-2xl bg-white dark:bg-gray-800 shadow-xl',
               sizeClasses[size],
               className
             )}
@@ -96,14 +96,14 @@ export function Modal({
             transition={{ duration: 0.2, ease: 'easeOut' }}
           >
             {(title || showCloseButton) && (
-              <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 px-6 py-4">
                 {title && (
-                  <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
                 )}
                 {showCloseButton && (
                   <button
                     onClick={onClose}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                    className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
                     aria-label="Close modal"
                   >
                     <X className="h-5 w-5" />

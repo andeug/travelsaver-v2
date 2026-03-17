@@ -203,7 +203,7 @@ export function LoginPage() {
 
               {forgotSent ? (
                 <div className="text-center py-8">
-                  <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle className="w-8 h-8 text-emerald-600" />
                   </div>
                   <h2 className="text-2xl font-bold mb-2 dark:text-white">Check Your Email</h2>
@@ -226,7 +226,7 @@ export function LoginPage() {
                   </p>
 
                   {error && (
-                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+                    <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                       <AlertCircle className="w-5 h-5 flex-shrink-0" />
                       {error}
                     </div>
@@ -276,7 +276,7 @@ export function LoginPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2"
+                  className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2"
                 >
                   <AlertCircle className="w-5 h-5 flex-shrink-0" />
                   {error}
@@ -286,7 +286,7 @@ export function LoginPage() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Email */}
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Email Address</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Email Address</label>
                   <div className="relative">
                     <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                     <input
@@ -332,9 +332,10 @@ export function LoginPage() {
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                      className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500"
                     />
                     <span className="text-gray-700 dark:text-gray-300">Remember me</span>
+
                   </label>
                   <button
                     type="button"
@@ -362,7 +363,7 @@ export function LoginPage() {
               {/* Divider */}
               <div className="relative my-8">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
+                  <div className="w-full border-t border-gray-200 dark:border-gray-700" />
                 </div>
                 <div className="relative flex justify-center text-sm">
                   <span className="px-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400">Or continue with</span>
@@ -373,7 +374,7 @@ export function LoginPage() {
               <div className="grid grid-cols-2 gap-4 mb-8">
                 <button
                   type="button"
-                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 hover:border-gray-200"
+                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -385,7 +386,7 @@ export function LoginPage() {
                 </button>
                 <button
                   type="button"
-                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 hover:border-gray-200"
+                  className="card p-4 hover:shadow-lg transition-shadow flex items-center justify-center gap-2 font-semibold border-2 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />

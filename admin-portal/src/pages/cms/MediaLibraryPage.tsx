@@ -332,23 +332,23 @@ export default function MediaLibraryPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Files</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Files</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {mediaItems.length}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Images</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Images</p>
           <p className="text-3xl font-bold text-primary-700">{imageCount}</p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Documents</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Documents</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {documentCount}
           </p>
         </div>
         <div className="card">
-          <p className="text-secondary-500 text-sm mb-2">Total Size</p>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">Total Size</p>
           <p className="text-3xl font-bold text-secondary-900 dark:text-white">
             {formatSize(totalSize)}
           </p>

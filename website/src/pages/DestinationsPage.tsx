@@ -99,7 +99,7 @@ export function DestinationsPage() {
           <div className={`${showFilters ? 'block' : 'hidden'} md:block w-full md:w-64 space-y-6`}>
             {/* Search */}
             <div>
-              <label className="block text-sm font-semibold mb-3">Search</label>
+              <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Search</label>
               <div className="relative">
                 <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                 <input
@@ -107,19 +107,19 @@ export function DestinationsPage() {
                   placeholder="Search destinations..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input-field pl-10"
+                  className="input-field pl-10 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 />
               </div>
             </div>
 
             {/* Country Filter */}
             <div>
-              <label className="block text-sm font-semibold mb-3">Country</label>
+              <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Country</label>
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 <button
                   onClick={() => setSelectedCountry('')}
                   className={`block w-full text-left px-4 py-2 rounded-lg transition-colors ${
-                    selectedCountry === '' ? 'bg-teal-100 text-teal-700' : 'hover:bg-gray-100'
+                    selectedCountry === '' ? 'bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300' : 'hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300'
                   }`}
                 >
                   All Countries
@@ -129,7 +129,7 @@ export function DestinationsPage() {
                     key={country}
                     onClick={() => setSelectedCountry(country)}
                     className={`block w-full text-left px-4 py-2 rounded-lg transition-colors ${
-                      selectedCountry === country ? 'bg-teal-100 text-teal-700' : 'hover:bg-gray-100'
+                      selectedCountry === country ? 'bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300' : 'hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300'
                     }`}
                   >
                     {country}
@@ -140,10 +140,10 @@ export function DestinationsPage() {
 
             {/* Budget Filter */}
             <div>
-              <label className="block text-sm font-semibold mb-3">Budget Range (per night)</label>
+              <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Budget Range (per night)</label>
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs text-gray-600">Min: KES {budgetRange[0].toLocaleString()}</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400">Min: KES {budgetRange[0].toLocaleString()}</label>
                   <input
                     type="range"
                     min="0"
@@ -155,7 +155,7 @@ export function DestinationsPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-600">Max: KES {budgetRange[1].toLocaleString()}</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400">Max: KES {budgetRange[1].toLocaleString()}</label>
                   <input
                     type="range"
                     min="0"
@@ -174,13 +174,13 @@ export function DestinationsPage() {
           <div className="flex-1">
             {/* Sort Bar */}
             <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
-              <div className="text-gray-600">
+              <div className="text-gray-600 dark:text-gray-400">
                 {isLoading ? 'Loading destinations...' : `Showing ${filtered.length} destinations`}
               </div>
               <div className="flex gap-2 flex-wrap">
                 <button
                   onClick={() => setShowFilters(!showFilters)}
-                  className="md:hidden flex items-center gap-2 px-4 py-2 border-2 border-teal-600 text-teal-600 rounded-lg hover:bg-teal-50"
+                  className="md:hidden flex items-center gap-2 px-4 py-2 border-2 border-teal-600 text-teal-600 rounded-lg hover:bg-teal-50 dark:text-teal-400 dark:border-teal-500 dark:hover:bg-teal-900/20"
                 >
                   <Filter className="w-4 h-4" />
                   Filters
@@ -188,7 +188,7 @@ export function DestinationsPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-600 focus:outline-none"
+                  className="px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-600 focus:outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 >
                   <option value="popular">Popular</option>
                   <option value="price">Price: Low to High</option>
@@ -202,21 +202,21 @@ export function DestinationsPage() {
             {isLoading ? (
               <div className="grid md:grid-cols-2 gap-8">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="card overflow-hidden animate-pulse flex flex-col">
-                    <div className="h-56 bg-gray-200" />
+                  <div key={i} className="card overflow-hidden animate-pulse flex flex-col dark:bg-gray-800">
+                    <div className="h-56 bg-gray-200 dark:bg-gray-700" />
                     <div className="p-6 space-y-3">
-                      <div className="h-6 bg-gray-200 rounded w-3/4" />
-                      <div className="h-4 bg-gray-200 rounded w-1/2" />
-                      <div className="h-4 bg-gray-200 rounded w-full" />
+                      <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full" />
                       <div className="grid grid-cols-2 gap-3 py-3">
-                        <div className="h-10 bg-gray-200 rounded" />
-                        <div className="h-10 bg-gray-200 rounded" />
-                        <div className="h-10 bg-gray-200 rounded" />
-                        <div className="h-10 bg-gray-200 rounded" />
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
                       </div>
                       <div className="flex justify-between items-center">
-                        <div className="h-8 bg-gray-200 rounded w-1/3" />
-                        <div className="h-10 bg-gray-200 rounded w-1/4" />
+                        <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" />
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-1/4" />
                       </div>
                     </div>
                   </div>
@@ -270,8 +270,8 @@ export function DestinationsPage() {
                     <div className="p-6 flex flex-col flex-grow">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <h3 className="text-xl font-semibold">{destination.name}</h3>
-                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                          <h3 className="text-xl font-semibold dark:text-white">{destination.name}</h3>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1">
                             <MapPin className="w-4 h-4" />
                             {destination.country}
                           </p>
@@ -281,20 +281,20 @@ export function DestinationsPage() {
 
                       <div className="grid grid-cols-2 gap-3 mb-4 py-3 border-t border-b border-gray-200 dark:border-gray-700">
                         <div>
-                          <div className="text-xs text-gray-500">Category</div>
-                          <div className="font-semibold text-sm">{destination.category || 'General'}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">Category</div>
+                          <div className="font-semibold text-sm dark:text-gray-200">{destination.category || 'General'}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-gray-500">Currency</div>
-                          <div className="font-semibold text-sm">{destination.currency || 'KES'}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">Currency</div>
+                          <div className="font-semibold text-sm dark:text-gray-200">{destination.currency || 'KES'}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-gray-500">Rating</div>
-                          <div className="font-semibold text-sm">{destination.rating ?? 'N/A'}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">Rating</div>
+                          <div className="font-semibold text-sm dark:text-gray-200">{destination.rating ?? 'N/A'}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-gray-500">Reviews</div>
-                          <div className="font-semibold text-sm">{destination.review_count ?? 0}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">Reviews</div>
+                          <div className="font-semibold text-sm dark:text-gray-200">{destination.review_count ?? 0}</div>
                         </div>
                       </div>
 
@@ -303,7 +303,7 @@ export function DestinationsPage() {
                           <div className="text-3xl font-bold text-teal-600">
                             KES {destination.price_per_night?.toLocaleString()}
                           </div>
-                          <div className="text-xs text-gray-500">per night</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">per night</div>
                         </div>
                         <Link
                           to={`/destinations/${destination.id}`}
@@ -319,8 +319,8 @@ export function DestinationsPage() {
             ) : (
               <div className="text-center py-12">
                 <MapPin className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-2xl font-semibold text-gray-800 mb-2">No destinations found</h3>
-                <p className="text-gray-600">Try adjusting your filters</p>
+                <h3 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">No destinations found</h3>
+                <p className="text-gray-600 dark:text-gray-400">Try adjusting your filters</p>
               </div>
             )}
           </div>

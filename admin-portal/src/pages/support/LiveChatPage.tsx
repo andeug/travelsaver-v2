@@ -815,7 +815,7 @@ export default function LiveChatPage() {
                       }}
                       disabled={sendMessageMutation.isPending}
                       rows={1}
-                      className="input-field flex-1 resize-none min-h-[42px] max-h-[120px]"
+                      className="input-field flex-1 resize-none min-h-[42px] max-h-[120px] dark:bg-gray-700 dark:text-white dark:border-gray-600"
                       style={{ height: 'auto' }}
                     />
                     <button

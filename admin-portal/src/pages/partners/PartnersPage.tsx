@@ -74,6 +74,8 @@ interface PartnerFormData {
 /*  Mock Data                                                          */
 /* ------------------------------------------------------------------ */
 
+// @ts-ignore -- kept for local dev / seeding
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function generateMockPartners(): Partner[] {
   const names = [
     'Sarova Stanley Hotel', 'Diani Reef Beach Resort', 'Maasai Mara Safari Lodge',
@@ -518,7 +520,7 @@ function PartnerDetail({
                 onChange={(e) => setNewCommission(parseFloat(e.target.value) || 0)}
                 className="input-field w-24 text-sm py-1"
               />
-              <span className="text-sm text-secondary-500">%</span>
+              <span className="text-sm text-secondary-500 dark:text-gray-400">%</span>
               <button
                 onClick={() => onUpdateCommission(partner.id, newCommission)}
                 className="px-3 py-1.5 bg-primary-700 text-white rounded-lg text-sm font-medium hover:bg-primary-800 transition-colors"
@@ -692,7 +694,7 @@ export default function PartnersPage() {
         <div className="card py-3 px-4">
           <div className="flex items-center gap-2">
             <Building2 size={16} className="text-secondary-500" />
-            <p className="text-secondary-500 text-xs font-medium">Total</p>
+            <p className="text-secondary-500 dark:text-gray-400 text-xs font-medium">Total</p>
           </div>
           <p className="text-2xl font-bold text-secondary-900 dark:text-white mt-1">
             {isLoading ? '-' : stats.total}

@@ -108,7 +108,7 @@ export default function AIInsightsPage() {
       <div className="space-y-4">
         {insights.length === 0 ? (
           <div className="card text-center py-12">
-            <Lightbulb size={48} className="mx-auto text-secondary-400 mb-4" />
+            <Lightbulb size={48} className="mx-auto text-secondary-400 dark:text-gray-500 mb-4" />
             <p className="text-secondary-600 dark:text-gray-400">
               No insights available at this time. Check back later.
             </p>

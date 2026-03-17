@@ -186,7 +186,7 @@ export default function WalletOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Total Deposits</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Total Deposits</p>
               <h3 className="text-3xl font-bold text-green-600">
                 {formatKES(totalDeposits)}
               </h3>
@@ -201,7 +201,7 @@ export default function WalletOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Total Withdrawals</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Total Withdrawals</p>
               <h3 className="text-3xl font-bold text-red-600">
                 {formatKES(totalWithdrawals)}
               </h3>
@@ -216,7 +216,7 @@ export default function WalletOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Active Wallets</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Active Wallets</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {uniqueWallets}
               </h3>
@@ -231,7 +231,7 @@ export default function WalletOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Frozen Wallets</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Frozen Wallets</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {frozenWallets}
               </h3>
@@ -505,7 +505,7 @@ export default function WalletOverviewPage() {
                 value={freezeWalletId}
                 onChange={(e) => setFreezeWalletId(e.target.value)}
                 placeholder="Enter wallet or user ID..."
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
             <div className="flex gap-3">
@@ -547,7 +547,7 @@ export default function WalletOverviewPage() {
                 value={adjustWalletId}
                 onChange={(e) => setAdjustWalletId(e.target.value)}
                 placeholder="Enter wallet or user ID..."
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
             <div>
@@ -559,7 +559,7 @@ export default function WalletOverviewPage() {
                 value={adjustAmount}
                 onChange={(e) => setAdjustAmount(e.target.value)}
                 placeholder="Enter amount (positive to credit, negative to debit)..."
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
             <div>
@@ -570,7 +570,7 @@ export default function WalletOverviewPage() {
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
                 placeholder="Provide a reason for this adjustment..."
-                className="input-field w-full"
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 rows={3}
               />
             </div>

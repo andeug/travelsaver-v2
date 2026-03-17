@@ -68,6 +68,8 @@ export default function PaymentScreen() {
   const [processing, setProcessing] = useState(false);
   const [showProcessing, setShowProcessing] = useState(false);
   const [processingStep, setProcessingStep] = useState(0);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [retryBookingId, setRetryBookingId] = useState<string | null>(null);
 
   const PROCESSING_STEPS = [
     'Verifying payment details...',
@@ -123,6 +125,75 @@ export default function PaymentScreen() {
     }
   };
 
+  const processPaymentForBooking = async (bookingId: string): Promise<boolean> => {
+    if (totalAmount <= 0 || selectedMethod === 'wallet') {
+      return true;
+    }
+
+    try {
+      await BookingsService.processPayment(bookingId, {
+        payment_method: selectedMethod,
+        amount: totalAmount,
+        phone_number: selectedMethod === 'mpesa' ? phoneNumber : undefined,
+      });
+      return true;
+    } catch (paymentErr: any) {
+      // Payment failed after booking was created - offer retry
+      const errorMsg = paymentErr.message || 'Payment processing failed';
+      console.error('Payment processing failed for booking:', bookingId, errorMsg);
+      setRetryBookingId(bookingId);
+      setPaymentError(errorMsg);
+      return false;
+    }
+  };
+
+  const handleRetryPayment = async () => {
+    if (!retryBookingId) return;
+
+    setPaymentError(null);
+    setShowProcessing(true);
+    setProcessing(true);
+    setProcessingStep(2); // Jump to payment step
+
+    try {
+      const paymentSuccess = await processPaymentForBooking(retryBookingId);
+
+      if (paymentSuccess) {
+        setProcessingStep(3);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+
+        setShowProcessing(false);
+        setProcessing(false);
+        setRetryBookingId(null);
+
+        router.replace({
+          pathname: '/booking/confirmation',
+          params: {
+            booking_id: retryBookingId,
+            booking_reference: `TS-${Date.now().toString(36).toUpperCase()}`,
+            destination_name: params.destination_name,
+            hotel_name: params.hotel_name,
+            room_type_name: params.room_type_name,
+            check_in: params.check_in,
+            check_out: params.check_out,
+            guests: params.guests,
+            nights: params.nights,
+            total_amount: params.total_amount,
+            payment_method: selectedMethod,
+            status: 'confirmed',
+          },
+        });
+      } else {
+        setShowProcessing(false);
+        setProcessing(false);
+      }
+    } catch (e: any) {
+      setShowProcessing(false);
+      setProcessing(false);
+      setPaymentError(e.message || 'Payment retry failed. Please try again.');
+    }
+  };
+
   const handlePayment = async () => {
     if (!validatePayment()) return;
 
@@ -130,43 +201,51 @@ export default function PaymentScreen() {
     setShowProcessing(true);
     setProcessing(true);
     setProcessingStep(0);
+    setPaymentError(null);
+    setRetryBookingId(null);
 
     try {
-      // Simulate processing steps
-      for (let i = 0; i < PROCESSING_STEPS.length; i++) {
-        setProcessingStep(i);
-        await new Promise((resolve) => setTimeout(resolve, 1200));
+      // Step 0: Verifying payment details
+      setProcessingStep(0);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      // Step 1: Creating booking
+      setProcessingStep(1);
+      let booking;
+      try {
+        booking = await BookingsService.create({
+          destination_id: params.destination_id,
+          check_in: params.check_in,
+          check_out: params.check_out,
+          guests: parseInt(params.guests || '1'),
+          booking_type: params.booking_type,
+          accommodation_id: params.hotel_id,
+          room_type_id: params.room_type_id,
+          promo_code: params.promo_code || undefined,
+          wallet_amount: parseFloat(params.wallet_amount || '0') || undefined,
+          savings_goal_id: params.savings_goal_id || undefined,
+          savings_amount: parseFloat(params.savings_amount || '0') || undefined,
+          payment_method: selectedMethod,
+        });
+      } catch (bookingErr: any) {
+        // Booking creation failed - no booking was created, safe to retry fully
+        throw new Error(bookingErr.message || 'Failed to create booking. Please check your connection and try again.');
       }
 
-      // Create booking
-      const booking = await BookingsService.create({
-        destination_id: params.destination_id,
-        check_in: params.check_in,
-        check_out: params.check_out,
-        guests: parseInt(params.guests || '1'),
-        booking_type: params.booking_type,
-        accommodation_id: params.hotel_id,
-        room_type_id: params.room_type_id,
-        promo_code: params.promo_code || undefined,
-        wallet_amount: parseFloat(params.wallet_amount || '0') || undefined,
-        savings_goal_id: params.savings_goal_id || undefined,
-        savings_amount: parseFloat(params.savings_amount || '0') || undefined,
-        payment_method: selectedMethod,
-      });
+      // Step 2: Processing payment
+      setProcessingStep(2);
+      const paymentSuccess = await processPaymentForBooking(booking.id);
 
-      // Process payment if needed
-      if (totalAmount > 0 && selectedMethod !== 'wallet') {
-        try {
-          await BookingsService.processPayment(booking.id, {
-            payment_method: selectedMethod,
-            amount: totalAmount,
-            phone_number: selectedMethod === 'mpesa' ? phoneNumber : undefined,
-          });
-        } catch {
-          // Payment processing may fail but booking was created
-          console.warn('Payment processing returned error, booking was created');
-        }
+      if (!paymentSuccess) {
+        // Payment failed but booking exists - show retry UI
+        setShowProcessing(false);
+        setProcessing(false);
+        return;
       }
+
+      // Step 3: Confirming reservation
+      setProcessingStep(3);
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
       setShowProcessing(false);
       setProcessing(false);
@@ -192,11 +271,20 @@ export default function PaymentScreen() {
     } catch (e: any) {
       setShowProcessing(false);
       setProcessing(false);
+
+      // Check if this is a network error
+      const isNetworkError = e.message?.toLowerCase().includes('network') ||
+        e.message?.toLowerCase().includes('timeout') ||
+        e.message?.toLowerCase().includes('fetch') ||
+        e.code === 'ERR_NETWORK';
+
       Alert.alert(
-        'Booking Failed',
-        e.message || 'Something went wrong. Please try again.',
+        isNetworkError ? 'Connection Error' : 'Booking Failed',
+        isNetworkError
+          ? 'Please check your internet connection and try again.'
+          : (e.message || 'Something went wrong. Please try again.'),
         [
-          { text: 'Try Again', onPress: () => {} },
+          { text: 'Try Again', onPress: () => handlePayment() },
           { text: 'Cancel', style: 'cancel' },
         ]
       );
@@ -415,6 +503,59 @@ export default function PaymentScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Payment Error / Retry Modal */}
+      <Modal visible={!!paymentError && !showProcessing} transparent animationType="fade">
+        <View style={styles.processingOverlay}>
+          <View style={[styles.processingCard, { backgroundColor: theme.card }]}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} style={{ marginBottom: 16 }} />
+            <Text style={styles.processingTitle}>Payment Failed</Text>
+            <Text style={[styles.processingStep, { marginBottom: 8 }]}>{paymentError}</Text>
+            <Text style={[styles.processingWarn, { marginBottom: 20 }]}>
+              Your booking has been created but payment was not completed.
+            </Text>
+
+            <TouchableOpacity
+              style={[styles.payButton, { marginBottom: 10, width: '100%' }]}
+              onPress={handleRetryPayment}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="refresh" size={18} color={COLORS.white} />
+              <Text style={styles.payButtonText}>Retry Payment</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.payButton, { backgroundColor: COLORS.gray200, width: '100%' }]}
+              onPress={() => {
+                setPaymentError(null);
+                // Navigate to booking detail so user can pay later
+                if (retryBookingId) {
+                  router.replace({
+                    pathname: '/booking/confirmation',
+                    params: {
+                      booking_id: retryBookingId,
+                      booking_reference: `TS-${Date.now().toString(36).toUpperCase()}`,
+                      destination_name: params.destination_name,
+                      hotel_name: params.hotel_name,
+                      room_type_name: params.room_type_name,
+                      check_in: params.check_in,
+                      check_out: params.check_out,
+                      guests: params.guests,
+                      nights: params.nights,
+                      total_amount: params.total_amount,
+                      payment_method: selectedMethod,
+                      status: 'pending_payment',
+                    },
+                  });
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.payButtonText, { color: COLORS.gray700 }]}>Pay Later</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* Processing Modal */}
       <Modal visible={showProcessing} transparent animationType="fade">

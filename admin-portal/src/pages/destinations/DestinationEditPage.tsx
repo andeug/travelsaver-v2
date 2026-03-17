@@ -384,7 +384,7 @@ export default function DestinationEditPage() {
                     checked={formData.is_featured ?? false}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                    className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-700"
                   />
                   <span className="text-secondary-700 dark:text-gray-300">
                     Featured Destination
@@ -397,7 +397,7 @@ export default function DestinationEditPage() {
                     checked={formData.is_active ?? true}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-4 h-4 rounded border-gray-300 text-primary-700"
+                    className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-700"
                   />
                   <span className="text-secondary-700 dark:text-gray-300">
                     Published
@@ -804,7 +804,7 @@ export default function DestinationEditPage() {
                 <span>{formData.country || 'Unknown'}</span>
                 {formData.category && (
                   <>
-                    <span className="text-secondary-400">|</span>
+                    <span className="text-secondary-400 dark:text-gray-500">|</span>
                     <span>{formData.category}</span>
                   </>
                 )}

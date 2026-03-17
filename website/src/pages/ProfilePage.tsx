@@ -205,7 +205,7 @@ export function ProfilePage() {
         </motion.div>
 
         {/* Tabs */}
-        <div className="flex gap-1 border-b mb-8 overflow-x-auto">
+        <div className="flex gap-1 border-b dark:border-gray-700 mb-8 overflow-x-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon
             return (
@@ -449,13 +449,13 @@ export function ProfilePage() {
               {/* Personal Info */}
               <div className="card p-6">
                 <div className="flex justify-between items-center mb-6">
-                  <h2 className="text-xl font-bold flex items-center gap-2">
+                  <h2 className="text-xl font-bold flex items-center gap-2 dark:text-white">
                     <User className="w-5 h-5 text-teal-600" />
                     Personal Information
                   </h2>
                   <button
                     onClick={() => setEditModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-teal-100 text-teal-600 rounded-lg font-semibold text-sm hover:bg-teal-200 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 rounded-lg font-semibold text-sm hover:bg-teal-200 dark:hover:bg-teal-900/50 transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
                     Edit
@@ -464,15 +464,15 @@ export function ProfilePage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Full Name</p>
-                    <p className="font-semibold">{displayName}</p>
+                    <p className="font-semibold dark:text-white">{displayName}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Email</p>
-                    <p className="font-semibold">{user?.email}</p>
+                    <p className="font-semibold dark:text-white">{user?.email}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Role</p>
-                    <p className="font-semibold capitalize">{user?.role || 'Member'}</p>
+                    <p className="font-semibold dark:text-white capitalize">{user?.role || 'Member'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Account Status</p>
@@ -491,21 +491,21 @@ export function ProfilePage() {
                 </h2>
 
                 {passwordSuccess && (
-                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-sm flex items-center gap-2">
+                  <div className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg text-emerald-700 dark:text-emerald-300 text-sm flex items-center gap-2">
                     <Check className="w-5 h-5" />
                     Password updated successfully.
                   </div>
                 )}
 
                 {changePasswordMutation.isError && (
-                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
                     {(changePasswordMutation.error as any)?.response?.data?.detail || 'Failed to change password.'}
                   </div>
                 )}
 
                 <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-md">
                   <div>
-                    <label className="block text-sm font-semibold mb-2">Current Password</label>
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Current Password</label>
                     <div className="relative">
                       <input
                         type={showOldPassword ? 'text' : 'password'}
@@ -524,7 +524,7 @@ export function ProfilePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-2">New Password</label>
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">New Password</label>
                     <div className="relative">
                       <input
                         type={showNewPassword ? 'text' : 'password'}
@@ -544,7 +544,7 @@ export function ProfilePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-2">Confirm New Password</label>
+                    <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Confirm New Password</label>
                     <input
                       type="password"
                       className="input-field"
@@ -588,7 +588,7 @@ export function ProfilePage() {
               </div>
 
               {/* Danger Zone */}
-              <div className="card p-6 border-red-200">
+              <div className="card p-6 border-red-200 dark:border-red-800">
                 <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-red-600">
                   <Trash2 className="w-5 h-5" />
                   Delete Account
@@ -597,8 +597,8 @@ export function ProfilePage() {
                   Permanently delete your account and all associated data. This action cannot be undone.
                 </p>
                 {deleteConfirmOpen ? (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <p className="text-red-700 text-sm font-semibold mb-3">
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                    <p className="text-red-700 dark:text-red-300 text-sm font-semibold mb-3">
                       Are you sure? All your data, savings goals, and bookings will be permanently deleted.
                     </p>
                     <div className="flex gap-3">
@@ -616,7 +616,7 @@ export function ProfilePage() {
                 ) : (
                   <button
                     onClick={() => setDeleteConfirmOpen(true)}
-                    className="px-4 py-2 border-2 border-red-300 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 transition-colors"
+                    className="px-4 py-2 border-2 border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 rounded-lg text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                   >
                     Delete Account
                   </button>
@@ -628,7 +628,7 @@ export function ProfilePage() {
           {/* Notifications Tab */}
           {activeTab === 'notifications' && (
             <div className="card p-6">
-              <h2 className="text-xl font-bold mb-6">Notification Preferences</h2>
+              <h2 className="text-xl font-bold mb-6 dark:text-white">Notification Preferences</h2>
               <div className="space-y-4">
                 {[
                   { title: 'Trip Reminders', description: 'Notifications about upcoming trips and check-in dates' },
@@ -640,7 +640,7 @@ export function ProfilePage() {
                 ].map((item, index) => (
                   <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
                     <div>
-                      <p className="font-semibold text-sm">{item.title}</p>
+                      <p className="font-semibold text-sm dark:text-white">{item.title}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.description}</p>
                     </div>
                     <input
@@ -663,11 +663,11 @@ export function ProfilePage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="mt-8 pt-6 border-t flex justify-between items-center"
+          className="mt-8 pt-6 border-t dark:border-gray-700 flex justify-between items-center"
         >
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg font-semibold text-sm transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg font-semibold text-sm transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Log Out
@@ -700,7 +700,7 @@ export function ProfilePage() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-sm font-semibold mb-2">Full Name</label>
+                <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Full Name</label>
                 <input
                   type="text"
                   value={editForm.name}
@@ -709,7 +709,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-2">Email</label>
+                <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Email</label>
                 <input
                   type="email"
                   value={editForm.email}
@@ -718,7 +718,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-2">Phone Number</label>
+                <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Phone Number</label>
                 <input
                   type="tel"
                   value={editForm.phone}

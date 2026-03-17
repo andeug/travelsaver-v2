@@ -160,7 +160,7 @@ export default function AIConfigPage() {
                 name="modelVersion"
                 value={config.modelVersion}
                 onChange={handleChange}
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               >
                 <option>GPT-4-Turbo</option>
                 <option>GPT-4</option>
@@ -180,7 +180,7 @@ export default function AIConfigPage() {
                 name="responseTime"
                 value={config.responseTime}
                 onChange={handleChange}
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
               <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                 Maximum time for AI to generate response
@@ -199,7 +199,7 @@ export default function AIConfigPage() {
                 step="0.01"
                 min="0"
                 max="1"
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
               <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                 Minimum confidence score for insights (0-1)
@@ -222,7 +222,7 @@ export default function AIConfigPage() {
                 name="insightUpdateFrequency"
                 value={config.insightUpdateFrequency}
                 onChange={handleChange}
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               >
                 <option value="hourly">Hourly</option>
                 <option value="daily">Daily</option>
@@ -239,7 +239,7 @@ export default function AIConfigPage() {
                 name="maxConcurrentAnalysis"
                 value={config.maxConcurrentAnalysis}
                 onChange={handleChange}
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
               <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                 Maximum parallel analysis jobs
@@ -255,7 +255,7 @@ export default function AIConfigPage() {
                 name="dataRetention"
                 value={config.dataRetention}
                 onChange={handleChange}
-                className="input-field"
+                className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
               <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                 How long to retain analysis data
@@ -293,7 +293,7 @@ export default function AIConfigPage() {
                   name={feature.name}
                   checked={config[feature.name as keyof typeof config] as boolean}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-gray-300 text-primary-700 mt-1 flex-shrink-0"
+                  className="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-primary-700 mt-1 flex-shrink-0"
                 />
                 <div className="flex-1">
                   <p className="font-semibold text-secondary-900 dark:text-white">
@@ -307,7 +307,7 @@ export default function AIConfigPage() {
                   className={`w-3 h-3 rounded-full flex-shrink-0 mt-2 ${
                     config[feature.name as keyof typeof config]
                       ? 'bg-green-500'
-                      : 'bg-gray-300'
+                      : 'bg-gray-300 dark:bg-gray-600'
                   }`}
                 ></div>
               </label>
@@ -330,7 +330,7 @@ export default function AIConfigPage() {
                   type="password"
                   placeholder="sk-••••••••••••••••"
                   disabled
-                  className="input-field"
+                  className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 />
                 <button className="btn-secondary">Change</button>
               </div>

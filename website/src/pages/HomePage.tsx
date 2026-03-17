@@ -34,7 +34,7 @@ function AnimatedCounter({ end, suffix = '', prefix = '' }: { end: number; suffi
   }, [end, isInView])
 
   return (
-    <div ref={ref} className="text-4xl md:text-5xl font-bold text-teal-600">
+    <div ref={ref} className="text-4xl md:text-5xl font-bold text-teal-600 dark:text-teal-400">
       {prefix}{count.toLocaleString()}{suffix}
     </div>
   )
@@ -326,7 +326,7 @@ export function HomePage() {
 
             <motion.div
               variants={itemVariants}
-              className="mt-6 flex items-center justify-center gap-6 text-sm text-gray-500"
+              className="mt-6 flex items-center justify-center gap-6 text-sm text-gray-500 dark:text-gray-400"
             >
               <span className="flex items-center gap-1.5">
                 <CheckCircle className="w-4 h-4 text-emerald-500" />
@@ -362,11 +362,11 @@ export function HomePage() {
                   whileHover={{ y: -4 }}
                   className="text-center bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm rounded-2xl p-6 shadow-card hover:shadow-card-lg transition-shadow"
                 >
-                  <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 mb-3">
+                  <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-900/50 mb-3">
                     <Icon className="w-5 h-5 text-teal-600" />
                   </div>
                   <AnimatedCounter end={stat.value} suffix={stat.suffix} prefix={stat.prefix || ''} />
-                  <div className="text-gray-600 mt-1 text-sm md:text-base">{stat.label}</div>
+                  <div className="text-gray-600 dark:text-gray-300 mt-1 text-sm md:text-base">{stat.label}</div>
                 </motion.div>
               )
             })}
@@ -385,8 +385,8 @@ export function HomePage() {
             className="text-center mb-16"
           >
             <span className="badge-primary text-sm mb-4 inline-block">Why TravelSaver</span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">Everything You Need to Travel Smarter</h2>
-            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 dark:text-white">Everything You Need to Travel Smarter</h2>
+            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               We combine cutting-edge fintech with travel expertise to make your dream trips a reality.
             </p>
           </motion.div>
@@ -407,7 +407,7 @@ export function HomePage() {
                   <div className={`inline-flex p-4 rounded-2xl bg-gradient-to-br ${feature.color} mb-5 group-hover:scale-110 group-hover:shadow-lg transition-all duration-300`}>
                     <Icon className="w-7 h-7 text-white" />
                   </div>
-                  <h3 className="text-xl font-bold mb-3 group-hover:text-teal-700 transition-colors">{feature.title}</h3>
+                  <h3 className="text-xl font-bold mb-3 group-hover:text-teal-700 transition-colors dark:text-white">{feature.title}</h3>
                   <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
                   <div className="mt-4 flex items-center text-teal-600 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
                     Learn more <ArrowRight className="w-4 h-4 ml-1" />
@@ -434,8 +434,8 @@ export function HomePage() {
             className="text-center mb-16"
           >
             <span className="badge-primary text-sm mb-4 inline-block">Simple Process</span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">How It Works</h2>
-            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 dark:text-white">How It Works</h2>
+            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Get started in 4 simple steps and start your journey today
             </p>
           </motion.div>
@@ -466,8 +466,8 @@ export function HomePage() {
                       </motion.div>
                     </div>
                     <div className="text-xs font-bold text-teal-600 mb-2 uppercase tracking-wider">Step {step.number}</div>
-                    <h3 className="text-lg font-bold mb-2 group-hover:text-teal-700 transition-colors">{step.title}</h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">{step.description}</p>
+                    <h3 className="text-lg font-bold mb-2 group-hover:text-teal-700 transition-colors dark:text-white">{step.title}</h3>
+                    <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{step.description}</p>
                   </div>
                 </motion.div>
               )
@@ -493,11 +493,11 @@ export function HomePage() {
               transition={{ duration: 0.6 }}
             >
               <span className="badge-primary text-sm mb-4 inline-block">Plan Ahead</span>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">Savings Calculator</h2>
-              <p className="text-lg text-gray-600 mb-8">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 dark:text-white">Savings Calculator</h2>
+              <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
                 See how quickly you can reach your travel goals. Adjust your budget and monthly savings to find the perfect plan.
               </p>
-              <div className="space-y-4 bg-gray-50 rounded-2xl p-6">
+              <div className="space-y-4 bg-gray-50 dark:bg-gray-800 rounded-2xl p-6">
                 {[
                   { color: 'bg-teal-500', text: 'Earn 5% annual interest on your savings' },
                   { color: 'bg-emerald-500', text: 'Loyalty points on every contribution' },
@@ -513,7 +513,7 @@ export function HomePage() {
                     className="flex items-center gap-4 text-sm"
                   >
                     <div className={`w-3 h-3 rounded-full ${item.color}`} />
-                    <span className="text-gray-600">{item.text}</span>
+                    <span className="text-gray-600 dark:text-gray-300">{item.text}</span>
                   </motion.div>
                 ))}
               </div>
@@ -524,12 +524,12 @@ export function HomePage() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
-              className="card p-8 md:p-10 border border-gray-100"
+              className="card p-8 md:p-10 border border-gray-100 dark:border-gray-700"
             >
               <div className="space-y-8">
                 <div>
                   <div className="flex justify-between items-center mb-4">
-                    <label className="text-sm font-bold text-gray-700">Trip Budget</label>
+                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Trip Budget</label>
                     <span className="text-lg font-bold text-teal-600">KES {budgetAmount.toLocaleString()}</span>
                   </div>
                   <input
@@ -539,7 +539,7 @@ export function HomePage() {
                     step="100"
                     value={budgetAmount}
                     onChange={(e) => setBudgetAmount(Number(e.target.value))}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
+                    className="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer accent-teal-600"
                   />
                   <div className="flex justify-between text-xs text-gray-400 mt-1">
                     <span>KES 1,000</span>
@@ -549,7 +549,7 @@ export function HomePage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-4">
-                    <label className="text-sm font-bold text-gray-700">Monthly Savings</label>
+                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Monthly Savings</label>
                     <span className="text-lg font-bold text-teal-600">KES {savingsRate.toLocaleString()}</span>
                   </div>
                   <input
@@ -559,7 +559,7 @@ export function HomePage() {
                     step="50"
                     value={savingsRate}
                     onChange={(e) => setSavingsRate(Number(e.target.value))}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
+                    className="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer accent-teal-600"
                   />
                   <div className="flex justify-between text-xs text-gray-400 mt-1">
                     <span>KES 50</span>
@@ -613,22 +613,22 @@ export function HomePage() {
           >
             <div>
               <span className="badge-primary text-sm mb-4 inline-block">Trending Now</span>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-2">Popular Destinations</h2>
-              <p className="text-lg text-gray-600">Explore trending places our travelers love</p>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-2 dark:text-white">Popular Destinations</h2>
+              <p className="text-lg text-gray-600 dark:text-gray-300">Explore trending places our travelers love</p>
             </div>
             {destinations.length > 3 && (
               <div className="flex gap-2">
                 <button
                   onClick={() => setCarouselIndex((prev) => (prev - 1 + totalPages) % totalPages)}
-                  className="p-3 rounded-full bg-white shadow-card hover:shadow-card-lg transition-all hover:scale-105"
+                  className="p-3 rounded-full bg-white dark:bg-gray-700 shadow-card hover:shadow-card-lg transition-all hover:scale-105"
                 >
-                  <ChevronLeft className="w-5 h-5 text-gray-600" />
+                  <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                 </button>
                 <button
                   onClick={() => setCarouselIndex((prev) => (prev + 1) % totalPages)}
-                  className="p-3 rounded-full bg-white shadow-card hover:shadow-card-lg transition-all hover:scale-105"
+                  className="p-3 rounded-full bg-white dark:bg-gray-700 shadow-card hover:shadow-card-lg transition-all hover:scale-105"
                 >
-                  <ChevronRight className="w-5 h-5 text-gray-600" />
+                  <ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                 </button>
               </div>
             )}
@@ -637,14 +637,14 @@ export function HomePage() {
           {isLoading ? (
             <div className="grid md:grid-cols-3 gap-8">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="card overflow-hidden animate-pulse">
-                  <div className="h-56 bg-gray-200" />
+                <div key={i} className="card overflow-hidden animate-pulse dark:bg-gray-800">
+                  <div className="h-56 bg-gray-200 dark:bg-gray-700" />
                   <div className="p-5 space-y-3">
-                    <div className="h-5 bg-gray-200 rounded w-3/4" />
-                    <div className="h-4 bg-gray-200 rounded w-1/2" />
+                    <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
+                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
                     <div className="flex justify-between items-center">
-                      <div className="h-8 bg-gray-200 rounded w-1/3" />
-                      <div className="h-10 bg-gray-200 rounded w-1/4" />
+                      <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" />
+                      <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-1/4" />
                     </div>
                   </div>
                 </div>
@@ -700,15 +700,15 @@ export function HomePage() {
                         </div>
                       </div>
                       <div className="p-5">
-                        <h3 className="text-lg font-bold mb-1 group-hover:text-teal-700 transition-colors">{dest.name}</h3>
-                        <p className="text-sm text-gray-500 mb-3 line-clamp-2">{dest.description}</p>
+                        <h3 className="text-lg font-bold mb-1 group-hover:text-teal-700 transition-colors dark:text-white">{dest.name}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">{dest.description}</p>
                         <div className="flex justify-between items-center">
                           <div>
-                            <span className="text-xs text-gray-500">From</span>
-                            <div className="text-2xl font-bold text-teal-600">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">From</span>
+                            <div className="text-2xl font-bold text-teal-600 dark:text-teal-400">
                               KES {dest.price_per_night?.toLocaleString()}
                             </div>
-                            <span className="text-xs text-gray-500">per night</span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">per night</span>
                           </div>
                           <Link to={`/destinations/${dest.id}`} className="btn-outline text-sm py-2 px-4 group/btn">
                             Explore
@@ -729,7 +729,7 @@ export function HomePage() {
                       key={i}
                       onClick={() => setCarouselIndex(i)}
                       className={`h-3 rounded-full transition-all duration-300 ${
-                        carouselIndex === i ? 'bg-teal-600 w-8' : 'bg-gray-300 hover:bg-gray-400 w-3'
+                        carouselIndex === i ? 'bg-teal-600 w-8' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 w-3'
                       }`}
                     />
                   ))}
@@ -737,10 +737,10 @@ export function HomePage() {
               )}
             </div>
           ) : (
-            <div className="card p-12 text-center">
-              <MapPin className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-bold mb-2">Destinations Coming Soon</h3>
-              <p className="text-gray-600">We are curating the best destinations for you.</p>
+            <div className="card p-12 text-center dark:bg-gray-800">
+              <MapPin className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+              <h3 className="text-xl font-bold mb-2 dark:text-white">Destinations Coming Soon</h3>
+              <p className="text-gray-600 dark:text-gray-400">We are curating the best destinations for you.</p>
             </div>
           )}
 
@@ -764,8 +764,8 @@ export function HomePage() {
             className="text-center mb-16"
           >
             <span className="badge-primary text-sm mb-4 inline-block">Testimonials</span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">What Our Travelers Say</h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 dark:text-white">What Our Travelers Say</h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Join thousands of happy travelers who have achieved their dream trips with TravelSaver
             </p>
           </motion.div>
@@ -779,7 +779,7 @@ export function HomePage() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -30 }}
                 transition={{ duration: 0.4 }}
-                className="card p-8 md:p-12 bg-gradient-to-br from-teal-50 via-white to-emerald-50 border border-teal-100"
+                className="card p-8 md:p-12 bg-gradient-to-br from-teal-50 via-white to-emerald-50 dark:from-gray-800 dark:via-gray-800 dark:to-gray-800 border border-teal-100 dark:border-gray-700"
               >
                 <div className="flex flex-col md:flex-row gap-8 items-center">
                   <div className="flex-shrink-0">
@@ -795,13 +795,13 @@ export function HomePage() {
                         <Star key={i} className="w-5 h-5 text-amber-400 fill-current" />
                       ))}
                     </div>
-                    <p className="text-gray-700 text-lg md:text-xl leading-relaxed italic mb-6">
+                    <p className="text-gray-700 dark:text-gray-300 text-lg md:text-xl leading-relaxed italic mb-6">
                       "{testimonials[activeTestimonial].quote}"
                     </p>
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                       <div>
-                        <div className="font-bold text-lg">{testimonials[activeTestimonial].name}</div>
-                        <div className="text-gray-500 text-sm">{testimonials[activeTestimonial].role}</div>
+                        <div className="font-bold text-lg dark:text-white">{testimonials[activeTestimonial].name}</div>
+                        <div className="text-gray-500 dark:text-gray-400 text-sm">{testimonials[activeTestimonial].role}</div>
                       </div>
                       <div className="flex items-center gap-4 text-sm">
                         <span className="flex items-center gap-1 text-teal-600 font-semibold">
@@ -856,14 +856,14 @@ export function HomePage() {
                     <Star key={i} className="w-4 h-4 text-amber-400 fill-current" />
                   ))}
                 </div>
-                <p className="text-gray-600 mb-5 italic text-sm leading-relaxed flex-1 line-clamp-3">
+                <p className="text-gray-600 dark:text-gray-400 mb-5 italic text-sm leading-relaxed flex-1 line-clamp-3">
                   "{testimonial.quote}"
                 </p>
-                <div className="flex items-center gap-3 pt-4 border-t">
-                  <img src={testimonial.avatar} alt={testimonial.name} className="w-10 h-10 rounded-full bg-gray-100" />
+                <div className="flex items-center gap-3 pt-4 border-t dark:border-gray-700">
+                  <img src={testimonial.avatar} alt={testimonial.name} className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-700" />
                   <div>
-                    <div className="font-semibold text-sm">{testimonial.name}</div>
-                    <div className="text-xs text-gray-500">{testimonial.destination}</div>
+                    <div className="font-semibold text-sm dark:text-white">{testimonial.name}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{testimonial.destination}</div>
                   </div>
                 </div>
               </motion.div>
@@ -873,7 +873,7 @@ export function HomePage() {
       </section>
 
       {/* Mobile App Promo */}
-      <section className="py-20 lg:py-28 bg-gradient-brand-light">
+      <section className="py-20 lg:py-28 bg-gradient-brand-light dark:bg-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -886,8 +886,8 @@ export function HomePage() {
                 <Smartphone className="w-4 h-4" />
                 <span>Mobile App Available</span>
               </div>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">Travel On The Go</h2>
-              <p className="text-lg text-gray-600 mb-6 leading-relaxed">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 dark:text-white">Travel On The Go</h2>
+              <p className="text-lg text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
                 Download our iOS and Android app to manage your bookings, savings, and wallet anytime, anywhere.
                 Get push notifications for deals and track your goals on the move.
               </p>
@@ -904,9 +904,9 @@ export function HomePage() {
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.1 }}
-                    className="flex items-center gap-3 text-gray-700"
+                    className="flex items-center gap-3 text-gray-700 dark:text-gray-300"
                   >
-                    <div className="w-6 h-6 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0">
+                    <div className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 flex items-center justify-center flex-shrink-0">
                       <CheckCircle className="w-4 h-4 text-teal-600" />
                     </div>
                     <span>{text}</span>
@@ -989,16 +989,16 @@ export function HomePage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="card p-8 md:p-12 bg-gradient-to-br from-teal-50 via-white to-emerald-50 text-center border border-teal-100"
+            className="card p-8 md:p-12 bg-gradient-to-br from-teal-50 via-white to-emerald-50 dark:from-gray-800 dark:via-gray-800 dark:to-gray-800 text-center border border-teal-100 dark:border-gray-700"
           >
             <motion.div
               whileHover={{ rotate: 12 }}
-              className="inline-flex p-4 rounded-2xl bg-teal-100 mb-6"
+              className="inline-flex p-4 rounded-2xl bg-teal-100 dark:bg-teal-900/50 mb-6"
             >
               <Mail className="w-8 h-8 text-teal-600" />
             </motion.div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Stay in the Loop</h2>
-            <p className="text-lg text-gray-600 mb-8 max-w-xl mx-auto">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4 dark:text-white">Stay in the Loop</h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300 mb-8 max-w-xl mx-auto">
               Get exclusive travel deals, savings tips, and destination inspiration delivered to your inbox weekly.
             </p>
             {subscribed ? (
@@ -1028,7 +1028,7 @@ export function HomePage() {
                 </button>
               </form>
             )}
-            <p className="text-xs text-gray-500 mt-4">No spam, unsubscribe anytime. We respect your privacy.</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">No spam, unsubscribe anytime. We respect your privacy.</p>
           </motion.div>
         </div>
       </section>

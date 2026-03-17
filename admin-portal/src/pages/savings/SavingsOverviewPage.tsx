@@ -219,7 +219,7 @@ export default function SavingsOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Total Savings</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Total Savings</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {formatKES(totalSaved)}
               </h3>
@@ -236,7 +236,7 @@ export default function SavingsOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Active Goals</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Active Goals</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {activeGoals.length}
               </h3>
@@ -253,7 +253,7 @@ export default function SavingsOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Completed Goals</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Completed Goals</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {completedGoals.length}
               </h3>
@@ -272,7 +272,7 @@ export default function SavingsOverviewPage() {
         <div className="card">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-secondary-500 text-sm font-medium mb-2">Avg Savings / User</p>
+              <p className="text-secondary-500 dark:text-gray-400 text-sm font-medium mb-2">Avg Savings / User</p>
               <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">
                 {formatKES(avgSavedPerUser)}
               </h3>
@@ -369,7 +369,7 @@ export default function SavingsOverviewPage() {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex items-center justify-center h-[300px] text-secondary-500">
+            <div className="flex items-center justify-center h-[300px] text-secondary-500 dark:text-gray-400">
               No data available
             </div>
           )}

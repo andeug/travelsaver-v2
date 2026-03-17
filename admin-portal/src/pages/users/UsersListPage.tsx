@@ -134,30 +134,30 @@ function UserHoverCard({ user, onView }: { user: any; onView: () => void }) {
         />
         <div>
           <p className="font-semibold text-secondary-900 dark:text-white">{name}</p>
-          <p className="text-xs text-secondary-500">{user.email}</p>
+          <p className="text-xs text-secondary-500 dark:text-gray-400">{user.email}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs mb-3">
         <div>
-          <span className="text-secondary-500">Role:</span>
+          <span className="text-secondary-500 dark:text-gray-400">Role:</span>
           <span className="ml-1 font-medium text-secondary-900 dark:text-white">
             {user.role ? formatRole(user.role) : '-'}
           </span>
         </div>
         <div>
-          <span className="text-secondary-500">Status:</span>
+          <span className="text-secondary-500 dark:text-gray-400">Status:</span>
           <span className={`ml-1 font-medium ${user.is_active ? 'text-green-600' : 'text-red-500'}`}>
             {user.is_active ? 'Active' : 'Inactive'}
           </span>
         </div>
         <div>
-          <span className="text-secondary-500">Joined:</span>
+          <span className="text-secondary-500 dark:text-gray-400">Joined:</span>
           <span className="ml-1 font-medium text-secondary-900 dark:text-white">
             {user.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
           </span>
         </div>
         <div>
-          <span className="text-secondary-500">Tier:</span>
+          <span className="text-secondary-500 dark:text-gray-400">Tier:</span>
           <span className="ml-1 font-medium text-secondary-900 dark:text-white capitalize">
             {user.tier ?? '-'}
           </span>
@@ -366,8 +366,8 @@ export default function UsersListPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="card py-3 px-4">
           <div className="flex items-center gap-2">
-            <Users size={16} className="text-secondary-500" />
-            <p className="text-secondary-500 text-xs font-medium">Total Users</p>
+            <Users size={16} className="text-secondary-500 dark:text-gray-400" />
+            <p className="text-secondary-500 dark:text-gray-400 text-xs font-medium">Total Users</p>
           </div>
           <p className="text-2xl font-bold text-secondary-900 dark:text-white mt-1">
             {isLoading ? '-' : stats.total}
@@ -511,7 +511,7 @@ export default function UsersListPage() {
 
         {hasActiveFilters && (
           <div className="mt-3 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-secondary-500">Active filters:</span>
+            <span className="text-xs text-secondary-500 dark:text-gray-400">Active filters:</span>
             {statusFilter !== 'all' && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900 text-primary-700 text-xs font-medium">
                 Status: {statusFilter}
@@ -712,7 +712,7 @@ export default function UsersListPage() {
                                 {user.tier}
                               </span>
                             ) : (
-                              <span className="text-xs text-secondary-400">-</span>
+                              <span className="text-xs text-secondary-400 dark:text-gray-500">-</span>
                             )}
                           </td>
                           <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -722,7 +722,7 @@ export default function UsersListPage() {
                                 className="p-1.5 hover:bg-gray-100 dark:hover:bg-secondary-600 rounded transition-all"
                                 title="View user"
                               >
-                                <Eye size={16} className="text-secondary-500" />
+                                <Eye size={16} className="text-secondary-500 dark:text-gray-400" />
                               </button>
                               <button
                                 onClick={() => {
@@ -731,7 +731,7 @@ export default function UsersListPage() {
                                 className="p-1.5 hover:bg-gray-100 dark:hover:bg-secondary-600 rounded transition-all"
                                 title="Email user"
                               >
-                                <Mail size={16} className="text-secondary-500" />
+                                <Mail size={16} className="text-secondary-500 dark:text-gray-400" />
                               </button>
                             </div>
                           </td>

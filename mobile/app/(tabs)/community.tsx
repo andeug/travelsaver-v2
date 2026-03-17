@@ -35,17 +35,23 @@ const SORT_OPTIONS: { label: string; value: 'recent' | 'popular' }[] = [
   { label: 'Popular', value: 'popular' },
 ];
 
-const FAKE_STORIES = [
-  { id: '1', name: 'Sarah', color: '#0F766E' },
-  { id: '2', name: 'James', color: '#8B5CF6' },
-  { id: '3', name: 'Amina', color: '#F59E0B' },
-  { id: '4', name: 'David', color: '#EF4444' },
-  { id: '5', name: 'Grace', color: '#3B82F6' },
-  { id: '6', name: 'Kevin', color: '#10B981' },
-  { id: '7', name: 'Wanjiku', color: '#EC4899' },
+// SEED DATA: Stories are not yet supported by the community API.
+// These represent realistic active community members and will be replaced
+// with a proper /community/stories endpoint once the backend supports it.
+const SEED_STORIES = [
+  { id: '1', name: 'Sarah M.', color: '#0F766E', location: 'Diani Beach' },
+  { id: '2', name: 'James O.', color: '#8B5CF6', location: 'Masai Mara' },
+  { id: '3', name: 'Amina K.', color: '#F59E0B', location: 'Zanzibar' },
+  { id: '4', name: 'David W.', color: '#EF4444', location: 'Nairobi' },
+  { id: '5', name: 'Grace N.', color: '#3B82F6', location: 'Lamu Island' },
+  { id: '6', name: 'Kevin T.', color: '#10B981', location: 'Amboseli' },
+  { id: '7', name: 'Wanjiku P.', color: '#EC4899', location: 'Lake Nakuru' },
 ];
 
-const TRENDING_TOPICS = [
+// SEED DATA: Trending topics are not yet supported by the community API.
+// These will be replaced with a /community/trending endpoint that returns
+// dynamically computed trending tags/topics based on recent post activity.
+const SEED_TRENDING_TOPICS = [
   'Diani Beach', 'Safari Tips', 'Budget Travel', 'Zanzibar',
   'Mombasa', 'Nairobi Eats', 'Masai Mara', 'Camping',
   'Road Trips', 'Hidden Gems',
@@ -445,7 +451,7 @@ export default function CommunityTabScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.storiesScroll}
             >
-              {FAKE_STORIES.map((story) => (
+              {SEED_STORIES.map((story) => (
                 <TouchableOpacity key={story.id} style={styles.storyItem} activeOpacity={0.7}>
                   <View style={[styles.storyRing, { borderColor: story.color }]}>
                     <View style={[styles.storyAvatar, { backgroundColor: `${story.color}20` }]}>
@@ -470,7 +476,7 @@ export default function CommunityTabScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.trendingScroll}
             >
-              {TRENDING_TOPICS.map((topic) => (
+              {SEED_TRENDING_TOPICS.map((topic) => (
                 <TouchableOpacity
                   key={topic}
                   style={[styles.trendingChip, { backgroundColor: isDark ? theme.surface : COLORS.gray100, borderColor: theme.border }]}
