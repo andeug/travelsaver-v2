@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Plane, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react'
+import { Plane, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react'
 
 export function Footer() {
   const [email, setEmail] = useState('')

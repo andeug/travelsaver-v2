@@ -33,14 +33,7 @@ TEST_DATABASE_URL = os.getenv(
 )
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def engine():
     eng = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
     import app.models  # noqa: F401
@@ -90,7 +83,7 @@ def _unique_email(prefix: str) -> str:
 async def test_user(db: AsyncSession) -> User:
     user = User(
         email=_unique_email("testuser"),
-        hashed_password=hash_password("Test@123456"),
+        hashed_password=hash_password("Password123!"),
         first_name="Test",
         last_name="User",
         role=UserRole.USER,
@@ -111,7 +104,7 @@ async def test_user(db: AsyncSession) -> User:
 async def test_user2(db: AsyncSession) -> User:
     user = User(
         email=_unique_email("testuser2"),
-        hashed_password=hash_password("Test@123456"),
+        hashed_password=hash_password("Password123!"),
         first_name="Jane",
         last_name="Doe",
         role=UserRole.USER,
@@ -130,7 +123,7 @@ async def test_user2(db: AsyncSession) -> User:
 async def admin_user(db: AsyncSession) -> User:
     user = User(
         email=_unique_email("admin"),
-        hashed_password=hash_password("Admin@123456"),
+        hashed_password=hash_password("Admin123!"),
         first_name="Admin",
         last_name="User",
         role=UserRole.SUPER_ADMIN,
@@ -149,7 +142,7 @@ async def admin_user(db: AsyncSession) -> User:
 async def staff_user(db: AsyncSession) -> User:
     user = User(
         email=_unique_email("support"),
-        hashed_password=hash_password("Support@123456"),
+        hashed_password=hash_password("Support123!"),
         first_name="Support",
         last_name="Agent",
         role=UserRole.SUPPORT_AGENT,

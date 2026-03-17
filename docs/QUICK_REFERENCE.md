@@ -88,7 +88,7 @@ curl "http://localhost:8000/api/v1/destinations?limit=5"
 
 ### Search
 ```bash
-curl "http://localhost:8000/api/v1/search?q=kenya&type=destinations"
+curl "http://localhost:8000/api/v1/search?q=kenya&type=destination"
 ```
 
 ### Top Up Wallet (M-Pesa)

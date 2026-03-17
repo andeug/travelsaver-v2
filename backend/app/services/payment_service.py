@@ -118,7 +118,7 @@ class PaymentService:
 
     async def process_refund(self, transaction_id: str, amount: float, reason: str, staff_id: str = None) -> PaymentResult:
         from app.models.payment import PaymentTransaction
-        from app.models.savings import Wallet, WalletTransaction
+        from app.models.savings import Wallet, WalletTransaction, WalletTransactionType
         from app.models.user import ActivityLog
 
         stmt = select(PaymentTransaction).where(PaymentTransaction.id == uuid.UUID(transaction_id))
@@ -140,7 +140,7 @@ class PaymentService:
 
             wallet_txn = WalletTransaction(
                 wallet_id=wallet.id,
-                type="refund",
+                type=WalletTransactionType.REFUND,
                 amount=refund_amount,
                 balance_after=wallet.balance,
                 description=f"Refund: {reason}",
@@ -284,7 +284,7 @@ class PaymentService:
         )
 
     async def _process_wallet(self, request: PaymentRequest, reference: str) -> PaymentResult:
-        from app.models.savings import Wallet, WalletTransaction
+        from app.models.savings import Wallet, WalletTransaction, WalletTransactionType
 
         wallet_stmt = select(Wallet).where(Wallet.user_id == uuid.UUID(request.user_id))
         result = await self.db.execute(wallet_stmt)
@@ -311,7 +311,7 @@ class PaymentService:
 
         txn = WalletTransaction(
             wallet_id=wallet.id,
-            type="payment",
+            type=WalletTransactionType.PAYMENT,
             amount=-request.amount,
             balance_after=wallet.balance,
             description=request.description,

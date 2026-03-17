@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Search, AlertCircle, Clock, Loader2 } from 'lucide-react'
+import { Search, AlertCircle, Loader2 } from 'lucide-react'
 import { supportApi } from '../../services/api'
 
 export default function TicketsListPage() {

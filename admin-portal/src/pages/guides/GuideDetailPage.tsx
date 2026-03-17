@@ -1,16 +1,12 @@
-import React from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Star,
   MapPin,
-  Users,
-  Calendar,
   DollarSign,
   Loader2,
   Clock,
-  Globe,
 } from 'lucide-react'
 import { guidesApi } from '../../services/api'
 

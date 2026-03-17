@@ -1,4 +1,3 @@
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   AreaChart,
@@ -19,7 +18,6 @@ import {
   Briefcase,
   DollarSign,
   PiggyBank,
-  MessageSquare,
   Zap,
   ArrowRight,
   Loader2,

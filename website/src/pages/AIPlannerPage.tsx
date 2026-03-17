@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Send, MapPin, DollarSign, Calendar, Users, Sparkles } from 'lucide-react'
+import { Send, Sparkles } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { aiApi } from '../services/api'
 

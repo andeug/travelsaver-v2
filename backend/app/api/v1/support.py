@@ -158,7 +158,7 @@ async def create_ticket(
 ):
     """Create a support ticket."""
     # Generate ticket number
-    ticket_num = f"TK{datetime.now().strftime('%Y%m%d')}{current_user.id.hex[:6].upper()}"
+    ticket_num = f"TK{datetime.now().strftime('%Y%m%d')}{uuid.uuid4().hex[:6].upper()}"
 
     ticket = Ticket(
         user_id=current_user.id,
@@ -202,8 +202,17 @@ async def list_tickets(
     if category:
         stmt = stmt.where(Ticket.category == category)
 
-    # Count total
-    count_result = await db.execute(select(func.count(Ticket.id)))
+    # Count total (apply same user filter)
+    count_stmt = select(func.count(Ticket.id))
+    if not current_user.is_staff:
+        count_stmt = count_stmt.where(Ticket.user_id == current_user.id)
+    if status:
+        count_stmt = count_stmt.where(Ticket.status == status)
+    if priority:
+        count_stmt = count_stmt.where(Ticket.priority == priority)
+    if category:
+        count_stmt = count_stmt.where(Ticket.category == category)
+    count_result = await db.execute(count_stmt)
     total = count_result.scalar()
 
     stmt = stmt.order_by(desc(Ticket.created_at)).offset(skip).limit(limit)

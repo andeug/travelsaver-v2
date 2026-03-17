@@ -190,7 +190,7 @@ export default function ProfileScreen() {
             >
               <View style={styles.menuItemContent}>
                 <MaterialCommunityIcons
-                  name={item.icon}
+                  name={item.icon as any}
                   size={24}
                   color={COLORS.primary}
                   style={styles.menuIcon}

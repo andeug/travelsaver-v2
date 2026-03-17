@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { authApi } from '../services/api'
 
 export interface User {
@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const fetchMe = useCallback(async (token: string) => {
+  const fetchMe = useCallback(async (_token: string) => {
     try {
       const response = await authApi.me()
       const data = response.data

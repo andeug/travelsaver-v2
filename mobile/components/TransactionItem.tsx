@@ -37,7 +37,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   return (
     <View style={styles.container}>
       <View style={[styles.iconContainer, { backgroundColor: `${iconColor}20` }]}>
-        <MaterialCommunityIcons name={icon} size={24} color={iconColor} />
+        <MaterialCommunityIcons name={icon as any} size={24} color={iconColor} />
       </View>
 
       <View style={styles.content}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   MessageSquare,
@@ -7,14 +7,11 @@ import {
   Video,
   MoreVertical,
   Loader2,
-  Bell,
-  BellRing,
   Check,
   X,
   Clock,
   Users,
   MessageCircle,
-  ChevronRight,
   Volume2,
   VolumeX,
   AlertCircle,
@@ -193,10 +190,12 @@ export default function LiveChatPage() {
 
   const { data: messagesData, isLoading: messagesLoading } = useQuery({
     queryKey: ['chat-messages', selectedSessionId],
-    queryFn: () =>
-      selectedSessionId
-        ? supportApi.getChatMessages(selectedSessionId)
-        : Promise.resolve({ data: [] }),
+    queryFn: async () => {
+      if (selectedSessionId) {
+        return supportApi.getChatMessages(selectedSessionId)
+      }
+      return { data: [] } as any
+    },
     enabled: !!selectedSessionId,
     refetchInterval: 3000,
   })

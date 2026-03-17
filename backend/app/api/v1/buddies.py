@@ -71,6 +71,13 @@ async def accept_match(match_id: str, current_user: User = Depends(get_current_u
     match = result.scalars().first()
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
+    # Fetch the originating request to determine the requesting user
+    req_stmt = select(TravelBuddyRequest).where(TravelBuddyRequest.id == match.request_id)
+    req_result = await db.execute(req_stmt)
+    buddy_request = req_result.scalars().first()
+    requester_id = buddy_request.user_id if buddy_request else None
+    if current_user.id != requester_id and current_user.id != match.matched_user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
     match.status = "accepted"
     return {"message": "Match accepted"}
 
@@ -82,6 +89,13 @@ async def decline_match(match_id: str, current_user: User = Depends(get_current_
     match = result.scalars().first()
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
+    # Fetch the originating request to determine the requesting user
+    req_stmt = select(TravelBuddyRequest).where(TravelBuddyRequest.id == match.request_id)
+    req_result = await db.execute(req_stmt)
+    buddy_request = req_result.scalars().first()
+    requester_id = buddy_request.user_id if buddy_request else None
+    if current_user.id != requester_id and current_user.id != match.matched_user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
     match.status = "declined"
     return {"message": "Match declined"}
 

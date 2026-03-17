@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.security import decode_token, oauth2_scheme
@@ -37,8 +38,9 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Query user from database
-    stmt = select(User).where(User.id == user_uuid)
+    # Query user from database, eagerly loading profile to avoid
+    # MissingGreenlet errors when accessing current_user.profile in async context
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == user_uuid)
     result = await db.execute(stmt)
     user = result.scalars().first()
 

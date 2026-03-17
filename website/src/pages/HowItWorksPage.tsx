@@ -1,4 +1,3 @@
-import React from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle, Users, TrendingUp, Zap } from 'lucide-react'
 

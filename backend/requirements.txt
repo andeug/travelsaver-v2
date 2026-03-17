@@ -40,3 +40,8 @@ aiofiles==23.2.1
 # 2FA
 pyotp==2.9.0
 qrcode[pil]==7.4.2
+
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=1.0.0
+httpx==0.25.1

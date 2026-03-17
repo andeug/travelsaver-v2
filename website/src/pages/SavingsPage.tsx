@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { Plus, Target, TrendingUp, Calendar, Check, Loader2 } from 'lucide-react'
+import { Plus, Target, Calendar, Check, Loader2 } from 'lucide-react'
 import { savingsApi } from '../services/api'
 
 export function SavingsPage() {

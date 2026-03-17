@@ -267,6 +267,60 @@ async def list_rewards(
     }
 
 
+# Endpoints - User Rewards (Redemption)
+@router.get("/my-rewards")
+async def get_my_rewards(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    used_only: Optional[bool] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get current user's redeemed rewards."""
+    stmt = select(UserReward).where(UserReward.user_id == current_user.id)
+
+    if used_only is not None:
+        stmt = stmt.where(UserReward.is_used == used_only)
+
+    # Count total
+    count_result = await db.execute(
+        select(func.count(UserReward.id)).where(
+            UserReward.user_id == current_user.id
+        )
+    )
+    total = count_result.scalar()
+
+    stmt = stmt.order_by(desc(UserReward.redeemed_at)).offset(skip).limit(limit)
+    result = await db.execute(stmt)
+    user_rewards = result.scalars().all()
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(ur) for ur in user_rewards],
+    }
+
+
+@router.get("/balance", response_model=dict)
+async def get_points_balance(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get user's points balance."""
+    if not current_user.profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User profile not found",
+        )
+
+    return {
+        "points_balance": current_user.profile.points_balance,
+        "tier": current_user.profile.tier,
+        "total_savings": current_user.profile.total_savings,
+    }
+
+
 @router.get("/{reward_id}")
 async def get_reward(
     reward_id: UUID,
@@ -335,41 +389,6 @@ async def delete_reward(
     await db.commit()
 
     return None
-
-
-# Endpoints - User Rewards (Redemption)
-@router.get("/my-rewards")
-async def get_my_rewards(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    used_only: Optional[bool] = None,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Get current user's redeemed rewards."""
-    stmt = select(UserReward).where(UserReward.user_id == current_user.id)
-
-    if used_only is not None:
-        stmt = stmt.where(UserReward.is_used == used_only)
-
-    # Count total
-    count_result = await db.execute(
-        select(func.count(UserReward.id)).where(
-            UserReward.user_id == current_user.id
-        )
-    )
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(UserReward.redeemed_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    user_rewards = result.scalars().all()
-
-    return {
-        "total": total,
-        "skip": skip,
-        "limit": limit,
-        "items": [to_dict(ur) for ur in user_rewards],
-    }
 
 
 @router.post("/redeem/{reward_id}", status_code=status.HTTP_201_CREATED)
@@ -471,22 +490,3 @@ async def use_reward(
     await db.commit()
 
     return {"message": "Reward marked as used"}
-
-
-@router.get("/balance", response_model=dict)
-async def get_points_balance(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Get user's points balance."""
-    if not current_user.profile:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User profile not found",
-        )
-
-    return {
-        "points_balance": current_user.profile.points_balance,
-        "tier": current_user.profile.tier,
-        "total_savings": current_user.profile.total_savings,
-    }

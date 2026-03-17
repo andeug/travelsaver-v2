@@ -51,12 +51,17 @@ async def list_groups(current_user: User = Depends(get_current_user), db: AsyncS
 
 
 @router.get("/{group_id}")
-async def get_group(group_id: str, db: AsyncSession = Depends(get_db)):
+async def get_group(group_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     stmt = select(GroupSavingsGoal).where(GroupSavingsGoal.id == uuid.UUID(group_id))
     result = await db.execute(stmt)
     group = result.scalars().first()
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
+    member_check = await db.execute(
+        select(GroupMember).where(GroupMember.group_id == group.id, GroupMember.user_id == current_user.id)
+    )
+    if not member_check.scalars().first():
+        raise HTTPException(status_code=403, detail="Not a member of this group")
     members_stmt = select(GroupMember, User.first_name, User.last_name).join(User, GroupMember.user_id == User.id).where(GroupMember.group_id == group.id)
     members_result = await db.execute(members_stmt)
     members = [{"user_id": str(m[0].user_id), "name": f"{m[1]} {m[2]}", "role": m[0].role, "contributed": m[0].contributed_amount} for m in members_result.all()]

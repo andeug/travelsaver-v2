@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
+from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.models.user import User, UserProfile, ActivityLog, UserRole
@@ -16,12 +17,23 @@ from app.api.deps import get_current_user, require_role
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-def to_dict(obj):
-    """Convert SQLAlchemy ORM object to dict."""
+def to_dict(obj, exclude: set = None):
+    """Convert SQLAlchemy ORM object to dict.
+
+    Args:
+        obj: SQLAlchemy model instance.
+        exclude: Optional set of column names to omit from the output.
+                 Always omits 'hashed_password' to prevent accidental exposure.
+    """
     if obj is None:
         return None
+    # hashed_password is unconditionally excluded regardless of the caller's
+    # exclude argument to ensure it is never leaked through this helper.
+    _exclude = {"hashed_password"} | (exclude or set())
     d = {}
     for c in obj.__table__.columns:
+        if c.name in _exclude:
+            continue
         val = getattr(obj, c.name)
         if hasattr(val, 'isoformat'):
             val = val.isoformat()
@@ -135,10 +147,14 @@ async def update_my_profile(
             setattr(profile, field, value)
 
     await db.commit()
-    await db.refresh(current_user)
 
-    d = to_dict(current_user)
-    d["profile"] = to_dict(current_user.profile) if current_user.profile else None
+    # Re-query with eager loading to avoid MissingGreenlet on profile access
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == current_user.id)
+    result = await db.execute(stmt)
+    refreshed_user = result.scalars().first()
+
+    d = to_dict(refreshed_user)
+    d["profile"] = to_dict(refreshed_user.profile) if refreshed_user.profile else None
     return d
 
 
@@ -149,7 +165,7 @@ async def get_user(
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get user details (admin only)."""
-    stmt = select(User).where(User.id == user_id)
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == user_id)
     result = await db.execute(stmt)
     user = result.scalars().first()
 
@@ -267,9 +283,10 @@ async def get_user_activity(
 async def get_user_profile(
     user_id: UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Get user profile."""
-    stmt = select(User).where(User.id == user_id)
+    """Get user profile. Returns full profile for own user, limited public fields for others."""
+    stmt = select(User).options(selectinload(User.profile)).where(User.id == user_id)
     result = await db.execute(stmt)
     user = result.scalars().first()
 
@@ -285,7 +302,17 @@ async def get_user_profile(
             detail="User profile not found",
         )
 
-    return to_dict(user.profile)
+    if user_id == current_user.id:
+        return to_dict(user.profile)
+
+    # For other users, return only public fields
+    return {
+        "user_id": str(user.id),
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "country": user.profile.country,
+        "city": user.profile.city,
+    }
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

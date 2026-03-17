@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X, LogOut, User, Settings, Plane } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -54,10 +54,10 @@ export function Header() {
                 >
                   <img
                     src={user.avatar}
-                    alt={user.name}
+                    alt={`${user.first_name} ${user.last_name}`}
                     className="w-8 h-8 rounded-full"
                   />
-                  <span className="hidden sm:inline text-sm font-medium">{user.name}</span>
+                  <span className="hidden sm:inline text-sm font-medium">{user.first_name} {user.last_name}</span>
                 </button>
 
                 {/* User Dropdown */}

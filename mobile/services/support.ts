@@ -34,7 +34,7 @@ export interface CreateTicketRequest {
 export interface ChatSession {
   id: string;
   user_id: string;
-  status: 'active' | 'closed';
+  status: 'active' | 'waiting' | 'closed';
   agent_name?: string;
   rating?: number;
   created_at: string;
@@ -46,6 +46,7 @@ export interface ChatMessage {
   session_id: string;
   sender_id: string;
   sender?: 'user' | 'agent' | 'system';
+  sender_name?: string;
   content: string;
   message_type?: string;
   created_at: string;

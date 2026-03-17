@@ -1,22 +1,41 @@
 """Payment gateway API endpoints for M-Pesa, Card, PayPal, and Bank Transfer."""
 import uuid
 import json
+import hmac
+import hashlib
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.api.deps import get_current_user, get_current_staff, require_role
 from app.models.user import User, UserRole, ActivityLog
-from app.models.savings import Wallet, WalletTransaction
+from app.models.savings import Wallet, WalletTransaction, WalletTransactionType
 from app.models.payment import PaymentTransaction, PaymentMethod
 from app.services.payment_service import PaymentService, PaymentGateway, PaymentRequest
 
 router = APIRouter(prefix="/payments", tags=["payments"])
+
+
+# --- Webhook signature verification ---
+def _verify_webhook_signature(body: bytes, signature: str) -> bool:
+    """Verify HMAC-SHA256 webhook signature using the app SECRET_KEY.
+
+    In production, replace SECRET_KEY with the real gateway-specific webhook
+    secret (e.g. STRIPE_WEBHOOK_SECRET for Stripe, a Safaricom-issued secret
+    for M-Pesa, etc.).  The signature is expected to be the hex digest of
+    HMAC-SHA256(secret, raw_request_body).
+    """
+    if not signature:
+        return False
+    key = settings.SECRET_KEY.encode()
+    expected = hmac.new(key, body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
 
 
 # --- Schemas ---
@@ -73,7 +92,7 @@ async def _credit_wallet(db: AsyncSession, user_id, amount: float, reference: st
     wallet.balance += amount
     wallet.total_deposited += amount
     txn = WalletTransaction(
-        wallet_id=wallet.id, type="top_up", amount=amount,
+        wallet_id=wallet.id, type=WalletTransactionType.TOP_UP, amount=amount,
         balance_after=wallet.balance, description=description,
         reference=reference,
     )
@@ -120,8 +139,18 @@ async def mpesa_stk_push(
 
 
 @router.post("/mpesa/callback")
-async def mpesa_callback(data: dict):
-    """M-Pesa callback webhook (no auth, simulated)."""
+async def mpesa_callback(request: Request):
+    """M-Pesa callback webhook.
+
+    In DEBUG mode unsigned requests are accepted for local development.
+    In production the caller (Safaricom gateway) must supply a valid
+    X-Webhook-Signature header (HMAC-SHA256 of the raw body keyed with
+    SECRET_KEY, or the real gateway-specific secret once configured).
+    """
+    body = await request.body()
+    signature = request.headers.get("X-Webhook-Signature", "")
+    if not settings.DEBUG and not _verify_webhook_signature(body, signature):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
     return {"ResultCode": 0, "ResultDesc": "Success"}
 
 
@@ -224,7 +253,18 @@ async def paypal_create_order(
 
 
 @router.post("/paypal/capture")
-async def paypal_capture(order_id: str = "", db: AsyncSession = Depends(get_db)):
+async def paypal_capture(request: Request, order_id: str = "", db: AsyncSession = Depends(get_db)):
+    """PayPal capture webhook.
+
+    In DEBUG mode unsigned requests are accepted for local development.
+    In production the PayPal gateway must supply a valid
+    X-Webhook-Signature header (HMAC-SHA256 of the raw body keyed with
+    SECRET_KEY, or the real PayPal webhook ID once configured).
+    """
+    body = await request.body()
+    signature = request.headers.get("X-Webhook-Signature", "")
+    if not settings.DEBUG and not _verify_webhook_signature(body, signature):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
     return {"status": "completed", "order_id": order_id}
 
 
@@ -359,7 +399,7 @@ async def admin_adjust(
     wallet.balance += request.amount
     ref = f"TS-ADJ-{uuid.uuid4().hex[:8].upper()}"
     txn = WalletTransaction(
-        wallet_id=wallet.id, type="top_up" if request.amount > 0 else "payment",
+        wallet_id=wallet.id, type=WalletTransactionType.TOP_UP if request.amount > 0 else WalletTransactionType.PAYMENT,
         amount=request.amount, balance_after=wallet.balance,
         description=f"Admin adjustment: {request.reason}", reference=ref,
     )

@@ -1,4 +1,3 @@
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CreditCard, TrendingDown, Send, Plus, Loader2 } from 'lucide-react'
 import { walletApi } from '../../services/api'

@@ -102,7 +102,7 @@ async def test_refresh_invalid_token(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_change_password(client: AsyncClient, test_user: User):
     headers = auth_headers(test_user)
-    resp = await client.post("/api/v1/auth/change-password", headers=headers, json={"old_password": "Test@123456", "new_password": "NewPass@789"})
+    resp = await client.post("/api/v1/auth/change-password", headers=headers, json={"old_password": "Password123!", "new_password": "NewPass@789"})
     assert resp.status_code == 200
 
 

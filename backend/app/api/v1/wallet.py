@@ -5,7 +5,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 
@@ -77,12 +77,12 @@ class WalletResponse(BaseModel):
 
 
 class TopUpRequest(BaseModel):
-    amount: float
+    amount: float = Field(gt=0)
     payment_method: str = "card"
 
 
 class PaymentRequest(BaseModel):
-    amount: float
+    amount: float = Field(gt=0)
     description: Optional[str] = None
     reference: Optional[str] = None
 
@@ -90,7 +90,7 @@ class PaymentRequest(BaseModel):
 class TransferRequest(BaseModel):
     recipient_user_id: Optional[UUID] = None
     recipient_email: Optional[str] = None
-    amount: float
+    amount: float = Field(gt=0)
     description: Optional[str] = None
 
 

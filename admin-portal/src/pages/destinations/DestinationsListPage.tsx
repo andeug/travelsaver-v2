@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Search, MapPin, Star, Users, Loader2 } from 'lucide-react'
+import { Search, MapPin, Star, Loader2 } from 'lucide-react'
 import { destinationsApi } from '../../services/api'
 
 export default function DestinationsListPage() {

@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Star, MapPin, Umbrella, Shield, Calendar, ChevronLeft, Heart, Share2, Loader2 } from 'lucide-react'
+import { Star, MapPin, Umbrella, Shield, ChevronLeft, Heart, Share2, Loader2 } from 'lucide-react'
 import { destinationsApi, wishlistApi } from '../services/api'
 
 export function DestinationDetailPage() {

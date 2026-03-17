@@ -1,4 +1,3 @@
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Brain, TrendingUp, AlertCircle, Lightbulb, ArrowRight, Loader2 } from 'lucide-react'
 import { analyticsApi } from '../../services/api'

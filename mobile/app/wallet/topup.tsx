@@ -145,7 +145,7 @@ export default function TopUpScreen() {
               onPress={() => setSelectedMethod(method.id)}
             >
               <MaterialCommunityIcons
-                name={method.icon}
+                name={method.icon as any}
                 size={24}
                 color={
                   selectedMethod === method.id

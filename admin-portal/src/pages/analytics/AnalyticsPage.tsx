@@ -1,4 +1,3 @@
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   LineChart,
@@ -15,7 +14,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { TrendingUp, Users, Zap, Loader2, AlertCircle } from 'lucide-react'
+import { TrendingUp, Users, Zap, Loader2 } from 'lucide-react'
 import { analyticsApi } from '../../services/api'
 
 const defaultLineData: any[] = []

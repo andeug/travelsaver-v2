@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Zap, Target, DollarSign, MapPin, Star, TrendingUp, Users, Smartphone, ChevronRight } from 'lucide-react'
+import { ArrowRight, Zap, Target, DollarSign, MapPin, Star, Smartphone, ChevronRight } from 'lucide-react'
 import { destinationsApi } from '../services/api'
 
 export function HomePage() {

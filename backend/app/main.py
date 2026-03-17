@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 import logging
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -11,6 +11,7 @@ from starlette.responses import Response
 
 from app.core.database import init_db
 from app.core.config import settings
+from app.core.security import decode_token
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,19 @@ async def health_check():
 
 # Metrics endpoint
 @app.get("/metrics")
-async def metrics():
+async def metrics(token: str = Query(None)):
+    """Prometheus metrics endpoint.
+
+    In DEBUG mode the endpoint is open for local scraping.
+    In production a valid token query parameter is required:
+      GET /metrics?token=<first-16-chars-of-SECRET_KEY>
+    Configure Prometheus with:
+      params:
+        token: ["<token>"]
+    """
+    expected_token = settings.SECRET_KEY[:16]
+    if not settings.DEBUG and (not token or token != expected_token):
+        raise HTTPException(status_code=403, detail="Forbidden")
     return Response(
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST
@@ -100,7 +113,21 @@ connected_clients = {}
 
 
 @app.websocket("/ws/chat/{session_id}")
-async def websocket_endpoint(websocket: WebSocket, session_id: str):
+async def websocket_endpoint(websocket: WebSocket, session_id: str, token: str = Query(None)):
+    # Verify authentication
+    if not token:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+    try:
+        payload = decode_token(token)
+        user_id = payload.get("sub")
+        if not user_id:
+            await websocket.close(code=4001, reason="Invalid token")
+            return
+    except Exception:
+        await websocket.close(code=4001, reason="Invalid token")
+        return
+
     await websocket.accept()
     if session_id not in connected_clients:
         connected_clients[session_id] = []

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Trash2, Ban, MessageCircle, CheckCircle, Star, Loader2 } from 'lucide-react'
 import { communityApi } from '../../services/api'

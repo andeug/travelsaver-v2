@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, MapPin, Users, Calendar, Hotel, Plane, Car, Shield, Loader2 } from 'lucide-react'
+import { Check, ChevronRight, MapPin, Users, Calendar, Loader2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { bookingsApi, walletApi, destinationsApi } from '../services/api'

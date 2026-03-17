@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Upload, Trash2, Download, Search, Loader2 } from 'lucide-react'
 import { cmsApi } from '../../services/api'

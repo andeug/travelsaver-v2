@@ -8,7 +8,6 @@ import {
   Wallet,
   BookOpen,
   MapPin,
-  LifeBuoy,
   Ticket,
   HelpCircle,
   MessageCircle,

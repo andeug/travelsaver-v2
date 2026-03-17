@@ -31,6 +31,22 @@ from app.models.enterprise import (
 
 now = datetime.now(timezone.utc)
 
+# Deterministic customer tiers matching documentation
+CUSTOMER_TIERS = {
+    "john@example.com": "silver",
+    "jane@example.com": "gold",
+    "peter@example.com": "bronze",
+    "mary@example.com": "platinum",
+    "david@example.com": "bronze",
+    "sarah.customer@example.com": "silver",
+    "james@example.com": "bronze",
+    "lucy@example.com": "gold",
+    "tom@example.com": "bronze",
+    "grace@example.com": "silver",
+    "daniel@example.com": "bronze",
+    "faith@example.com": "bronze",
+}
+
 
 def ref_booking():
     return f"TS-{''.join(random.choices(string.ascii_uppercase + string.digits, k=8))}"
@@ -57,26 +73,26 @@ async def seed_database(session: AsyncSession):
 
     # ========== USERS ==========
     users_data = [
-        ("admin@travelsaver.com", "Admin@123456", "Andrew", "Simiyu", UserRole.SUPER_ADMIN),
-        ("support@travelsaver.com", "Support@123456", "Grace", "Wanjiku", UserRole.SUPPORT_AGENT),
-        ("content@travelsaver.com", "Content@123456", "Brian", "Otieno", UserRole.CONTENT_MANAGER),
-        ("analyst@travelsaver.com", "Analyst@123456", "Faith", "Muthoni", UserRole.DATA_ANALYST),
-        ("guide.manager@travelsaver.com", "Guide@123456", "Daniel", "Kipchoge", UserRole.GUIDE_MANAGER),
-        ("finance@travelsaver.com", "Finance@123456", "Mercy", "Chebet", UserRole.FINANCE_MANAGER),
-        ("demo@travelsaver.com", "Demo@123456", "James", "Kamau", UserRole.USER),
-        ("jane@example.com", "User@123456", "Jane", "Achieng", UserRole.USER),
-        ("peter@example.com", "User@123456", "Peter", "Mwangi", UserRole.USER),
-        ("sarah@example.com", "User@123456", "Sarah", "Wambui", UserRole.USER),
-        ("alex@example.com", "User@123456", "Alex", "Odhiambo", UserRole.USER),
-        ("lucy@example.com", "User@123456", "Lucy", "Njeri", UserRole.USER),
-        ("mark@example.com", "User@123456", "Mark", "Kimani", UserRole.USER),
-        ("diana@example.com", "User@123456", "Diana", "Atieno", UserRole.USER),
-        ("samuel@example.com", "User@123456", "Samuel", "Mutua", UserRole.USER),
-        ("nancy@example.com", "User@123456", "Nancy", "Wangari", UserRole.USER),
-        ("john@example.com", "User@123456", "John", "Ochieng", UserRole.USER),
-        ("mercy@example.com", "User@123456", "Mercy", "Akinyi", UserRole.USER),
-        ("david@example.com", "User@123456", "David", "Njoroge", UserRole.USER),
-        ("esther@example.com", "User@123456", "Esther", "Wanjiru", UserRole.USER),
+        ("admin@travelsaver.com", "Admin123!", "Andrew", "Simiyu", UserRole.SUPER_ADMIN),
+        ("sarah@travelsaver.com", "Admin123!", "Sarah", "Omondi", UserRole.ADMIN),
+        ("mike@travelsaver.com", "Admin123!", "Mike", "Ndung'u", UserRole.ADMIN),
+        ("support@travelsaver.com", "Support123!", "Grace", "Wanjiku", UserRole.SUPPORT_AGENT),
+        ("support2@travelsaver.com", "Support123!", "Brian", "Otieno", UserRole.SUPPORT_AGENT),
+        ("analyst@travelsaver.com", "Analyst123!", "Faith", "Muthoni", UserRole.DATA_ANALYST),
+        ("guide.mgr@travelsaver.com", "Guide123!", "Daniel", "Kipchoge", UserRole.GUIDE_MANAGER),
+        ("finance@travelsaver.com", "Finance123!", "Mercy", "Chebet", UserRole.FINANCE_MANAGER),
+        ("john@example.com", "Password123!", "John", "Ochieng", UserRole.USER),
+        ("jane@example.com", "Password123!", "Jane", "Achieng", UserRole.USER),
+        ("peter@example.com", "Password123!", "Peter", "Mwangi", UserRole.USER),
+        ("mary@example.com", "Password123!", "Mary", "Wambui", UserRole.USER),
+        ("david@example.com", "Password123!", "David", "Njoroge", UserRole.USER),
+        ("sarah.customer@example.com", "Password123!", "Sarah", "Wambui", UserRole.USER),
+        ("james@example.com", "Password123!", "James", "Kamau", UserRole.USER),
+        ("lucy@example.com", "Password123!", "Lucy", "Njeri", UserRole.USER),
+        ("tom@example.com", "Password123!", "Tom", "Odhiambo", UserRole.USER),
+        ("grace@example.com", "Password123!", "Grace", "Wangari", UserRole.USER),
+        ("daniel@example.com", "Password123!", "Daniel", "Mutua", UserRole.USER),
+        ("faith@example.com", "Password123!", "Faith", "Akinyi", UserRole.USER),
     ]
 
     users = {}
@@ -97,7 +113,7 @@ async def seed_database(session: AsyncSession):
             phone=phones["Kenya"],
             country="Kenya",
             city=random.choice(["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret"]),
-            tier=random.choice(["bronze", "silver", "gold"]) if role == UserRole.USER else "gold",
+            tier=CUSTOMER_TIERS.get(email, "gold"),
             points_balance=random.randint(100, 15000) if role == UserRole.USER else 0,
             nationality="Kenyan",
         )
@@ -112,11 +128,13 @@ async def seed_database(session: AsyncSession):
     # Staff profiles
     staff_data = [
         ("admin@travelsaver.com", "Executive", "CEO & Founder", "EMP001"),
-        ("support@travelsaver.com", "Customer Support", "Senior Support Agent", "EMP002"),
-        ("content@travelsaver.com", "Marketing", "Content Manager", "EMP003"),
-        ("analyst@travelsaver.com", "Analytics", "Data Analyst", "EMP004"),
-        ("guide.manager@travelsaver.com", "Operations", "Guide Relations Manager", "EMP005"),
-        ("finance@travelsaver.com", "Finance", "Finance Manager", "EMP006"),
+        ("sarah@travelsaver.com", "Executive", "Operations Director", "EMP002"),
+        ("mike@travelsaver.com", "Engineering", "Tech Lead", "EMP003"),
+        ("support@travelsaver.com", "Customer Support", "Senior Support Agent", "EMP004"),
+        ("support2@travelsaver.com", "Customer Support", "Support Agent", "EMP005"),
+        ("analyst@travelsaver.com", "Analytics", "Data Analyst", "EMP006"),
+        ("guide.mgr@travelsaver.com", "Operations", "Guide Relations Manager", "EMP007"),
+        ("finance@travelsaver.com", "Finance", "Finance Manager", "EMP008"),
     ]
     for email, dept, pos, emp_id in staff_data:
         sp = StaffProfile(
@@ -207,25 +225,25 @@ async def seed_database(session: AsyncSession):
     # ========== WALLETS ==========
     wallet_balances = {
         "admin@travelsaver.com": 0,
+        "sarah@travelsaver.com": 0,
+        "mike@travelsaver.com": 0,
         "support@travelsaver.com": 0,
-        "content@travelsaver.com": 0,
+        "support2@travelsaver.com": 0,
         "analyst@travelsaver.com": 0,
-        "guide.manager@travelsaver.com": 0,
+        "guide.mgr@travelsaver.com": 0,
         "finance@travelsaver.com": 0,
-        "demo@travelsaver.com": 125000,
+        "john@example.com": 8500,
         "jane@example.com": 85000,
         "peter@example.com": 45000,
-        "sarah@example.com": 175000,
-        "alex@example.com": 32000,
-        "lucy@example.com": 15000,
-        "mark@example.com": 67000,
-        "diana@example.com": 98000,
-        "samuel@example.com": 22000,
-        "nancy@example.com": 145000,
-        "john@example.com": 8500,
-        "mercy@example.com": 56000,
+        "mary@example.com": 56000,
         "david@example.com": 200000,
-        "esther@example.com": 73000,
+        "sarah.customer@example.com": 175000,
+        "james@example.com": 125000,
+        "lucy@example.com": 15000,
+        "tom@example.com": 67000,
+        "grace@example.com": 98000,
+        "daniel@example.com": 22000,
+        "faith@example.com": 73000,
     }
 
     wallets = {}
@@ -267,31 +285,31 @@ async def seed_database(session: AsyncSession):
 
     # ========== SAVINGS GOALS (25) ==========
     goals_data = [
-        ("demo@travelsaver.com", "Maasai Mara Safari Dream", 60000, 42500, 0),
+        ("james@example.com", "Maasai Mara Safari Dream", 60000, 42500, 0),
         ("jane@example.com", "Zanzibar Honeymoon", 150000, 87000, 1),
         ("peter@example.com", "Kilimanjaro Summit 2026", 200000, 123000, 2),
-        ("sarah@example.com", "Cape Town Family Trip", 300000, 175000, 3),
-        ("alex@example.com", "Gorilla Trekking Rwanda", 180000, 45000, 4),
+        ("sarah.customer@example.com", "Cape Town Family Trip", 300000, 175000, 3),
+        ("mary@example.com", "Gorilla Trekking Rwanda", 180000, 45000, 4),
         ("lucy@example.com", "Diani Beach Weekend", 25000, 25000, 5),  # completed
-        ("mark@example.com", "Serengeti Migration", 120000, 78000, 6),
-        ("diana@example.com", "Marrakech Adventure", 80000, 52000, 7),
-        ("samuel@example.com", "Mount Kenya Climb", 50000, 18000, 8),
-        ("nancy@example.com", "Seychelles Getaway", 200000, 156000, 9),
+        ("tom@example.com", "Serengeti Migration", 120000, 78000, 6),
+        ("grace@example.com", "Marrakech Adventure", 80000, 52000, 7),
+        ("daniel@example.com", "Mount Kenya Climb", 50000, 18000, 8),
+        ("faith@example.com", "Seychelles Getaway", 200000, 156000, 9),
         ("john@example.com", "Lamu Cultural Tour", 35000, 12000, 10),
-        ("mercy@example.com", "Mauritius Beach Holiday", 150000, 89000, 11),
+        ("mary@example.com", "Mauritius Beach Holiday", 150000, 89000, 11),
         ("david@example.com", "Okavango Delta Safari", 250000, 198000, 12),
-        ("esther@example.com", "Amboseli Photography Trip", 70000, 43000, 13),
-        ("demo@travelsaver.com", "Ngorongoro Crater Visit", 80000, 35000, 14),
+        ("faith@example.com", "Amboseli Photography Trip", 70000, 43000, 13),
+        ("james@example.com", "Ngorongoro Crater Visit", 80000, 35000, 14),
         ("jane@example.com", "Garden Route Road Trip", 100000, 67000, 15),
         ("peter@example.com", "Sossusvlei Dunes", 90000, 45000, 16),
-        ("sarah@example.com", "Lalibela Pilgrimage", 60000, 38000, 17),
-        ("alex@example.com", "Cairo Pyramids Tour", 75000, 28000, 18),
-        ("mark@example.com", "Bwindi Gorilla Trek", 160000, 92000, 19),
-        ("diana@example.com", "Lake Nakuru Safari", 30000, 22000, 20),
-        ("nancy@example.com", "Volcanoes NP Trek", 180000, 110000, 21),
+        ("sarah.customer@example.com", "Lalibela Pilgrimage", 60000, 38000, 17),
+        ("mary@example.com", "Cairo Pyramids Tour", 75000, 28000, 18),
+        ("tom@example.com", "Bwindi Gorilla Trek", 160000, 92000, 19),
+        ("grace@example.com", "Lake Nakuru Safari", 30000, 22000, 20),
+        ("faith@example.com", "Volcanoes NP Trek", 180000, 110000, 21),
         ("david@example.com", "Sahara Desert Camp", 100000, 75000, 22),
-        ("esther@example.com", "Hell's Gate Day Trip", 10000, 7500, 23),
-        ("demo@travelsaver.com", "Tsavo Safari", 45000, 30000, 24),
+        ("faith@example.com", "Hell's Gate Day Trip", 10000, 7500, 23),
+        ("james@example.com", "Tsavo Safari", 45000, 30000, 24),
     ]
 
     for email, name, target, saved, dest_idx in goals_data:
@@ -371,7 +389,11 @@ async def seed_database(session: AsyncSession):
     user_emails = [e for e, _, _, _, r in users_data if r == UserRole.USER]
     booking_objs = []
     for i in range(40):
-        email = random.choice(user_emails)
+        # Ensure demo user gets the first 5 bookings
+        if i < 5:
+            email = "james@example.com"
+        else:
+            email = random.choice(user_emails)
         u = users[email]
         dest = random.choice(dests)
         status = random.choice(statuses)
@@ -464,8 +486,12 @@ async def seed_database(session: AsyncSession):
         ("Transfer money to wrong wallet", TicketPriority.HIGH, TicketCategory.PAYMENT, TicketStatus.IN_PROGRESS),
     ]
 
-    for subject, priority, category, status in ticket_subjects:
-        email = random.choice(user_emails)
+    for idx, (subject, priority, category, status) in enumerate(ticket_subjects):
+        # Ensure demo user gets first 3 tickets
+        if idx < 3:
+            email = "james@example.com"
+        else:
+            email = random.choice(user_emails)
         ticket_num = f"TK-2026-{random.randint(1000, 9999)}"
         t = Ticket(
             user_id=users[email].id,
@@ -658,21 +684,21 @@ async def seed_database(session: AsyncSession):
 
     # ========== COMMUNITY POSTS (15) ==========
     posts_data = [
-        ("demo@travelsaver.com", "Just completed the Great Migration safari — absolutely magical!", "The wildebeest crossing the Mara River is something you have to see in person. Joseph Lekishon was our guide and he knew exactly where to position us. 10/10 would recommend!", 45),
+        ("james@example.com", "Just completed the Great Migration safari — absolutely magical!", "The wildebeest crossing the Mara River is something you have to see in person. Joseph Lekishon was our guide and he knew exactly where to position us. 10/10 would recommend!", 45),
         ("jane@example.com", "Budget tips for backpacking through East Africa", "After 3 months traveling through Kenya, Tanzania, and Uganda, here are my top budget tips:\n1. Use M-Pesa everywhere\n2. Take matatus instead of taxis\n3. Eat at local joints\n4. Book guides through TravelSaver for best rates\n5. Travel during shoulder season", 38),
-        ("alex@example.com", "Gorilla trekking in Bwindi — worth every shilling!", "Yes, the permit is expensive, but spending an hour with a silverback gorilla family in the mist of Bwindi is a life-changing experience. Emmanuel was an incredible guide.", 52),
+        ("mary@example.com", "Gorilla trekking in Bwindi — worth every shilling!", "Yes, the permit is expensive, but spending an hour with a silverback gorilla family in the mist of Bwindi is a life-changing experience. Emmanuel was an incredible guide.", 52),
         ("lucy@example.com", "Top 5 beaches in Kenya ranked", "1. Diani Beach - pristine white sand\n2. Watamu - great for snorkeling\n3. Malindi - Italian vibes\n4. Lamu - old town charm\n5. Nyali - family friendly\n\nWhat's your favorite?", 29),
         ("peter@example.com", "Mount Kenya vs Kilimanjaro — which should you climb first?", "Having climbed both, here's my take: Start with Mount Kenya (Point Lenana) to acclimatize and build confidence, then tackle Kilimanjaro. Kenya is technically harder but Kili is higher.", 41),
-        ("sarah@example.com", "How I saved KES 300,000 in 8 months for Cape Town", "The TravelSaver savings goal feature was a game changer. I set up auto-save of KES 10,000 weekly via M-Pesa. The milestone notifications kept me motivated!", 36),
-        ("mark@example.com", "Serengeti vs Maasai Mara — the definitive comparison", "Both are incredible but different. Serengeti is vaster, Mara is more concentrated. Mara is easier from Nairobi. Serengeti has better year-round game. Why not do both?", 33),
-        ("diana@example.com", "Solo female traveler in Morocco — my experience", "Marrakech can be overwhelming but it's magical. Tips: dress modestly, use registered guides, stay in riads in the medina, and don't miss the sunset from a rooftop cafe.", 44),
-        ("samuel@example.com", "First time safari — what to pack", "Essential safari packing list: binoculars, camera with zoom lens, neutral-colored clothes, sunscreen (SPF 50), insect repellent, hat, comfortable walking shoes, and a good book for downtime.", 27),
-        ("nancy@example.com", "Zanzibar food guide — you need to try these dishes", "1. Zanzibar pizza (street food, not what you think!)\n2. Octopus curry\n3. Urojo soup\n4. Fresh seafood at Forodhani Gardens\n5. Spice tea\n\nYour taste buds will thank you!", 31),
+        ("sarah.customer@example.com", "How I saved KES 300,000 in 8 months for Cape Town", "The TravelSaver savings goal feature was a game changer. I set up auto-save of KES 10,000 weekly via M-Pesa. The milestone notifications kept me motivated!", 36),
+        ("tom@example.com", "Serengeti vs Maasai Mara — the definitive comparison", "Both are incredible but different. Serengeti is vaster, Mara is more concentrated. Mara is easier from Nairobi. Serengeti has better year-round game. Why not do both?", 33),
+        ("grace@example.com", "Solo female traveler in Morocco — my experience", "Marrakech can be overwhelming but it's magical. Tips: dress modestly, use registered guides, stay in riads in the medina, and don't miss the sunset from a rooftop cafe.", 44),
+        ("daniel@example.com", "First time safari — what to pack", "Essential safari packing list: binoculars, camera with zoom lens, neutral-colored clothes, sunscreen (SPF 50), insect repellent, hat, comfortable walking shoes, and a good book for downtime.", 27),
+        ("faith@example.com", "Zanzibar food guide — you need to try these dishes", "1. Zanzibar pizza (street food, not what you think!)\n2. Octopus curry\n3. Urojo soup\n4. Fresh seafood at Forodhani Gardens\n5. Spice tea\n\nYour taste buds will thank you!", 31),
         ("john@example.com", "Lamu Island — Kenya's hidden gem", "No cars on the island, just donkeys and dhows. Lamu Old Town is a UNESCO site and feels like stepping back 200 years. The Swahili architecture is stunning.", 25),
-        ("mercy@example.com", "Why you should use TravelSaver's group savings feature", "Our friend group of 6 used the Chama feature to save for a Diani Beach trip. We each deposited KES 5,000/week and hit our KES 150,000 target in 5 weeks. So easy!", 40),
+        ("mary@example.com", "Why you should use TravelSaver's group savings feature", "Our friend group of 6 used the Chama feature to save for a Diani Beach trip. We each deposited KES 5,000/week and hit our KES 150,000 target in 5 weeks. So easy!", 40),
         ("david@example.com", "Planning the ultimate Kilimanjaro climb", "Choosing the Machame route (7 days). Budget: KES 200,000 including everything. Training started 3 months ago. Using Isack Mollel as guide — he has 14 years of Kili experience.", 35),
-        ("esther@example.com", "Lake Nakuru — more than just flamingos", "Went for the flamingos, stayed for the rhinos! Lake Nakuru National Park has both black and white rhinos. Also saw a leopard in a tree. Only 2 hours from Nairobi.", 22),
-        ("demo@travelsaver.com", "My TravelSaver savings journey — 1 year update", "One year ago I started saving for travel. Results: 3 trips completed, 2 savings goals reached, Gold tier achieved, and KES 125,000 still in my wallet. This platform changed how I travel!", 48),
+        ("faith@example.com", "Lake Nakuru — more than just flamingos", "Went for the flamingos, stayed for the rhinos! Lake Nakuru National Park has both black and white rhinos. Also saw a leopard in a tree. Only 2 hours from Nairobi.", 22),
+        ("james@example.com", "My TravelSaver savings journey — 1 year update", "One year ago I started saving for travel. Results: 3 trips completed, 2 savings goals reached, Gold tier achieved, and KES 125,000 still in my wallet. This platform changed how I travel!", 48),
     ]
 
     for email, title, content, likes in posts_data:
@@ -944,14 +970,14 @@ async def seed_database(session: AsyncSession):
     # ========== GROUP SAVINGS ==========
     group1 = GroupSavingsGoal(
         name="Diani Beach Squad Trip", target=150000, current_amount=87000,
-        created_by=users["demo@travelsaver.com"].id,
+        created_by=users["james@example.com"].id,
         destination_id=dests[1].id,
         invite_code="DIANI2026",
     )
     session.add(group1)
     await session.flush()
-    for email in ["demo@travelsaver.com", "jane@example.com", "peter@example.com"]:
-        gm = GroupMember(group_id=group1.id, user_id=users[email].id, role="admin" if email == "demo@travelsaver.com" else "member", contributed_amount=random.randint(15000, 35000))
+    for email in ["james@example.com", "jane@example.com", "peter@example.com"]:
+        gm = GroupMember(group_id=group1.id, user_id=users[email].id, role="admin" if email == "james@example.com" else "member", contributed_amount=random.randint(15000, 35000))
         session.add(gm)
 
     group2 = GroupSavingsGoal(
@@ -962,7 +988,7 @@ async def seed_database(session: AsyncSession):
     )
     session.add(group2)
     await session.flush()
-    for email in ["peter@example.com", "alex@example.com", "mark@example.com", "samuel@example.com"]:
+    for email in ["peter@example.com", "mary@example.com", "tom@example.com", "daniel@example.com"]:
         gm = GroupMember(group_id=group2.id, user_id=users[email].id, role="admin" if email == "peter@example.com" else "member", contributed_amount=random.randint(30000, 70000))
         session.add(gm)
 
@@ -974,7 +1000,7 @@ async def seed_database(session: AsyncSession):
     )
     session.add(group3)
     await session.flush()
-    for email in ["jane@example.com", "lucy@example.com", "diana@example.com", "nancy@example.com", "esther@example.com"]:
+    for email in ["jane@example.com", "lucy@example.com", "grace@example.com", "faith@example.com", "sarah.customer@example.com"]:
         gm = GroupMember(group_id=group3.id, user_id=users[email].id, role="admin" if email == "jane@example.com" else "member", contributed_amount=random.randint(15000, 40000))
         session.add(gm)
 
@@ -982,15 +1008,15 @@ async def seed_database(session: AsyncSession):
 
     # ========== BUDDY REQUESTS ==========
     buddy_data = [
-        ("demo@travelsaver.com", 0, 30000, 60000, "safari,photography"),
+        ("james@example.com", 0, 30000, 60000, "safari,photography"),
         ("jane@example.com", 9, 40000, 80000, "beach,snorkeling,culture"),
-        ("alex@example.com", 12, 50000, 100000, "gorilla trekking,wildlife"),
-        ("mark@example.com", 8, 20000, 50000, "safari,camping"),
-        ("diana@example.com", 22, 25000, 60000, "culture,food,shopping"),
-        ("nancy@example.com", 28, 60000, 120000, "beach,luxury,spa"),
+        ("mary@example.com", 12, 50000, 100000, "gorilla trekking,wildlife"),
+        ("tom@example.com", 8, 20000, 50000, "safari,camping"),
+        ("grace@example.com", 22, 25000, 60000, "culture,food,shopping"),
+        ("faith@example.com", 28, 60000, 120000, "beach,luxury,spa"),
         ("david@example.com", 26, 70000, 150000, "safari,photography,adventure"),
-        ("samuel@example.com", 2, 15000, 35000, "trekking,camping,adventure"),
-        ("esther@example.com", 4, 30000, 70000, "safari,photography"),
+        ("daniel@example.com", 2, 15000, 35000, "trekking,camping,adventure"),
+        ("sarah.customer@example.com", 4, 30000, 70000, "safari,photography"),
         ("john@example.com", 3, 20000, 45000, "cultural,history"),
     ]
     buddy_reqs = []

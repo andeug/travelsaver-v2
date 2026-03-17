@@ -15,7 +15,7 @@ router = APIRouter(prefix="/search", tags=["search"])
 @router.get("")
 async def global_search(
     q: str = Query(..., min_length=1),
-    type: str = Query("all", regex="^(all|destination|guide|post)$"),
+    type: str = Query("all", pattern="^(all|destination|guide|post)$"),
     limit: int = 10,
     db: AsyncSession = Depends(get_db),
 ):
@@ -30,10 +30,10 @@ async def global_search(
 
     if type in ("all", "guide"):
         stmt = select(TourismGuide).where(
-            or_(TourismGuide.name.ilike(f"%{q}%"), TourismGuide.specialization.ilike(f"%{q}%"), TourismGuide.bio.ilike(f"%{q}%"))
+            or_(TourismGuide.first_name.ilike(f"%{q}%"), TourismGuide.last_name.ilike(f"%{q}%"), TourismGuide.specializations.ilike(f"%{q}%"), TourismGuide.bio.ilike(f"%{q}%"))
         ).limit(limit)
         guide_result = await db.execute(stmt)
-        results["guides"] = [{"id": str(g.id), "name": g.name, "specialization": g.specialization, "type": "guide"} for g in guide_result.scalars().all()]
+        results["guides"] = [{"id": str(g.id), "name": f"{g.first_name} {g.last_name}", "specialization": g.specializations, "type": "guide"} for g in guide_result.scalars().all()]
 
     if type in ("all", "post"):
         stmt = select(Post).where(

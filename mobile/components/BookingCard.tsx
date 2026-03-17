@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderTopWidth: 1,
     borderTopColor: COLORS.gray100,
-    paddingTopHorizontal: 16,
+    paddingHorizontal: 16,
     paddingTop: 12,
   },
   price: {
