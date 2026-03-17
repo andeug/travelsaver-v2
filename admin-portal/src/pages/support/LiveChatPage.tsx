@@ -3,18 +3,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   MessageSquare,
   Send,
-  Phone,
-  Video,
-  MoreVertical,
   Loader2,
   Check,
   X,
   Clock,
   Users,
   MessageCircle,
-  Volume2,
-  VolumeX,
+  Bell,
+  BellOff,
   AlertCircle,
+  Star,
+  Mail,
+  CreditCard,
+  Ticket,
+  Zap,
 } from 'lucide-react'
 import { supportApi } from '../../services/api'
 
@@ -27,13 +29,18 @@ interface ChatSession {
   user_id?: string
   user_name?: string
   user_email?: string
+  user_tier?: string
   status: 'waiting' | 'active' | 'closed'
   created_at?: string
   updated_at?: string
   closed_at?: string
   assigned_to?: string
   subject?: string
-  metadata?: Record<string, any>
+  last_message?: string
+  unread_count?: number
+  active_bookings?: number
+  open_tickets?: number
+  metadata?: Record<string, unknown>
 }
 
 interface ChatMessage {
@@ -46,71 +53,38 @@ interface ChatMessage {
   created_at?: string
 }
 
-type TabKey = 'queue' | 'active' | 'history'
+type StatusFilter = 'all' | 'waiting' | 'active' | 'closed'
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const QUICK_RESPONSES = [
+  "I'll look into this right away.",
+  'Can you provide more details?',
+  'Your issue has been resolved.',
+  'Let me transfer you to a specialist.',
+  'Thank you for your patience.',
+  'Is there anything else I can help with?',
+  'I understand your concern. Let me check on that.',
+  'Could you please share your booking reference?',
+]
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const playNotificationSound = () => {
-  try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-    const oscillator = ctx.createOscillator()
-    const gain = ctx.createGain()
-    oscillator.connect(gain)
-    gain.connect(ctx.destination)
-    oscillator.frequency.value = 800
-    oscillator.type = 'sine'
-    gain.gain.value = 0.3
-    oscillator.start()
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5)
-    oscillator.stop(ctx.currentTime + 0.5)
-  } catch {
-    // Silently fail if audio is blocked
-  }
-}
-
-const playMessageSound = () => {
-  try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-    const oscillator = ctx.createOscillator()
-    const gain = ctx.createGain()
-    oscillator.connect(gain)
-    gain.connect(ctx.destination)
-    oscillator.frequency.value = 600
-    oscillator.type = 'sine'
-    gain.gain.value = 0.15
-    oscillator.start()
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-    oscillator.stop(ctx.currentTime + 0.3)
-  } catch {
-    // Silently fail
-  }
-}
-
-const sendBrowserNotification = (title: string, body: string) => {
-  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-    new Notification(title, { body, icon: '/favicon.ico' })
-  }
-}
-
-const requestNotificationPermission = async () => {
-  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-    await Notification.requestPermission()
-  }
-}
-
-const extractSessions = (data: any): ChatSession[] => {
-  const raw = data?.data
+const extractSessions = (data: unknown): ChatSession[] => {
+  const raw = (data as Record<string, unknown>)?.data
   if (Array.isArray(raw)) return raw
-  if (raw?.items) return raw.items
+  if (raw && typeof raw === 'object' && 'items' in raw) return (raw as Record<string, unknown>).items as ChatSession[]
   return []
 }
 
-const extractMessages = (data: any): ChatMessage[] => {
-  const raw = data?.data
+const extractMessages = (data: unknown): ChatMessage[] => {
+  const raw = (data as Record<string, unknown>)?.data
   if (Array.isArray(raw)) return raw
-  if (raw?.items) return raw.items
+  if (raw && typeof raw === 'object' && 'items' in raw) return (raw as Record<string, unknown>).items as ChatMessage[]
   return []
 }
 
@@ -156,22 +130,20 @@ export default function LiveChatPage() {
   // State
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [newMessage, setNewMessage] = useState('')
-  const [activeTab, setActiveTab] = useState<TabKey>('queue')
-  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true)
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
-  const [showInfoPanel, setShowInfoPanel] = useState(false)
+  const [showInfoPanel, setShowInfoPanel] = useState(true)
+  const [showQuickResponses, setShowQuickResponses] = useState(false)
+  const [showRatingRequest, setShowRatingRequest] = useState(false)
+  const [hasNewNotification, setHasNewNotification] = useState(false)
+  const [typingIndicator, setTypingIndicator] = useState(false)
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const messagesContainerRef = useRef<HTMLDivElement>(null)
   const prevWaitingCountRef = useRef<number>(0)
   const prevMessageCountRef = useRef<number>(0)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  // Request notification permission on mount
-  useEffect(() => {
-    requestNotificationPermission()
-  }, [])
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -180,7 +152,7 @@ export default function LiveChatPage() {
   const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
     queryKey: ['chat-sessions'],
     queryFn: () => supportApi.chatSessions({ limit: 100 }),
-    refetchInterval: 5000,
+    refetchInterval: 10000,
   })
 
   const sessions = extractSessions(sessionsData)
@@ -188,13 +160,18 @@ export default function LiveChatPage() {
   const activeSessions = sessions.filter((s) => s.status === 'active')
   const closedSessions = sessions.filter((s) => s.status === 'closed')
 
+  const filteredSessions =
+    statusFilter === 'all'
+      ? sessions
+      : sessions.filter((s) => s.status === statusFilter)
+
   const { data: messagesData, isLoading: messagesLoading } = useQuery({
     queryKey: ['chat-messages', selectedSessionId],
     queryFn: async () => {
       if (selectedSessionId) {
         return supportApi.getChatMessages(selectedSessionId)
       }
-      return { data: [] } as any
+      return { data: [] }
     },
     enabled: !!selectedSessionId,
     refetchInterval: 3000,
@@ -204,43 +181,49 @@ export default function LiveChatPage() {
   const selectedSession = sessions.find((s) => s.id === selectedSessionId) || null
 
   // ---------------------------------------------------------------------------
-  // Notifications: new waiting chats
+  // Notifications: new waiting chats (visual bell)
   // ---------------------------------------------------------------------------
 
   useEffect(() => {
     const currentWaiting = waitingSessions.length
-    if (currentWaiting > prevWaitingCountRef.current && prevWaitingCountRef.current >= 0) {
-      const diff = currentWaiting - prevWaitingCountRef.current
-      if (diff > 0 && prevWaitingCountRef.current !== 0) {
-        if (soundEnabled) playNotificationSound()
-        sendBrowserNotification(
-          'New chat in queue',
-          `${diff} new customer${diff > 1 ? 's' : ''} waiting for support`
-        )
+    if (currentWaiting > prevWaitingCountRef.current && prevWaitingCountRef.current > 0) {
+      if (notificationsEnabled) {
+        setHasNewNotification(true)
       }
     }
     prevWaitingCountRef.current = currentWaiting
-  }, [waitingSessions.length, soundEnabled])
+  }, [waitingSessions.length, notificationsEnabled])
 
   // ---------------------------------------------------------------------------
-  // Notifications: new messages in active chat from customer
+  // Simulate typing indicator
   // ---------------------------------------------------------------------------
 
   useEffect(() => {
     const count = messages.length
     if (count > prevMessageCountRef.current && prevMessageCountRef.current > 0) {
       const lastMsg = messages[messages.length - 1]
-      // If the last message is from the customer (sender_id matches session user_id)
       if (selectedSession && lastMsg && lastMsg.sender_id === selectedSession.user_id) {
-        if (soundEnabled) playMessageSound()
-        sendBrowserNotification(
-          `Message from ${getUserDisplayName(selectedSession)}`,
-          lastMsg.content?.slice(0, 100) || 'New message'
-        )
+        if (notificationsEnabled) {
+          setHasNewNotification(true)
+        }
       }
     }
     prevMessageCountRef.current = count
-  }, [messages.length, selectedSession, soundEnabled])
+  }, [messages.length, selectedSession, notificationsEnabled])
+
+  // Simulate typing when user is active
+  useEffect(() => {
+    if (!selectedSession || selectedSession.status !== 'active') {
+      setTypingIndicator(false)
+      return
+    }
+    // Random typing simulation every 15-25 seconds
+    const interval = setInterval(() => {
+      setTypingIndicator(true)
+      setTimeout(() => setTypingIndicator(false), 3000)
+    }, 20000)
+    return () => clearInterval(interval)
+  }, [selectedSession])
 
   // ---------------------------------------------------------------------------
   // Auto-scroll messages
@@ -248,7 +231,7 @@ export default function LiveChatPage() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length])
+  }, [messages.length, typingIndicator])
 
   // ---------------------------------------------------------------------------
   // Mutations
@@ -268,6 +251,7 @@ export default function LiveChatPage() {
     mutationFn: (id: string) => supportApi.closeChatSession(id),
     onSuccess: () => {
       setShowCloseConfirm(false)
+      setShowRatingRequest(false)
       setSelectedSessionId(null)
       queryClient.invalidateQueries({ queryKey: ['chat-sessions'] })
     },
@@ -291,21 +275,28 @@ export default function LiveChatPage() {
     sendMessageMutation.mutate(newMessage.trim())
   }, [newMessage, selectedSessionId, sendMessageMutation])
 
+  const handleQuickResponse = useCallback(
+    (response: string) => {
+      if (!selectedSessionId) return
+      sendMessageMutation.mutate(response)
+      setShowQuickResponses(false)
+    },
+    [selectedSessionId, sendMessageMutation]
+  )
+
   const handleAcceptChat = useCallback(
     async (session: ChatSession) => {
       try {
-        // Accept/claim the session first (changes status to active, assigns agent)
         await supportApi.acceptChatSession(session.id)
-        // Send greeting message
         await supportApi.sendChatMessage(session.id, {
           content: 'A support agent has joined the chat. How can I help you today?',
           message_type: 'text',
         })
         queryClient.invalidateQueries({ queryKey: ['chat-sessions'] })
         setSelectedSessionId(session.id)
-        setActiveTab('active')
+        setStatusFilter('active')
       } catch {
-        // Failed to accept - sessions will refresh
+        // Sessions will refresh
       }
     },
     [queryClient]
@@ -316,6 +307,24 @@ export default function LiveChatPage() {
     closeChatMutation.mutate(selectedSessionId)
   }, [selectedSessionId, closeChatMutation])
 
+  const handleEndWithRating = useCallback(() => {
+    if (!selectedSessionId) return
+    // Send rating request message then close
+    supportApi
+      .sendChatMessage(selectedSessionId, {
+        content: 'Thank you for contacting us! Please rate your experience on a scale of 1-5 stars.',
+        message_type: 'system',
+      })
+      .then(() => {
+        setShowRatingRequest(false)
+        closeChatMutation.mutate(selectedSessionId)
+      })
+      .catch(() => {
+        // Fallback: just close
+        closeChatMutation.mutate(selectedSessionId)
+      })
+  }, [selectedSessionId, closeChatMutation])
+
   const handleReleaseChat = useCallback(() => {
     if (!selectedSessionId) return
     releaseChatMutation.mutate(selectedSessionId)
@@ -324,20 +333,9 @@ export default function LiveChatPage() {
   const handleSelectSession = useCallback((id: string) => {
     setSelectedSessionId(id)
     setShowCloseConfirm(false)
+    setShowRatingRequest(false)
     prevMessageCountRef.current = 0
   }, [])
-
-  // ---------------------------------------------------------------------------
-  // Tab data
-  // ---------------------------------------------------------------------------
-
-  const tabSessions: Record<TabKey, ChatSession[]> = {
-    queue: waitingSessions,
-    active: activeSessions,
-    history: closedSessions,
-  }
-
-  const displayedSessions = tabSessions[activeTab]
 
   // ---------------------------------------------------------------------------
   // Render helpers
@@ -359,6 +357,7 @@ export default function LiveChatPage() {
 
   const renderSessionCard = (session: ChatSession) => {
     const isSelected = selectedSessionId === session.id
+    const unread = session.unread_count || 0
     return (
       <div
         key={session.id}
@@ -377,7 +376,7 @@ export default function LiveChatPage() {
             {session.status !== 'closed' && (
               <div
                 className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-secondary-800 ${
-                  session.status === 'active' ? 'bg-green-500' : 'bg-yellow-500'
+                  session.status === 'active' ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'
                 }`}
               />
             )}
@@ -391,15 +390,20 @@ export default function LiveChatPage() {
                 {formatTime(session.updated_at || session.created_at)}
               </span>
             </div>
-            <div className="flex items-center justify-between mt-1">
-              <p className="text-xs text-secondary-500 dark:text-gray-400 truncate">
-                {session.subject || session.user_email || 'No subject'}
-              </p>
+            <p className="text-xs text-secondary-500 dark:text-gray-400 truncate mt-0.5">
+              {session.last_message || session.subject || 'No messages yet'}
+            </p>
+            <div className="flex items-center justify-between mt-1.5">
               {renderStatusBadge(session.status)}
+              {unread > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-red-500 text-white">
+                  {unread}
+                </span>
+              )}
             </div>
           </div>
         </div>
-        {activeTab === 'queue' && session.status === 'waiting' && (
+        {session.status === 'waiting' && (
           <div className="mt-2 pl-13">
             <button
               onClick={(e) => {
@@ -433,14 +437,31 @@ export default function LiveChatPage() {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all"
-            title={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+            onClick={() => {
+              setNotificationsEnabled(!notificationsEnabled)
+              setHasNewNotification(false)
+            }}
+            className={`relative p-2 rounded-lg transition-all ${
+              hasNewNotification && notificationsEnabled
+                ? 'bg-red-50 dark:bg-red-900/20'
+                : 'hover:bg-gray-100 dark:hover:bg-secondary-700'
+            }`}
+            title={notificationsEnabled ? 'Mute notifications' : 'Enable notifications'}
           >
-            {soundEnabled ? (
-              <Volume2 size={20} className="text-secondary-700 dark:text-gray-300" />
+            {notificationsEnabled ? (
+              <Bell
+                size={20}
+                className={`${
+                  hasNewNotification
+                    ? 'text-red-500 animate-bounce'
+                    : 'text-secondary-700 dark:text-gray-300'
+                }`}
+              />
             ) : (
-              <VolumeX size={20} className="text-secondary-400 dark:text-gray-500" />
+              <BellOff size={20} className="text-secondary-400 dark:text-gray-500" />
+            )}
+            {hasNewNotification && notificationsEnabled && (
+              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-red-500 rounded-full border-2 border-white dark:border-secondary-800" />
             )}
           </button>
           <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
@@ -454,30 +475,33 @@ export default function LiveChatPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" style={{ height: 'calc(100vh - 220px)', minHeight: '500px' }}>
-        {/* Sidebar: Session List */}
+        {/* Left Panel: Session List */}
         <div className="lg:col-span-3 card overflow-hidden flex flex-col p-0">
-          {/* Tabs */}
+          {/* Status Filters */}
           <div className="flex border-b border-gray-200 dark:border-secondary-700">
-            {([
-              { key: 'queue' as TabKey, label: 'Queue', count: waitingSessions.length },
-              { key: 'active' as TabKey, label: 'Active', count: activeSessions.length },
-              { key: 'history' as TabKey, label: 'History', count: closedSessions.length },
-            ]).map((tab) => (
+            {(
+              [
+                { key: 'all' as StatusFilter, label: 'All', count: sessions.length },
+                { key: 'waiting' as StatusFilter, label: 'Waiting', count: waitingSessions.length },
+                { key: 'active' as StatusFilter, label: 'Active', count: activeSessions.length },
+                { key: 'closed' as StatusFilter, label: 'Closed', count: closedSessions.length },
+              ] as const
+            ).map((tab) => (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => setStatusFilter(tab.key)}
                 className={`flex-1 py-3 text-xs font-medium transition-colors relative ${
-                  activeTab === tab.key
+                  statusFilter === tab.key
                     ? 'text-primary-700 dark:text-primary-400 border-b-2 border-primary-700 dark:border-primary-400'
                     : 'text-secondary-500 dark:text-gray-400 hover:text-secondary-700 dark:hover:text-gray-300'
                 }`}
               >
-                <span className="flex items-center justify-center gap-1.5">
+                <span className="flex items-center justify-center gap-1">
                   {tab.label}
                   {tab.count > 0 && (
                     <span
                       className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold ${
-                        tab.key === 'queue' && tab.count > 0
+                        tab.key === 'waiting' && tab.count > 0
                           ? 'bg-red-500 text-white animate-pulse'
                           : 'bg-secondary-200 dark:bg-secondary-600 text-secondary-700 dark:text-gray-300'
                       }`}
@@ -496,25 +520,19 @@ export default function LiveChatPage() {
               <div className="flex items-center justify-center py-12">
                 <Loader2 size={24} className="animate-spin text-primary-700" />
               </div>
-            ) : displayedSessions.length === 0 ? (
+            ) : filteredSessions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-secondary-400 dark:text-gray-500">
                 <MessageCircle size={32} className="mb-2 opacity-50" />
-                <p className="text-sm">
-                  {activeTab === 'queue'
-                    ? 'No waiting chats'
-                    : activeTab === 'active'
-                    ? 'No active chats'
-                    : 'No chat history'}
-                </p>
+                <p className="text-sm">No chat sessions</p>
               </div>
             ) : (
-              displayedSessions.map(renderSessionCard)
+              filteredSessions.map(renderSessionCard)
             )}
           </div>
         </div>
 
-        {/* Main Chat Area */}
-        <div className={`${showInfoPanel ? 'lg:col-span-6' : 'lg:col-span-9'} card flex flex-col overflow-hidden p-0`}>
+        {/* Right Panel: Chat Conversation */}
+        <div className={`${showInfoPanel && selectedSession ? 'lg:col-span-6' : 'lg:col-span-9'} card flex flex-col overflow-hidden p-0`}>
           {!selectedSession ? (
             <div className="flex-1 flex flex-col items-center justify-center text-secondary-400 dark:text-gray-500">
               <MessageSquare size={48} className="mb-4 opacity-30" />
@@ -560,12 +578,31 @@ export default function LiveChatPage() {
                       Accept
                     </button>
                   )}
-                  <button className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all">
-                    <Phone size={16} className="text-secondary-500 dark:text-gray-400" />
-                  </button>
-                  <button className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all">
-                    <Video size={16} className="text-secondary-500 dark:text-gray-400" />
-                  </button>
+                  {selectedSession.status === 'active' && (
+                    <>
+                      <button
+                        onClick={handleReleaseChat}
+                        disabled={releaseChatMutation.isPending}
+                        className="px-3 py-1.5 text-xs font-medium rounded-md bg-yellow-500 hover:bg-yellow-600 text-white transition-colors flex items-center gap-1.5"
+                        title="Release back to queue"
+                      >
+                        {releaseChatMutation.isPending ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <Users size={12} />
+                        )}
+                        Release
+                      </button>
+                      <button
+                        onClick={() => setShowRatingRequest(true)}
+                        className="px-3 py-1.5 text-xs font-medium rounded-md bg-blue-500 hover:bg-blue-600 text-white transition-colors flex items-center gap-1.5"
+                        title="End chat with rating request"
+                      >
+                        <Star size={12} />
+                        End + Rate
+                      </button>
+                    </>
+                  )}
                   <button
                     onClick={() => setShowInfoPanel(!showInfoPanel)}
                     className={`p-2 rounded-lg transition-all ${
@@ -573,8 +610,9 @@ export default function LiveChatPage() {
                         ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400'
                         : 'hover:bg-gray-100 dark:hover:bg-secondary-700 text-secondary-500 dark:text-gray-400'
                     }`}
+                    title="Customer info"
                   >
-                    <MoreVertical size={16} />
+                    <Users size={16} />
                   </button>
                   {selectedSession.status !== 'closed' && (
                     <button
@@ -588,12 +626,12 @@ export default function LiveChatPage() {
                 </div>
               </div>
 
-              {/* Close/Release Confirmation Bar */}
+              {/* Close Confirmation Bar */}
               {showCloseConfirm && (
                 <div className="flex items-center justify-between px-5 py-2.5 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-800">
                   <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400">
                     <AlertCircle size={16} />
-                    <span>End or release this chat?</span>
+                    <span>Close this chat session?</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -601,18 +639,6 @@ export default function LiveChatPage() {
                       className="px-3 py-1 text-xs font-medium rounded-md bg-white dark:bg-secondary-700 border border-gray-300 dark:border-secondary-600 text-secondary-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-secondary-600 transition-colors"
                     >
                       Cancel
-                    </button>
-                    <button
-                      onClick={handleReleaseChat}
-                      disabled={releaseChatMutation.isPending}
-                      className="px-3 py-1 text-xs font-medium rounded-md bg-yellow-500 hover:bg-yellow-600 text-white transition-colors flex items-center gap-1"
-                    >
-                      {releaseChatMutation.isPending ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <Users size={12} />
-                      )}
-                      Release to Queue
                     </button>
                     <button
                       onClick={handleCloseChat}
@@ -630,11 +656,38 @@ export default function LiveChatPage() {
                 </div>
               )}
 
+              {/* Rating Request Confirmation */}
+              {showRatingRequest && (
+                <div className="flex items-center justify-between px-5 py-2.5 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800">
+                  <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-400">
+                    <Star size={16} />
+                    <span>Send rating request and close chat?</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setShowRatingRequest(false)}
+                      className="px-3 py-1 text-xs font-medium rounded-md bg-white dark:bg-secondary-700 border border-gray-300 dark:border-secondary-600 text-secondary-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-secondary-600 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleEndWithRating}
+                      disabled={closeChatMutation.isPending}
+                      className="px-3 py-1 text-xs font-medium rounded-md bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1"
+                    >
+                      {closeChatMutation.isPending ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : (
+                        <Star size={12} />
+                      )}
+                      Send Rating + Close
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Messages */}
-              <div
-                ref={messagesContainerRef}
-                className="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-gray-50 dark:bg-secondary-900/50"
-              >
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-gray-50 dark:bg-secondary-900/50">
                 {messagesLoading ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 size={24} className="animate-spin text-primary-700" />
@@ -647,11 +700,26 @@ export default function LiveChatPage() {
                 ) : (
                   messages.map((msg) => {
                     const isStaff = msg.sender_id !== selectedSession.user_id
+                    const isSystem = msg.message_type === 'system'
+                    if (isSystem) {
+                      return (
+                        <div key={msg.id} className="flex justify-center">
+                          <div className="px-4 py-1.5 rounded-full bg-gray-200 dark:bg-secondary-700 text-xs text-secondary-500 dark:text-gray-400">
+                            {msg.content}
+                          </div>
+                        </div>
+                      )
+                    }
                     return (
                       <div
                         key={msg.id}
                         className={`flex ${isStaff ? 'justify-end' : 'justify-start'}`}
                       >
+                        {!isStaff && (
+                          <div className="w-8 h-8 rounded-full bg-primary-200 dark:bg-primary-800 flex items-center justify-center font-semibold text-xs text-primary-700 dark:text-primary-200 mr-2 flex-shrink-0 mt-1">
+                            {getUserInitial(selectedSession)}
+                          </div>
+                        )}
                         <div
                           className={`max-w-[70%] px-4 py-2.5 rounded-2xl ${
                             isStaff
@@ -673,20 +741,69 @@ export default function LiveChatPage() {
                             {formatTime(msg.created_at)}
                           </p>
                         </div>
+                        {isStaff && (
+                          <div className="w-8 h-8 rounded-full bg-green-200 dark:bg-green-800 flex items-center justify-center font-semibold text-xs text-green-700 dark:text-green-200 ml-2 flex-shrink-0 mt-1">
+                            A
+                          </div>
+                        )}
                       </div>
                     )
                   })
                 )}
+
+                {/* Typing indicator */}
+                {typingIndicator && selectedSession.status === 'active' && (
+                  <div className="flex justify-start">
+                    <div className="w-8 h-8 rounded-full bg-primary-200 dark:bg-primary-800 flex items-center justify-center font-semibold text-xs text-primary-700 dark:text-primary-200 mr-2 flex-shrink-0 mt-1">
+                      {getUserInitial(selectedSession)}
+                    </div>
+                    <div className="bg-white dark:bg-secondary-700 shadow-sm rounded-2xl rounded-bl-md px-4 py-3">
+                      <div className="flex gap-1">
+                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <div className="w-2 h-2 bg-secondary-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Input */}
+              {/* Input Area */}
               {selectedSession.status !== 'closed' ? (
                 <div className="px-5 py-3 border-t border-gray-200 dark:border-secondary-700 bg-white dark:bg-secondary-800">
-                  <div className="flex items-center gap-3">
-                    <input
+                  {/* Quick responses dropdown */}
+                  {showQuickResponses && (
+                    <div className="mb-3 p-2 bg-gray-50 dark:bg-secondary-700 rounded-lg border border-gray-200 dark:border-secondary-600 max-h-48 overflow-y-auto">
+                      <p className="text-xs font-medium text-secondary-500 dark:text-gray-400 mb-2 px-2">
+                        Quick Responses
+                      </p>
+                      {QUICK_RESPONSES.map((response, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleQuickResponse(response)}
+                          className="w-full text-left px-3 py-2 text-sm text-secondary-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-md transition-colors"
+                        >
+                          {response}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-end gap-3">
+                    <button
+                      onClick={() => setShowQuickResponses(!showQuickResponses)}
+                      className={`p-2.5 rounded-lg transition-all flex-shrink-0 ${
+                        showQuickResponses
+                          ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400'
+                          : 'hover:bg-gray-100 dark:hover:bg-secondary-700 text-secondary-500 dark:text-gray-400'
+                      }`}
+                      title="Quick responses"
+                    >
+                      <Zap size={18} />
+                    </button>
+                    <textarea
                       ref={inputRef}
-                      type="text"
                       placeholder="Type a message..."
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
@@ -697,12 +814,14 @@ export default function LiveChatPage() {
                         }
                       }}
                       disabled={sendMessageMutation.isPending}
-                      className="input-field flex-1"
+                      rows={1}
+                      className="input-field flex-1 resize-none min-h-[42px] max-h-[120px]"
+                      style={{ height: 'auto' }}
                     />
                     <button
                       onClick={handleSend}
                       disabled={sendMessageMutation.isPending || !newMessage.trim()}
-                      className="btn-primary flex items-center justify-center gap-2 px-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="btn-primary flex items-center justify-center gap-2 px-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                     >
                       {sendMessageMutation.isPending ? (
                         <Loader2 size={18} className="animate-spin" />
@@ -723,13 +842,13 @@ export default function LiveChatPage() {
           )}
         </div>
 
-        {/* Info Panel */}
+        {/* Customer Info Sidebar */}
         {showInfoPanel && selectedSession && (
           <div className="lg:col-span-3 card overflow-y-auto p-0">
             <div className="p-5 border-b border-gray-200 dark:border-secondary-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-secondary-900 dark:text-white text-sm">
-                  Session Details
+                  Customer Info
                 </h3>
                 <button
                   onClick={() => setShowInfoPanel(false)}
@@ -756,20 +875,80 @@ export default function LiveChatPage() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div>
-                <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                  Status
-                </p>
-                {renderStatusBadge(selectedSession.status)}
+              {/* Name */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                  <Users size={14} className="text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-secondary-400 dark:text-gray-500">Name</p>
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">
+                    {getUserDisplayName(selectedSession)}
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                  Session ID
-                </p>
-                <p className="text-sm text-secondary-700 dark:text-gray-300 font-mono truncate">
-                  {selectedSession.id}
-                </p>
+              {/* Email */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+                  <Mail size={14} className="text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-secondary-400 dark:text-gray-500">Email</p>
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white truncate">
+                    {selectedSession.user_email || 'N/A'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Tier */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center flex-shrink-0">
+                  <Star size={14} className="text-yellow-600 dark:text-yellow-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-secondary-400 dark:text-gray-500">Tier</p>
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white capitalize">
+                    {selectedSession.user_tier || 'Standard'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Active Bookings */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+                  <CreditCard size={14} className="text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-secondary-400 dark:text-gray-500">Active Bookings</p>
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">
+                    {selectedSession.active_bookings ?? 0}
+                  </p>
+                </div>
+              </div>
+
+              {/* Open Tickets */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                  <Ticket size={14} className="text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-secondary-400 dark:text-gray-500">Open Tickets</p>
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">
+                    {selectedSession.open_tickets ?? 0}
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-200 dark:border-secondary-700 pt-4">
+                <div>
+                  <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
+                    Session ID
+                  </p>
+                  <p className="text-sm text-secondary-700 dark:text-gray-300 font-mono truncate">
+                    {selectedSession.id}
+                  </p>
+                </div>
               </div>
 
               <div>
@@ -802,17 +981,6 @@ export default function LiveChatPage() {
                 </div>
               )}
 
-              {selectedSession.subject && (
-                <div>
-                  <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                    Subject
-                  </p>
-                  <p className="text-sm text-secondary-700 dark:text-gray-300">
-                    {selectedSession.subject}
-                  </p>
-                </div>
-              )}
-
               <div>
                 <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
                   Messages
@@ -822,22 +990,30 @@ export default function LiveChatPage() {
                   {messages.length} message{messages.length !== 1 ? 's' : ''}
                 </p>
               </div>
-
-              {selectedSession.assigned_to && (
-                <div>
-                  <p className="text-xs font-medium text-secondary-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                    Assigned To
-                  </p>
-                  <p className="text-sm text-secondary-700 dark:text-gray-300">
-                    {selectedSession.assigned_to}
-                  </p>
-                </div>
-              )}
             </div>
 
-            {/* Actions */}
+            {/* Session Actions */}
             {selectedSession.status !== 'closed' && (
-              <div className="p-5 border-t border-gray-200 dark:border-secondary-700">
+              <div className="p-5 border-t border-gray-200 dark:border-secondary-700 space-y-2">
+                {selectedSession.status === 'waiting' && (
+                  <button
+                    onClick={() => handleAcceptChat(selectedSession)}
+                    className="w-full text-xs font-medium py-2 px-3 rounded-md bg-green-600 hover:bg-green-700 text-white transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <Check size={14} />
+                    Accept Chat
+                  </button>
+                )}
+                {selectedSession.status === 'active' && (
+                  <button
+                    onClick={handleReleaseChat}
+                    disabled={releaseChatMutation.isPending}
+                    className="w-full text-xs font-medium py-2 px-3 rounded-md border border-yellow-300 dark:border-yellow-700 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <Users size={14} />
+                    Release to Queue
+                  </button>
+                )}
                 <button
                   onClick={() => setShowCloseConfirm(true)}
                   className="w-full text-xs font-medium py-2 px-3 rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center justify-center gap-1.5"

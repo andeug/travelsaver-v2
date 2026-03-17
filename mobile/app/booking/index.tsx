@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Destination } from '../../services/bookings';
 
@@ -188,6 +188,7 @@ const calStyles = StyleSheet.create({
 
 export default function BookingStartScreen() {
   const router = useRouter();
+  const { destinationId } = useLocalSearchParams<{ destinationId?: string }>();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loadingDest, setLoadingDest] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -202,6 +203,16 @@ export default function BookingStartScreen() {
   useEffect(() => {
     loadDestinations();
   }, []);
+
+  // Pre-select destination if destinationId is passed via deep link / query param
+  useEffect(() => {
+    if (destinationId && destinations.length > 0 && !selectedDestination) {
+      const match = destinations.find((d) => d.id === destinationId);
+      if (match) {
+        setSelectedDestination(match);
+      }
+    }
+  }, [destinationId, destinations, selectedDestination]);
 
   const loadDestinations = async () => {
     setLoadingDest(true);

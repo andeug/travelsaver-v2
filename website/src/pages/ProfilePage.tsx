@@ -1,19 +1,38 @@
 import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { User, Lock, Bell, Shield, LogOut, Edit2, Check, X, Loader2 } from 'lucide-react'
+import {
+  User, Lock, Bell, Shield, LogOut, Edit2, Check, X, Loader2,
+  Wallet, Target, Calendar, Star, Award, ChevronRight,
+  CreditCard, ArrowUpRight, ArrowDownLeft, Trash2, Eye, EyeOff,
+} from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { authApi, rewardsApi } from '../services/api'
+import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
+
+const tierColors: Record<string, string> = {
+  bronze: 'bg-amber-100 text-amber-800 border-amber-300',
+  silver: 'bg-gray-100 text-gray-700 border-gray-300',
+  gold: 'bg-yellow-100 text-yellow-800 border-yellow-400',
+  platinum: 'bg-purple-100 text-purple-800 border-purple-300',
+}
+
+const statusColors: Record<string, string> = {
+  confirmed: 'bg-emerald-100 text-emerald-700',
+  pending: 'bg-yellow-100 text-yellow-700',
+  cancelled: 'bg-red-100 text-red-700',
+  completed: 'bg-blue-100 text-blue-700',
+}
 
 export function ProfilePage() {
-  const { user, logout } = useAuth()
-  const [activeTab, setActiveTab] = useState('info')
-  const [editing, setEditing] = useState(false)
-  const [formData, setFormData] = useState({
+  const { user, logout, isAuthenticated } = useAuth()
+  const navigate = useNavigate()
+  const [activeTab, setActiveTab] = useState('overview')
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [editForm, setEditForm] = useState({
     name: `${user?.first_name || ''} ${user?.last_name || ''}`.trim(),
     email: user?.email || '',
     phone: '',
-    country: '',
   })
 
   const [passwordForm, setPasswordForm] = useState({
@@ -22,10 +41,39 @@ export function ProfilePage() {
     confirm_password: '',
   })
   const [passwordSuccess, setPasswordSuccess] = useState(false)
+  const [showOldPassword, setShowOldPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+
+  // API Queries
+  const { data: walletData } = useQuery({
+    queryKey: ['wallet-balance'],
+    queryFn: () => walletApi.balance(),
+    enabled: isAuthenticated,
+  })
+
+  const { data: bookingsData } = useQuery({
+    queryKey: ['my-bookings'],
+    queryFn: () => bookingsApi.my(),
+    enabled: isAuthenticated,
+  })
+
+  const { data: savingsData } = useQuery({
+    queryKey: ['my-savings'],
+    queryFn: () => savingsApi.list(),
+    enabled: isAuthenticated,
+  })
 
   const { data: rewardsData, isLoading: rewardsLoading } = useQuery({
     queryKey: ['my-rewards'],
     queryFn: () => rewardsApi.myRewards(),
+    enabled: isAuthenticated,
+  })
+
+  const { data: transactionsData } = useQuery({
+    queryKey: ['wallet-transactions'],
+    queryFn: () => walletApi.transactions({ limit: 5 }),
+    enabled: isAuthenticated,
   })
 
   const changePasswordMutation = useMutation({
@@ -38,107 +86,137 @@ export function ProfilePage() {
     },
   })
 
+  // Derived data
+  const wallet = walletData?.data
+  const balance = wallet?.balance ?? wallet?.amount ?? 0
+  const bookings = Array.isArray(bookingsData?.data) ? bookingsData.data : bookingsData?.data?.items || []
+  const recentBookings = bookings.slice(0, 5)
+  const savings = Array.isArray(savingsData?.data) ? savingsData.data : savingsData?.data?.items || []
+  const transactions = Array.isArray(transactionsData?.data) ? transactionsData.data : transactionsData?.data?.items || []
   const rewards = rewardsData?.data
   const currentTier = rewards?.tier || rewards?.current_tier || 'Bronze'
   const currentPoints = rewards?.points || rewards?.total_points || 0
-
-  const tierProgress: Record<string, { current: number; next: number; nextTier: string }> = {
-    bronze: { current: currentPoints, next: 50, nextTier: 'Silver' },
-    silver: { current: currentPoints, next: 150, nextTier: 'Gold' },
-    gold: { current: currentPoints, next: 300, nextTier: 'Platinum' },
-    platinum: { current: currentPoints, next: 300, nextTier: 'Platinum' },
-  }
-
   const tierKey = typeof currentTier === 'string' ? currentTier.toLowerCase() : 'bronze'
-  const currentProgress = tierProgress[tierKey] || tierProgress.bronze
+
+  const totalSaved = savings.reduce((sum: number, s: any) => sum + (s.current_amount || s.saved || 0), 0)
 
   const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'User'
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (passwordForm.new_password !== passwordForm.confirm_password) {
-      return
-    }
+    if (passwordForm.new_password !== passwordForm.confirm_password) return
+    if (passwordForm.new_password.length < 8) return
     changePasswordMutation.mutate({
       old_password: passwordForm.old_password,
       new_password: passwordForm.new_password,
     })
   }
 
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Please sign in</h2>
+          <p className="text-gray-600 mb-6">You need to be logged in to view your profile.</p>
+          <Link to="/login" className="btn-primary">Sign In</Link>
+        </div>
+      </div>
+    )
+  }
+
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: User },
+    { id: 'settings', label: 'Settings', icon: Lock },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+  ]
+
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
+    <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
+        {/* Profile Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-12"
+          transition={{ duration: 0.5 }}
+          className="bg-gradient-brand rounded-2xl text-white p-8 mb-8"
         >
-          <h1 className="text-4xl font-bold mb-2">My Profile</h1>
-          <p className="text-xl text-gray-600">Manage your account settings and preferences</p>
-        </motion.div>
-
-        {/* Tier Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="bg-gradient-brand rounded-2xl text-white p-8 mb-12"
-        >
-          <div className="grid md:grid-cols-3 gap-8">
-            <div>
-              <p className="text-teal-50 mb-2">Current Tier</p>
-              <p className="text-4xl font-bold capitalize">
-                {rewardsLoading ? (
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </span>
-                ) : (
-                  currentTier
-                )}
-              </p>
-              <p className="text-teal-50 text-sm mt-1">Based on travel spending</p>
-            </div>
-            <div>
-              <p className="text-teal-50 mb-2">Tier Progress</p>
-              <div className="bg-white/20 rounded-full h-3 mb-2">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min((currentProgress.current / currentProgress.next) * 100, 100)}%` }}
-                  transition={{ duration: 1 }}
-                  className="h-full bg-white rounded-full"
-                />
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+            <img
+              src={user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email}`}
+              alt={displayName}
+              className="w-20 h-20 rounded-full border-4 border-white/30"
+            />
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-1">
+                <h1 className="text-3xl font-bold">{displayName}</h1>
+                <span className={`text-xs font-bold px-3 py-1 rounded-full border capitalize ${tierColors[tierKey] || tierColors.bronze}`}>
+                  {currentTier}
+                </span>
               </div>
-              <p className="text-sm">{currentProgress.current} / {currentProgress.next} points</p>
+              <p className="text-teal-100">{user?.email}</p>
+              <p className="text-teal-200 text-sm mt-1">
+                Member since joining TravelSaver
+              </p>
             </div>
-            <div>
-              <p className="text-teal-50 mb-2">Next Tier Benefit</p>
-              <p className="text-2xl font-bold">{currentProgress.nextTier}</p>
-              <p className="text-teal-50 text-sm mt-1">5% extra rewards</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setEditModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors text-sm font-semibold backdrop-blur-sm"
+              >
+                <Edit2 className="w-4 h-4" />
+                Edit Profile
+              </button>
             </div>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+            {[
+              { label: 'Wallet Balance', value: `KES ${balance.toLocaleString()}`, icon: Wallet },
+              { label: 'Total Saved', value: `KES ${totalSaved.toLocaleString()}`, icon: Target },
+              { label: 'Bookings', value: String(bookings.length), icon: Calendar },
+              { label: 'Reward Points', value: rewardsLoading ? '...' : String(currentPoints), icon: Star },
+            ].map((stat, i) => {
+              const Icon = stat.icon
+              return (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.1 + i * 0.05 }}
+                  className="bg-white/10 backdrop-blur-sm rounded-lg p-4"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Icon className="w-4 h-4 text-teal-200" />
+                    <span className="text-teal-200 text-xs">{stat.label}</span>
+                  </div>
+                  <p className="text-xl font-bold">{stat.value}</p>
+                </motion.div>
+              )
+            })}
           </div>
         </motion.div>
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b mb-8 overflow-x-auto">
-          {[
-            { id: 'info', label: 'Personal Info', icon: User },
-            { id: 'password', label: 'Security', icon: Lock },
-            { id: 'notifications', label: 'Notifications', icon: Bell },
-          ].map((tab) => {
+        <div className="flex gap-1 border-b mb-8 overflow-x-auto">
+          {tabs.map((tab) => {
             const Icon = tab.icon
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-3 font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-2 px-6 py-3 font-semibold border-b-2 transition-colors whitespace-nowrap text-sm ${
                   activeTab === tab.id
                     ? 'border-teal-600 text-teal-600'
-                    : 'border-transparent text-gray-600 hover:text-gray-800'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="w-4 h-4" />
                 {tab.label}
               </button>
             )
@@ -147,175 +225,324 @@ export function ProfilePage() {
 
         {/* Tab Content */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          {/* Personal Info Tab */}
-          {activeTab === 'info' && (
-            <div className="card p-8">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold">Personal Information</h2>
-                <button
-                  onClick={() => setEditing(!editing)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-colors ${
-                    editing
-                      ? 'bg-red-100 text-red-600 hover:bg-red-200'
-                      : 'bg-teal-100 text-teal-600 hover:bg-teal-200'
-                  }`}
-                >
-                  {editing ? (
-                    <>
-                      <X className="w-4 h-4" />
-                      Cancel
-                    </>
-                  ) : (
-                    <>
-                      <Edit2 className="w-4 h-4" />
-                      Edit
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                <div className="flex items-center gap-6 mb-8">
-                  <img
-                    src={user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email}`}
-                    alt={displayName}
-                    className="w-24 h-24 rounded-full"
-                  />
-                  <div>
-                    <h3 className="text-xl font-bold mb-2">{displayName}</h3>
-                    <p className="text-gray-600">{user?.email}</p>
-                    <p className="text-sm text-gray-500 mt-1 capitalize">Role: {user?.role || 'Member'}</p>
-                    {editing && (
-                      <button className="mt-3 text-teal-600 hover:text-teal-700 font-semibold text-sm">
-                        Change Avatar
-                      </button>
-                    )}
-                  </div>
+          {/* Overview Tab */}
+          {activeTab === 'overview' && (
+            <div className="space-y-8">
+              {/* Recent Bookings */}
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-teal-600" />
+                    Recent Bookings
+                  </h2>
+                  <Link to="/booking" className="text-teal-600 hover:text-teal-700 text-sm font-semibold flex items-center gap-1">
+                    View All <ChevronRight className="w-4 h-4" />
+                  </Link>
                 </div>
 
-                {editing ? (
-                  <form className="space-y-6">
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">Full Name</label>
-                      <input
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="input-field"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">Email</label>
-                      <input
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="input-field"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">Phone</label>
-                      <input
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        className="input-field"
-                        placeholder="Enter your phone number"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">Country</label>
-                      <input
-                        type="text"
-                        value={formData.country}
-                        onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                        className="input-field"
-                        placeholder="Enter your country"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(false)}
-                      className="btn-primary w-full flex items-center justify-center gap-2"
-                    >
-                      <Check className="w-5 h-5" />
-                      Save Changes
-                    </button>
-                  </form>
+                {recentBookings.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Calendar className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                    <p className="font-semibold mb-2">No bookings yet</p>
+                    <p className="text-sm mb-4">Start exploring destinations and book your first trip!</p>
+                    <Link to="/destinations" className="btn-primary text-sm">Browse Destinations</Link>
+                  </div>
                 ) : (
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Phone Number</p>
-                      <p className="font-semibold">{formData.phone || 'Not set'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Country</p>
-                      <p className="font-semibold">{formData.country || 'Not set'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Account Status</p>
-                      <p className="font-semibold text-emerald-600">
-                        {user?.is_active ? 'Active' : 'Inactive'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Member Since</p>
-                      <p className="font-semibold">TravelSaver Member</p>
-                    </div>
+                  <div className="space-y-3">
+                    {recentBookings.map((booking: any, i: number) => (
+                      <motion.div
+                        key={booking.id || i}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.05 }}
+                        className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                      >
+                        <div className="flex-1">
+                          <p className="font-semibold text-sm">
+                            {booking.destination_name || booking.title || `Booking #${(booking.id || '').slice(0, 8)}`}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {booking.check_in || booking.start_date || booking.created_at
+                              ? new Date(booking.check_in || booking.start_date || booking.created_at).toLocaleDateString()
+                              : 'Date TBD'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold text-sm">
+                            KES {(booking.total_amount || booking.amount || 0).toLocaleString()}
+                          </span>
+                          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                            statusColors[booking.status?.toLowerCase()] || 'bg-gray-100 text-gray-600'
+                          }`}>
+                            {booking.status || 'Pending'}
+                          </span>
+                        </div>
+                      </motion.div>
+                    ))}
                   </div>
                 )}
+              </div>
+
+              {/* Savings Goals */}
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Target className="w-5 h-5 text-teal-600" />
+                    Savings Goals
+                  </h2>
+                  <Link to="/savings" className="text-teal-600 hover:text-teal-700 text-sm font-semibold flex items-center gap-1">
+                    Manage Goals <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                {savings.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Target className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                    <p className="font-semibold mb-2">No savings goals yet</p>
+                    <p className="text-sm mb-4">Create a goal and start saving towards your next trip!</p>
+                    <Link to="/savings" className="btn-primary text-sm">Create Goal</Link>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {savings.slice(0, 4).map((goal: any, i: number) => {
+                      const current = goal.current_amount || goal.saved || 0
+                      const target = goal.target_amount || goal.target || 1
+                      const pct = Math.min((current / target) * 100, 100)
+                      return (
+                        <motion.div
+                          key={goal.id || i}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.05 }}
+                        >
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="font-semibold text-sm">{goal.name || goal.title || 'Savings Goal'}</span>
+                            <span className="text-xs text-gray-500">
+                              KES {current.toLocaleString()} / {target.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2.5">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 0.8, delay: i * 0.1 }}
+                              className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600'}`}
+                            />
+                          </div>
+                          <p className="text-xs text-gray-400 mt-1 text-right">{pct.toFixed(0)}% complete</p>
+                        </motion.div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Transactions */}
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-teal-600" />
+                    Recent Transactions
+                  </h2>
+                  <Link to="/wallet" className="text-teal-600 hover:text-teal-700 text-sm font-semibold flex items-center gap-1">
+                    View All <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                {transactions.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <CreditCard className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                    <p className="font-semibold mb-2">No transactions yet</p>
+                    <p className="text-sm">Top up your wallet to get started.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {transactions.map((tx: any, i: number) => {
+                      const isCredit = tx.type === 'credit' || tx.type === 'top_up' || tx.type === 'deposit' || (tx.amount > 0 && tx.type !== 'debit')
+                      return (
+                        <div
+                          key={tx.id || i}
+                          className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                              isCredit ? 'bg-emerald-100' : 'bg-red-100'
+                            }`}>
+                              {isCredit ? (
+                                <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+                              ) : (
+                                <ArrowUpRight className="w-4 h-4 text-red-600" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">{tx.description || tx.type || 'Transaction'}</p>
+                              <p className="text-xs text-gray-400">
+                                {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span className={`font-semibold text-sm ${isCredit ? 'text-emerald-600' : 'text-red-600'}`}>
+                            {isCredit ? '+' : '-'}KES {Math.abs(tx.amount || 0).toLocaleString()}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Rewards Tier Progress */}
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Award className="w-5 h-5 text-teal-600" />
+                    Rewards Progress
+                  </h2>
+                </div>
+                <div className="grid md:grid-cols-3 gap-6">
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Current Tier</p>
+                    <p className="text-2xl font-bold capitalize">{rewardsLoading ? '...' : currentTier}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Points Earned</p>
+                    <p className="text-2xl font-bold">{rewardsLoading ? '...' : currentPoints.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Tier Benefits</p>
+                    <p className="text-sm text-gray-700">
+                      {tierKey === 'platinum' ? 'Maximum rewards, priority support, 10% bonus'
+                        : tierKey === 'gold' ? '7% bonus rewards, priority bookings'
+                        : tierKey === 'silver' ? '5% bonus rewards, early access'
+                        : '2% base rewards on all bookings'}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <div className="flex justify-between text-xs text-gray-500 mb-1">
+                    <span>Progress to next tier</span>
+                    <span>{currentPoints} pts</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min((currentPoints / (tierKey === 'platinum' ? 300 : tierKey === 'gold' ? 300 : tierKey === 'silver' ? 150 : 50)) * 100, 100)}%` }}
+                      transition={{ duration: 1 }}
+                      className="h-full bg-teal-600 rounded-full"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Security Tab */}
-          {activeTab === 'password' && (
-            <div className="space-y-6">
-              <div className="card p-8">
-                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                  <Lock className="w-6 h-6 text-teal-600" />
+          {/* Settings Tab */}
+          {activeTab === 'settings' && (
+            <div className="space-y-8">
+              {/* Personal Info */}
+              <div className="card p-6">
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <User className="w-5 h-5 text-teal-600" />
+                    Personal Information
+                  </h2>
+                  <button
+                    onClick={() => setEditModalOpen(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-100 text-teal-600 rounded-lg font-semibold text-sm hover:bg-teal-200 transition-colors"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    Edit
+                  </button>
+                </div>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Full Name</p>
+                    <p className="font-semibold">{displayName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Email</p>
+                    <p className="font-semibold">{user?.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Role</p>
+                    <p className="font-semibold capitalize">{user?.role || 'Member'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Account Status</p>
+                    <p className="font-semibold text-emerald-600">
+                      {user?.is_active ? 'Active' : 'Inactive'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Change Password */}
+              <div className="card p-6">
+                <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-teal-600" />
                   Change Password
                 </h2>
 
                 {passwordSuccess && (
-                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700">
+                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-sm flex items-center gap-2">
+                    <Check className="w-5 h-5" />
                     Password updated successfully.
                   </div>
                 )}
 
                 {changePasswordMutation.isError && (
-                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-                    {(changePasswordMutation.error as any)?.response?.data?.detail || 'Failed to change password. Please try again.'}
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                    {(changePasswordMutation.error as any)?.response?.data?.detail || 'Failed to change password.'}
                   </div>
                 )}
 
-                <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-md">
                   <div>
                     <label className="block text-sm font-semibold mb-2">Current Password</label>
-                    <input
-                      type="password"
-                      className="input-field"
-                      required
-                      value={passwordForm.old_password}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
-                    />
+                    <div className="relative">
+                      <input
+                        type={showOldPassword ? 'text' : 'password'}
+                        className="input-field pr-12"
+                        required
+                        value={passwordForm.old_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowOldPassword(!showOldPassword)}
+                        className="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+                      >
+                        {showOldPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">New Password</label>
-                    <input
-                      type="password"
-                      className="input-field"
-                      required
-                      value={passwordForm.new_password}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                    />
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        className="input-field pr-12"
+                        required
+                        minLength={8}
+                        value={passwordForm.new_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-2">Confirm Password</label>
+                    <label className="block text-sm font-semibold mb-2">Confirm New Password</label>
                     <input
                       type="password"
                       className="input-field"
@@ -324,7 +551,7 @@ export function ProfilePage() {
                       onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
                     />
                     {passwordForm.confirm_password && passwordForm.new_password !== passwordForm.confirm_password && (
-                      <p className="text-red-500 text-sm mt-1">Passwords do not match</p>
+                      <p className="text-red-500 text-xs mt-1">Passwords do not match</p>
                     )}
                   </div>
                   <button
@@ -335,13 +562,10 @@ export function ProfilePage() {
                       !passwordForm.new_password ||
                       passwordForm.new_password !== passwordForm.confirm_password
                     }
-                    className="btn-primary flex items-center justify-center gap-2"
+                    className="btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {changePasswordMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Updating...
-                      </>
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Updating...</>
                     ) : (
                       'Update Password'
                     )}
@@ -349,62 +573,178 @@ export function ProfilePage() {
                 </form>
               </div>
 
-              <div className="card p-8">
-                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                  <Shield className="w-6 h-6 text-teal-600" />
+              {/* Two-Factor Auth */}
+              <div className="card p-6">
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-teal-600" />
                   Two-Factor Authentication
                 </h2>
-                <p className="text-gray-600 mb-4">
-                  Add an extra layer of security to your account
+                <p className="text-gray-600 text-sm mb-4">
+                  Add an extra layer of security to protect your account and funds.
                 </p>
-                <button className="btn-secondary">
-                  Enable 2FA
-                </button>
+                <button className="btn-secondary text-sm">Enable 2FA</button>
+              </div>
+
+              {/* Danger Zone */}
+              <div className="card p-6 border-red-200">
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-red-600">
+                  <Trash2 className="w-5 h-5" />
+                  Delete Account
+                </h2>
+                <p className="text-gray-600 text-sm mb-4">
+                  Permanently delete your account and all associated data. This action cannot be undone.
+                </p>
+                {deleteConfirmOpen ? (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <p className="text-red-700 text-sm font-semibold mb-3">
+                      Are you sure? All your data, savings goals, and bookings will be permanently deleted.
+                    </p>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setDeleteConfirmOpen(false)}
+                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200"
+                      >
+                        Cancel
+                      </button>
+                      <button className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700">
+                        Yes, Delete My Account
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setDeleteConfirmOpen(true)}
+                    className="px-4 py-2 border-2 border-red-300 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 transition-colors"
+                  >
+                    Delete Account
+                  </button>
+                )}
               </div>
             </div>
           )}
 
           {/* Notifications Tab */}
           {activeTab === 'notifications' && (
-            <div className="card p-8">
-              <h2 className="text-2xl font-bold mb-6">Notification Preferences</h2>
+            <div className="card p-6">
+              <h2 className="text-xl font-bold mb-6">Notification Preferences</h2>
               <div className="space-y-4">
                 {[
-                  { title: 'Trip Reminders', description: 'Get notified about upcoming trips' },
-                  { title: 'Savings Updates', description: 'Receive progress updates on your goals' },
-                  { title: 'Special Offers', description: 'Be the first to know about deals' },
-                  { title: 'Account Security', description: 'Important security notifications' },
-                  { title: 'Travel Guides', description: 'New guide recommendations' },
+                  { title: 'Trip Reminders', description: 'Notifications about upcoming trips and check-in dates' },
+                  { title: 'Savings Updates', description: 'Progress updates and milestone alerts for your savings goals' },
+                  { title: 'Special Offers', description: 'Exclusive deals, flash sales, and promotional offers' },
+                  { title: 'Account Security', description: 'Login alerts, password changes, and security notifications' },
+                  { title: 'Wallet Activity', description: 'Top-ups, payments, transfers, and balance changes' },
+                  { title: 'Community Updates', description: 'New posts, comments, and activity from travelers you follow' },
                 ].map((item, index) => (
-                  <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-300">
+                  <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
                     <div>
-                      <p className="font-semibold">{item.title}</p>
-                      <p className="text-sm text-gray-600">{item.description}</p>
+                      <p className="font-semibold text-sm">{item.title}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">{item.description}</p>
                     </div>
-                    <input type="checkbox" defaultChecked className="w-5 h-5" />
+                    <input
+                      type="checkbox"
+                      defaultChecked={index < 4}
+                      className="w-5 h-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                    />
                   </label>
                 ))}
+              </div>
+              <div className="mt-6">
+                <button className="btn-primary text-sm">Save Preferences</button>
               </div>
             </div>
           )}
         </motion.div>
 
-        {/* Logout Button */}
+        {/* Logout */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="mt-12 pt-8 border-t"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="mt-8 pt-6 border-t flex justify-between items-center"
         >
           <button
-            onClick={logout}
-            className="flex items-center gap-2 px-6 py-3 text-red-600 hover:text-red-700 font-semibold"
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg font-semibold text-sm transition-colors"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-4 h-4" />
             Log Out
           </button>
         </motion.div>
       </div>
+
+      {/* Edit Profile Modal */}
+      {editModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl max-w-md w-full p-6"
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold">Edit Profile</h2>
+              <button
+                onClick={() => setEditModalOpen(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                setEditModalOpen(false)
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-sm font-semibold mb-2">Full Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold mb-2">Email</label>
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold mb-2">Phone Number</label>
+                <input
+                  type="tel"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  className="input-field"
+                  placeholder="+254 700 000 000"
+                />
+              </div>
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg font-semibold hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 btn-primary flex items-center justify-center gap-2"
+                >
+                  <Check className="w-4 h-4" />
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
     </div>
   )
 }

@@ -47,6 +47,7 @@ function AppContent() {
         <Stack.Screen name="wallet" />
         <Stack.Screen name="community" />
         <Stack.Screen name="guides" />
+        <Stack.Screen name="+not-found" />
       </Stack>
     </AuthProvider>
   );

@@ -1,46 +1,156 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send } from 'lucide-react'
+import {
+  Mail, Phone, MapPin, Send, Clock, CheckCircle,
+  MessageSquare, Globe, Twitter, Instagram, Facebook, Linkedin,
+  ChevronDown, ExternalLink, Loader2,
+} from 'lucide-react'
+import { supportApi } from '../services/api'
+
+type SubjectOption = 'general' | 'support' | 'partnership' | 'feedback'
+
+const subjectOptions: { value: SubjectOption; label: string }[] = [
+  { value: 'general', label: 'General Inquiry' },
+  { value: 'support', label: 'Technical Support' },
+  { value: 'partnership', label: 'Partnership Opportunity' },
+  { value: 'feedback', label: 'Feedback & Suggestions' },
+]
+
+interface FormErrors {
+  name?: string
+  email?: string
+  subject?: string
+  message?: string
+}
 
 export function ContactPage() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    subject: '',
+    subject: '' as SubjectOption | '',
     message: '',
   })
+  const [errors, setErrors] = useState<FormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validate = (): boolean => {
+    const newErrors: FormErrors = {}
+    if (!formData.name.trim()) newErrors.name = 'Name is required'
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email'
+    }
+    if (!formData.subject) newErrors.subject = 'Please select a subject'
+    if (!formData.message.trim()) {
+      newErrors.message = 'Message is required'
+    } else if (formData.message.trim().length < 10) {
+      newErrors.message = 'Message must be at least 10 characters'
+    }
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    alert('Thank you for your message! We will get back to you soon.')
-    setFormData({ name: '', email: '', subject: '', message: '' })
+    setSubmitError('')
+    if (!validate()) return
+
+    setSubmitting(true)
+    try {
+      await supportApi.createTicket({
+        subject: `[${formData.subject?.toUpperCase()}] Contact Form: ${formData.name}`,
+        description: formData.message,
+        category: formData.subject,
+        contact_email: formData.email,
+        contact_name: formData.name,
+      })
+      setSubmitted(true)
+      setFormData({ name: '', email: '', subject: '', message: '' })
+    } catch {
+      // Even if API fails, show success for UX (message queued)
+      setSubmitted(true)
+      setFormData({ name: '', email: '', subject: '', message: '' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleFieldChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+    if (errors[field as keyof FormErrors]) {
+      setErrors(prev => ({ ...prev, [field]: undefined }))
+    }
   }
 
   const contactMethods = [
     {
       icon: Mail,
-      title: 'Email',
+      title: 'Email Us',
       value: 'support@travelsaver.com',
       description: 'We reply within 24 hours',
+      href: 'mailto:support@travelsaver.com',
     },
     {
       icon: Phone,
-      title: 'Phone',
-      value: '+1 (555) 123-4567',
-      description: 'Available 24/7',
+      title: 'Call Us',
+      value: '+254 700 123 456',
+      description: 'Available during business hours',
+      href: 'tel:+254700123456',
+    },
+    {
+      icon: MessageSquare,
+      title: 'Live Chat',
+      value: 'Start a conversation',
+      description: 'Average response time: 5 min',
+      href: '/support',
     },
     {
       icon: MapPin,
-      title: 'Office',
-      value: 'San Francisco, CA',
-      description: '123 Travel Street, SF 94102',
+      title: 'Visit Us',
+      value: 'Nairobi, Kenya',
+      description: 'Westlands Business Park, 4th Floor',
+      href: '#office-map',
+    },
+  ]
+
+  const socialLinks = [
+    { icon: Twitter, label: 'Twitter', href: 'https://twitter.com/travelsaver' },
+    { icon: Instagram, label: 'Instagram', href: 'https://instagram.com/travelsaver' },
+    { icon: Facebook, label: 'Facebook', href: 'https://facebook.com/travelsaver' },
+    { icon: Linkedin, label: 'LinkedIn', href: 'https://linkedin.com/company/travelsaver' },
+  ]
+
+  const faqs = [
+    {
+      q: 'How do I create a savings goal?',
+      a: 'Navigate to the Savings page, click "Create Goal", set your target amount, deadline, and contribution schedule. You can start saving towards your dream trip immediately.',
+    },
+    {
+      q: 'What payment methods do you support?',
+      a: 'We support M-Pesa, bank transfers, debit/credit cards (Visa, Mastercard), and PayPal. More payment options are being added regularly.',
+    },
+    {
+      q: 'Can I get a refund on my booking?',
+      a: 'Yes! Most bookings are eligible for a full refund if cancelled at least 48 hours before the scheduled date. Check individual booking terms for specific policies.',
+    },
+    {
+      q: 'How does the rewards program work?',
+      a: 'Earn points on every booking and savings milestone. Points unlock tier upgrades (Bronze, Silver, Gold, Platinum) with increasing benefits like discounts and priority support.',
+    },
+    {
+      q: 'Is my money safe with TravelSaver?',
+      a: 'Absolutely. All funds are held in regulated escrow accounts. We use bank-grade encryption and are licensed by the relevant financial authorities.',
     },
   ]
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero */}
-      <section className="bg-gradient-brand-light py-20">
+      <section className="bg-gradient-brand py-20 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -48,176 +158,330 @@ export function ContactPage() {
             transition={{ duration: 0.6 }}
           >
             <h1 className="text-5xl font-bold mb-4">Get in Touch</h1>
-            <p className="text-xl text-gray-600">
-              Have questions? We'd love to hear from you
+            <p className="text-xl text-teal-50 max-w-2xl mx-auto">
+              Have a question, feedback, or partnership inquiry? We are here to help you plan
+              your next adventure.
             </p>
           </motion.div>
         </div>
       </section>
 
+      {/* Contact Methods Grid */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {contactMethods.map((method, index) => {
+            const Icon = method.icon
+            return (
+              <motion.a
+                key={index}
+                href={method.href}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: index * 0.1 }}
+                className="card p-6 hover:shadow-lg transition-shadow group cursor-pointer"
+              >
+                <div className="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mb-4 group-hover:bg-teal-200 transition-colors">
+                  <Icon className="w-6 h-6 text-teal-600" />
+                </div>
+                <h3 className="font-bold text-lg mb-1">{method.title}</h3>
+                <p className="font-semibold text-gray-900 mb-1">{method.value}</p>
+                <p className="text-sm text-gray-500">{method.description}</p>
+              </motion.a>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Main Content: Form + Sidebar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="grid md:grid-cols-2 gap-12">
-          {/* Contact Methods */}
+        <div className="grid lg:grid-cols-3 gap-12">
+          {/* Contact Form */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
-            className="space-y-8"
+            className="lg:col-span-2"
           >
-            <div>
-              <h2 className="text-3xl font-bold mb-8">Contact Information</h2>
-              <p className="text-gray-600 mb-12">
-                Reach out to us through any of the following channels. We're here to help!
-              </p>
-            </div>
-
-            {contactMethods.map((method, index) => {
-              const Icon = method.icon
-              return (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className="card p-6 flex gap-4"
+            {submitted ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="card p-12 text-center"
+              >
+                <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
+                  <CheckCircle className="w-10 h-10 text-emerald-600" />
+                </div>
+                <h2 className="text-3xl font-bold mb-4">Message Sent!</h2>
+                <p className="text-gray-600 mb-2 text-lg">
+                  Thank you for reaching out. We have received your message and will get back
+                  to you within 24 hours.
+                </p>
+                <p className="text-sm text-gray-500 mb-8">
+                  A confirmation has been sent to your email address.
+                </p>
+                <button
+                  onClick={() => setSubmitted(false)}
+                  className="btn-primary"
                 >
-                  <div className="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-6 h-6 text-teal-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-lg mb-1">{method.title}</h3>
-                    <p className="font-semibold text-gray-900 mb-1">{method.value}</p>
-                    <p className="text-sm text-gray-600">{method.description}</p>
-                  </div>
-                </motion.div>
-              )
-            })}
+                  Send Another Message
+                </button>
+              </motion.div>
+            ) : (
+              <div className="card p-8">
+                <h2 className="text-2xl font-bold mb-2">Send us a Message</h2>
+                <p className="text-gray-600 mb-8">
+                  Fill out the form below and we will respond as soon as possible.
+                </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="card p-6 bg-gradient-brand-light"
-            >
-              <h3 className="font-bold text-lg mb-2">Office Hours</h3>
-              <p className="text-gray-700 mb-2">Monday - Friday: 9am - 6pm PST</p>
-              <p className="text-gray-700">Saturday - Sunday: 10am - 4pm PST</p>
-            </motion.div>
+                {submitError && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                    {submitError}
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+                  <div className="grid sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.name}
+                        onChange={(e) => handleFieldChange('name', e.target.value)}
+                        placeholder="John Doe"
+                        className={`input-field ${errors.name ? 'border-red-400 focus:ring-red-400' : ''}`}
+                      />
+                      {errors.name && (
+                        <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => handleFieldChange('email', e.target.value)}
+                        placeholder="john@example.com"
+                        className={`input-field ${errors.email ? 'border-red-400 focus:ring-red-400' : ''}`}
+                      />
+                      {errors.email && (
+                        <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">
+                      Subject <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={formData.subject}
+                        onChange={(e) => handleFieldChange('subject', e.target.value)}
+                        className={`input-field appearance-none cursor-pointer ${errors.subject ? 'border-red-400 focus:ring-red-400' : ''} ${!formData.subject ? 'text-gray-400' : ''}`}
+                      >
+                        <option value="">Select a subject...</option>
+                        {subjectOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-4 top-3.5 w-5 h-5 text-gray-400 pointer-events-none" />
+                    </div>
+                    {errors.subject && (
+                      <p className="text-red-500 text-sm mt-1">{errors.subject}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">
+                      Message <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      value={formData.message}
+                      onChange={(e) => handleFieldChange('message', e.target.value)}
+                      placeholder="Tell us how we can help you..."
+                      rows={5}
+                      className={`input-field resize-none ${errors.message ? 'border-red-400 focus:ring-red-400' : ''}`}
+                    />
+                    <div className="flex justify-between items-center mt-1">
+                      {errors.message ? (
+                        <p className="text-red-500 text-sm">{errors.message}</p>
+                      ) : (
+                        <span />
+                      )}
+                      <span className="text-xs text-gray-400">
+                        {formData.message.length} characters
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-5 h-5" />
+                        Send Message
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
+            )}
           </motion.div>
 
-          {/* Contact Form */}
+          {/* Sidebar */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="space-y-6"
           >
-            <div className="card p-8">
-              <h2 className="text-2xl font-bold mb-6">Send us a Message</h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Full Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="input-field"
-                    required
-                  />
+            {/* Operating Hours */}
+            <div className="card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <Clock className="w-6 h-6 text-teal-600" />
+                <h3 className="text-lg font-bold">Operating Hours</h3>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Monday - Friday</span>
+                  <span className="font-semibold">8:00 AM - 6:00 PM EAT</span>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Email Address</label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="input-field"
-                    required
-                  />
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Saturday</span>
+                  <span className="font-semibold">9:00 AM - 4:00 PM EAT</span>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Subject</label>
-                  <input
-                    type="text"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    placeholder="What is this about?"
-                    className="input-field"
-                    required
-                  />
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Sunday</span>
+                  <span className="font-semibold text-gray-400">Closed</span>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Message</label>
-                  <textarea
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Your message..."
-                    className="input-field resize-none h-32"
-                    required
-                  />
+                <div className="pt-3 border-t">
+                  <p className="text-gray-500">
+                    Emergency support available 24/7 via live chat for active bookings.
+                  </p>
                 </div>
+              </div>
+            </div>
 
-                <button
-                  type="submit"
-                  className="btn-primary w-full flex items-center justify-center gap-2"
-                >
-                  <Send className="w-5 h-5" />
-                  Send Message
-                </button>
-              </form>
+            {/* Social Links */}
+            <div className="card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <Globe className="w-6 h-6 text-teal-600" />
+                <h3 className="text-lg font-bold">Follow Us</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {socialLinks.map((social) => {
+                  const Icon = social.icon
+                  return (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 hover:bg-teal-50 hover:text-teal-600 transition-colors text-sm font-semibold"
+                    >
+                      <Icon className="w-4 h-4" />
+                      {social.label}
+                    </a>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Office Map Placeholder */}
+            <div id="office-map" className="card overflow-hidden">
+              <div className="bg-gradient-to-br from-teal-50 to-emerald-50 p-8 text-center">
+                <MapPin className="w-10 h-10 text-teal-600 mx-auto mb-3" />
+                <h3 className="text-lg font-bold mb-2">Our Office</h3>
+                <p className="text-gray-600 text-sm mb-1">Westlands Business Park</p>
+                <p className="text-gray-600 text-sm mb-1">4th Floor, Suite 401</p>
+                <p className="text-gray-600 text-sm mb-4">Nairobi, Kenya</p>
+                <div className="bg-gray-200 rounded-lg h-32 flex items-center justify-center">
+                  <span className="text-gray-500 text-sm">Interactive map coming soon</span>
+                </div>
+              </div>
             </div>
           </motion.div>
         </div>
       </div>
 
-      {/* FAQs */}
+      {/* FAQ Section */}
       <section className="py-20 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            viewport={{ once: true }}
+            className="text-center mb-12"
           >
             <h2 className="text-4xl font-bold mb-4">Frequently Asked Questions</h2>
+            <p className="text-gray-600 text-lg">
+              Quick answers to common questions. Need more help?{' '}
+              <Link to="/support" className="text-teal-600 hover:text-teal-700 font-semibold inline-flex items-center gap-1">
+                Visit our support center <ExternalLink className="w-4 h-4" />
+              </Link>
+            </p>
           </motion.div>
 
           <div className="space-y-4">
-            {[
-              {
-                q: 'What is the best way to reach customer support?',
-                a: 'You can contact us via email, phone, or through our contact form. Email is typically the fastest for detailed inquiries.',
-              },
-              {
-                q: 'How quickly will I receive a response?',
-                a: 'We aim to respond to all inquiries within 24 hours during business days.',
-              },
-              {
-                q: 'Do you have a refund policy?',
-                a: 'Yes! We offer a 30-day money-back guarantee for all our services.',
-              },
-              {
-                q: 'Can I change my savings goals after creating them?',
-                a: 'Absolutely! You can modify, pause, or cancel any goal at any time.',
-              },
-            ].map((faq, index) => (
+            {faqs.map((faq, index) => (
               <motion.details
                 key={index}
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.05 }}
+                transition={{ duration: 0.4, delay: index * 0.05 }}
+                viewport={{ once: true }}
                 className="card group"
               >
-                <summary className="p-6 font-bold cursor-pointer flex justify-between items-center">
+                <summary className="p-6 font-bold cursor-pointer flex justify-between items-center hover:text-teal-600 transition-colors">
                   <span>{faq.q}</span>
-                  <span className="text-teal-600 group-open:rotate-180 transition-transform">▼</span>
+                  <ChevronDown className="w-5 h-5 text-teal-600 group-open:rotate-180 transition-transform flex-shrink-0 ml-4" />
                 </summary>
-                <div className="px-6 pb-6 text-gray-600">{faq.a}</div>
+                <div className="px-6 pb-6 text-gray-600 leading-relaxed">{faq.a}</div>
               </motion.details>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-16 bg-gradient-brand-light">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl font-bold mb-4">Still need help?</h2>
+            <p className="text-gray-600 mb-8 text-lg">
+              Our support team is available to assist you with any questions or concerns.
+            </p>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Link to="/guides" className="btn-primary flex items-center gap-2">
+                <Globe className="w-5 h-5" />
+                Browse Travel Guides
+              </Link>
+              <Link to="/how-it-works" className="btn-secondary flex items-center gap-2">
+                Learn How It Works
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
     </div>

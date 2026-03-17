@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: travelsaver
+  labels:
+    app.kubernetes.io/name: travelsaver
+    app.kubernetes.io/part-of: travelsaver

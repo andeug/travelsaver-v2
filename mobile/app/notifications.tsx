@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS } from '../constants/colors';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { Notification } from '../services/notifications';
@@ -114,6 +114,7 @@ type ListItem = SectionHeader | NotificationItem;
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { id: deepLinkNotificationId } = useLocalSearchParams<{ id?: string }>();
   const {
     notifications,
     isLoading,
@@ -126,6 +127,16 @@ export default function NotificationsScreen() {
   useEffect(() => {
     fetchNotifications(0);
   }, []);
+
+  // Mark specific notification as read if id is passed via deep link
+  useEffect(() => {
+    if (deepLinkNotificationId && notifications.length > 0) {
+      const target = notifications.find((n) => n.id === deepLinkNotificationId);
+      if (target && !target.read) {
+        markAsRead(deepLinkNotificationId);
+      }
+    }
+  }, [deepLinkNotificationId, notifications, markAsRead]);
 
   const onRefresh = useCallback(() => {
     fetchNotifications(0);

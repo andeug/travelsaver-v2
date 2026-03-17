@@ -133,6 +133,9 @@ export const cmsApi = {
   themes: () => api.get('/cms/themes'),
   activateTheme: (id: string) => api.post(`/cms/themes/${id}/activate`),
   media: (params?: any) => api.get('/cms/media', { params }),
+  deletePage: (id: string) => api.delete(`/cms/pages/${id}`),
+  uploadMedia: (formData: FormData) => api.post('/cms/media', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  deleteMedia: (id: string) => api.delete(`/cms/media/${id}`),
 }
 
 // Analytics
