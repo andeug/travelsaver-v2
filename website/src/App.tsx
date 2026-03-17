@@ -7,6 +7,8 @@ import { Footer } from './components/layout/Footer'
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { CookieConsent } from './components/shared/CookieConsent'
+import { PageLoader } from './components/shared/PageLoader'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,19 +46,7 @@ const DealsPage = React.lazy(() => import('./pages/DealsPage').then(m => ({ defa
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
-  return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="flex flex-col items-center gap-4">
-        <div
-          className="h-12 w-12 rounded-full border-4 border-t-transparent animate-spin"
-          style={{ borderColor: '#0F766E', borderTopColor: 'transparent' }}
-        />
-        <span className="text-sm font-medium" style={{ color: '#0F766E' }}>
-          Loading...
-        </span>
-      </div>
-    </div>
-  )
+  return <PageLoader />
 }
 
 const pageVariants = {
@@ -132,6 +122,7 @@ function App() {
                 <AppRoutes />
               </main>
               <Footer />
+              <CookieConsent />
             </div>
           </AuthProvider>
         </ThemeProvider>

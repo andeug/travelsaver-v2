@@ -233,9 +233,12 @@ app = FastAPI(
 )
 
 # CORS middleware
+# In development/debug mode, allow all origins so that mobile devices on the
+# local network (192.168.x.x, 10.x.x.x, etc.) and Expo dev servers can reach
+# the API.  In production, restrict to the configured origin list.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=["*"] if settings.DEBUG else settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -293,7 +296,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.get("/health")
 async def health_check():
-    from app.core.database import async_session_maker
+    from app.core.database import async_session_maker, get_pool_status
     from app.core.redis import redis_client
 
     db_ok = False
@@ -314,10 +317,13 @@ async def health_check():
         pass
 
     uptime = int(time.time() - APP_START_TIME)
-    status = "healthy" if db_ok else "degraded"
+    health_status = "healthy" if db_ok else "degraded"
 
-    return {
-        "status": status,
+    # Connection pool diagnostics
+    pool_status = get_pool_status()
+
+    result = {
+        "status": health_status,
         "service": "travelsaver-v2",
         "version": "2.0.0",
         "uptime_seconds": uptime,
@@ -327,10 +333,14 @@ async def health_check():
         },
     }
 
+    if pool_status:
+        result["database_pool"] = pool_status
+
+    return result
+
 
 # Metrics endpoint
-@app.get("/metrics")
-async def metrics(token: str = Query(None)):
+async def _metrics_handler(token: str = Query(None)):
     """Prometheus metrics endpoint.
 
     In DEBUG mode the endpoint is open for local scraping.
@@ -347,6 +357,11 @@ async def metrics(token: str = Query(None)):
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST
     )
+
+
+# Register at both /metrics (direct access) and /api/v1/metrics (Prometheus scrape path)
+app.get("/metrics")(_metrics_handler)
+app.get("/api/v1/metrics")(_metrics_handler)
 
 
 # WebSocket routers — real-time chat, notifications, booking updates

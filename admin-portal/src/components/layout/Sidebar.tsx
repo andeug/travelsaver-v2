@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -21,14 +21,59 @@ import {
   X,
   FileBarChart,
 } from 'lucide-react'
+import { supportApi, communityApi } from '../../services/api'
 
 interface SidebarProps {
   open: boolean
   onToggle: () => void
 }
 
+interface BadgeCounts {
+  openTickets: number
+  flaggedContent: number
+  waitingChats: number
+}
+
 export default function Sidebar({ open, onToggle }: SidebarProps) {
   const location = useLocation()
+  const [badges, setBadges] = useState<BadgeCounts>({
+    openTickets: 0,
+    flaggedContent: 0,
+    waitingChats: 0,
+  })
+
+  const fetchBadgeCounts = useCallback(async () => {
+    try {
+      const [ticketsRes, postsRes, chatsRes] = await Promise.allSettled([
+        supportApi.tickets({ status: 'open', limit: 1 }),
+        communityApi.posts({ status: 'flagged', limit: 1 }),
+        supportApi.chatSessions({ status: 'waiting', limit: 1 }),
+      ])
+
+      setBadges({
+        openTickets:
+          ticketsRes.status === 'fulfilled'
+            ? ticketsRes.value.data?.total ?? ticketsRes.value.data?.data?.length ?? 0
+            : 0,
+        flaggedContent:
+          postsRes.status === 'fulfilled'
+            ? postsRes.value.data?.total ?? postsRes.value.data?.data?.length ?? 0
+            : 0,
+        waitingChats:
+          chatsRes.status === 'fulfilled'
+            ? chatsRes.value.data?.total ?? chatsRes.value.data?.data?.length ?? 0
+            : 0,
+      })
+    } catch {
+      // Silently fail - badges are not critical
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchBadgeCounts()
+    const interval = setInterval(fetchBadgeCounts, 30_000)
+    return () => clearInterval(interval)
+  }, [fetchBadgeCounts])
 
   const isActive = (path: string) => {
     return location.pathname.startsWith(path)
@@ -38,23 +83,52 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
     to,
     icon: Icon,
     label,
+    badge,
+    pulseDot,
   }: {
     to: string
     icon: React.ComponentType<any>
     label: string
+    badge?: number
+    pulseDot?: boolean
   }) => {
     const active = isActive(to)
     return (
       <Link
         to={to}
-        className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+        className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 relative ${
           active
             ? 'bg-primary-700 text-white shadow-md'
             : 'text-secondary-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-secondary-800'
         }`}
       >
-        <Icon size={20} />
-        <span className={`font-medium ${!open && 'hidden'}`}>{label}</span>
+        <div className="relative">
+          <Icon size={20} />
+          {pulseDot && !open && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+          )}
+        </div>
+        <span className={`font-medium flex-1 ${!open && 'hidden'}`}>{label}</span>
+        {open && badge != null && badge > 0 && (
+          <span className={`min-w-[20px] h-5 flex items-center justify-center rounded-full text-xs font-bold px-1.5 ${
+            active
+              ? 'bg-white/20 text-white'
+              : 'bg-red-500 text-white'
+          }`}>
+            {badge > 99 ? '99+' : badge}
+          </span>
+        )}
+        {open && pulseDot && (
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+          </span>
+        )}
+        {!open && badge != null && badge > 0 && !pulseDot && (
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-bold bg-red-500 text-white px-1">
+            {badge > 99 ? '99+' : badge}
+          </span>
+        )}
       </Link>
     )
   }
@@ -120,9 +194,9 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
                 Support
               </h2>
             )}
-            <NavItem to="/support/tickets" icon={Ticket} label="Tickets" />
+            <NavItem to="/support/tickets" icon={Ticket} label="Tickets" badge={badges.openTickets} />
             <NavItem to="/support/faq" icon={HelpCircle} label="FAQ" />
-            <NavItem to="/support/chat" icon={MessageCircle} label="Chat" />
+            <NavItem to="/support/chat" icon={MessageCircle} label="Live Chat" pulseDot={badges.waitingChats > 0} />
           </div>
 
           {/* Analytics & AI */}
@@ -155,7 +229,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
                 Community
               </h2>
             )}
-            <NavItem to="/community" icon={Users2} label="Moderation" />
+            <NavItem to="/community" icon={Users2} label="Moderation" badge={badges.flaggedContent} />
           </div>
 
           {/* System */}

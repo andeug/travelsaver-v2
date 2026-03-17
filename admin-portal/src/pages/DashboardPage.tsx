@@ -290,6 +290,12 @@ export default function DashboardPage() {
     refetchInterval: 60_000,
   })
 
+  const healthQuery = useQuery({
+    queryKey: ['health-check'],
+    queryFn: () => adminApi.health(),
+    refetchInterval: 60_000,
+  })
+
   /* ---- Data extraction ---- */
   const dd = dashboardQuery.data?.data ?? ({} as any)
   const totalUsers = dd.total_users ?? 0
@@ -325,6 +331,7 @@ export default function DashboardPage() {
   })()
 
   const systemStatus = systemQuery.data?.data ?? ({} as any)
+  const healthData = healthQuery.data?.data ?? ({} as any)
 
   /* ---- Booking status distribution for pie chart ---- */
   const bookingStatusDist = (() => {
@@ -959,6 +966,134 @@ export default function DashboardPage() {
           </div>
         </button>
       </div>
+
+      {/* System Status (from /health endpoint) */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <Server size={20} className="text-primary-700" />
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">System Status</h3>
+          </div>
+          <div className="flex items-center gap-3">
+            {healthQuery.isFetching && (
+              <Loader2 size={14} className="animate-spin text-secondary-400" />
+            )}
+            <span className="text-xs text-secondary-500">Auto-refreshes every 60s</span>
+          </div>
+        </div>
+        {healthQuery.isLoading ? (
+          <SectionSpinner />
+        ) : (
+          <div className="space-y-4">
+            {/* Overall status banner */}
+            <div className={`flex items-center gap-3 p-4 rounded-lg ${
+              healthData.status === 'healthy'
+                ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
+            }`}>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                healthData.status === 'healthy' ? 'bg-green-500' : 'bg-red-500'
+              }`} />
+              <div className="flex-1">
+                <p className={`text-sm font-semibold ${
+                  healthData.status === 'healthy' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'
+                }`}>
+                  Backend: {healthData.status === 'healthy' ? 'Healthy' : 'Degraded'}
+                </p>
+                <p className="text-xs text-secondary-500">
+                  {healthData.service ?? 'travelsaver-v2'} v{healthData.version ?? '2.0.0'}
+                </p>
+              </div>
+              {healthData.uptime_seconds != null && (
+                <div className="text-right">
+                  <p className="text-xs font-medium text-secondary-700 dark:text-gray-300">Uptime</p>
+                  <p className="text-sm font-bold text-secondary-900 dark:text-white">
+                    {formatUptime(healthData.uptime_seconds)}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Individual service checks */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {/* Backend API */}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${
+                healthData.status === 'healthy'
+                  ? 'bg-green-50 dark:bg-green-900/20'
+                  : 'bg-red-50 dark:bg-red-900/20'
+              }`}>
+                <Server size={18} className={healthData.status === 'healthy' ? 'text-green-500' : 'text-red-500'} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">Backend API</p>
+                  <p className="text-xs text-secondary-500">
+                    {healthData.status === 'healthy' ? 'Responding normally' : 'Service degraded'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className={`w-2 h-2 rounded-full animate-pulse ${
+                    healthData.status === 'healthy' ? 'bg-green-500' : 'bg-red-500'
+                  }`} />
+                  <span className={`text-xs font-medium ${
+                    healthData.status === 'healthy' ? 'text-green-500' : 'text-red-500'
+                  }`}>
+                    {healthData.status === 'healthy' ? 'Healthy' : 'Degraded'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Database */}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${
+                healthData.checks?.database === 'ok'
+                  ? 'bg-green-50 dark:bg-green-900/20'
+                  : 'bg-red-50 dark:bg-red-900/20'
+              }`}>
+                <Database size={18} className={healthData.checks?.database === 'ok' ? 'text-green-500' : 'text-red-500'} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">Database</p>
+                  <p className="text-xs text-secondary-500">
+                    {healthData.checks?.database === 'ok' ? 'Connected & responding' : 'Connection error'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className={`w-2 h-2 rounded-full animate-pulse ${
+                    healthData.checks?.database === 'ok' ? 'bg-green-500' : 'bg-red-500'
+                  }`} />
+                  <span className={`text-xs font-medium ${
+                    healthData.checks?.database === 'ok' ? 'text-green-500' : 'text-red-500'
+                  }`}>
+                    {healthData.checks?.database === 'ok' ? 'OK' : 'Error'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Redis */}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${
+                healthData.checks?.redis === 'ok'
+                  ? 'bg-green-50 dark:bg-green-900/20'
+                  : 'bg-amber-50 dark:bg-amber-900/20'
+              }`}>
+                <Wifi size={18} className={healthData.checks?.redis === 'ok' ? 'text-green-500' : 'text-amber-500'} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-secondary-900 dark:text-white">Redis Cache</p>
+                  <p className="text-xs text-secondary-500">
+                    {healthData.checks?.redis === 'ok' ? 'Connected & caching' : 'Cache unavailable'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className={`w-2 h-2 rounded-full animate-pulse ${
+                    healthData.checks?.redis === 'ok' ? 'bg-green-500' : 'bg-amber-500'
+                  }`} />
+                  <span className={`text-xs font-medium ${
+                    healthData.checks?.redis === 'ok' ? 'text-green-500' : 'text-amber-500'
+                  }`}>
+                    {healthData.checks?.redis === 'ok' ? 'OK' : 'Unavailable'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -966,6 +1101,15 @@ export default function DashboardPage() {
 /* ------------------------------------------------------------------ */
 /*  Utility                                                            */
 /* ------------------------------------------------------------------ */
+
+function formatUptime(seconds: number): string {
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return `${minutes}m`
+}
 
 function extractArray(raw: any): any[] {
   if (Array.isArray(raw)) return raw

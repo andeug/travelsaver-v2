@@ -34,7 +34,8 @@ async def init_db() -> None:
             "echo": settings.DATABASE_ECHO,
             "future": True,
         }
-        if "sqlite" not in settings.DATABASE_URL:
+        is_pooled = "sqlite" not in settings.DATABASE_URL
+        if is_pooled:
             engine_kwargs.update(
                 pool_size=settings.DATABASE_POOL_SIZE,
                 max_overflow=settings.DATABASE_MAX_OVERFLOW,
@@ -42,6 +43,19 @@ async def init_db() -> None:
             )
 
         engine = create_async_engine(settings.DATABASE_URL, **engine_kwargs)
+
+        # Log connection pool configuration on startup
+        if is_pooled:
+            logger.info(
+                "Database connection pool configured: pool_size=%d, max_overflow=%d, "
+                "max_connections=%d, pre_ping=%s",
+                settings.DATABASE_POOL_SIZE,
+                settings.DATABASE_MAX_OVERFLOW,
+                settings.DATABASE_POOL_SIZE + settings.DATABASE_MAX_OVERFLOW,
+                settings.DATABASE_POOL_PRE_PING,
+            )
+        else:
+            logger.info("Database using SQLite (no connection pool)")
 
         # Create session factory
         async_session_maker = async_sessionmaker(
@@ -97,6 +111,59 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 # Alias for backward compatibility
 get_async_session = get_db
+
+
+def get_pool_status() -> dict:
+    """Return current connection pool statistics.
+
+    Returns an empty dict for SQLite (which does not use a pool).
+    For pooled backends (PostgreSQL, MySQL, etc.), returns:
+      - pool_size: configured base pool size
+      - max_overflow: configured overflow limit
+      - checked_in: idle connections available in the pool
+      - checked_out: connections currently in use
+      - overflow: current overflow connections beyond pool_size
+      - pool_utilization: percentage of max capacity in use
+      - near_capacity: True when utilisation >= 80%
+    """
+    if engine is None:
+        return {}
+
+    # The sync pool is accessible via engine.pool on the sync engine wrapped
+    # inside the async engine.
+    try:
+        pool = engine.pool
+    except AttributeError:
+        return {}
+
+    # SQLite's StaticPool doesn't expose these attributes
+    if not hasattr(pool, "size"):
+        return {}
+
+    checked_out = pool.checkedout()
+    checked_in = pool.checkedin()
+    overflow = pool.overflow()
+    max_capacity = pool.size() + pool._max_overflow
+    utilisation = (checked_out / max_capacity * 100) if max_capacity > 0 else 0.0
+    near_capacity = utilisation >= 80.0
+
+    if near_capacity:
+        logger.warning(
+            "Database connection pool near capacity: %d/%d in use (%.1f%%)",
+            checked_out,
+            max_capacity,
+            utilisation,
+        )
+
+    return {
+        "pool_size": pool.size(),
+        "max_overflow": pool._max_overflow,
+        "checked_in": checked_in,
+        "checked_out": checked_out,
+        "overflow": overflow,
+        "pool_utilization": round(utilisation, 1),
+        "near_capacity": near_capacity,
+    }
 
 
 async def close_db() -> None:

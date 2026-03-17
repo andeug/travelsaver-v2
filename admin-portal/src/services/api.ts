@@ -155,6 +155,7 @@ export const adminApi = {
   settings: () => api.get('/admin/settings'),
   updateSettings: (data: any) => api.put('/admin/settings', data),
   status: () => api.get('/admin/status'),
+  health: () => axios.get('/health'),
 }
 
 // Rewards
