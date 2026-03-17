@@ -70,6 +70,7 @@ const MediaLibraryPage = React.lazy(() => import('./pages/cms/MediaLibraryPage')
 const ModerationPage = React.lazy(() => import('./pages/community/ModerationPage'))
 const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'))
 const ReportsPage = React.lazy(() => import('./pages/reports/ReportsPage'))
+const PartnersPage = React.lazy(() => import('./pages/partners/PartnersPage'))
 
 function LoadingSpinner() {
   return (
@@ -176,6 +177,8 @@ function AppRoutes() {
 
           {/* Reports */}
           <Route path="reports" element={<ReportsPage />} />
+          {/* Partners */}
+          <Route path="partners" element={<PartnersPage />} />
 
           {/* Settings */}
           <Route path="settings" element={<SettingsPage />} />

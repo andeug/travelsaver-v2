@@ -37,6 +37,8 @@ const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ defa
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })))
 const CommunityPage = React.lazy(() => import('./pages/CommunityPage').then(m => ({ default: m.CommunityPage })))
 const MyTripsPage = React.lazy(() => import('./pages/MyTripsPage').then(m => ({ default: m.MyTripsPage })))
+const ReferralPage = React.lazy(() => import('./pages/ReferralPage').then(m => ({ default: m.ReferralPage })))
+const WishlistPage = React.lazy(() => import('./pages/WishlistPage').then(m => ({ default: m.WishlistPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -101,6 +103,8 @@ function AppRoutes() {
           <Route path="/login" element={<AnimatedPage><LoginPage /></AnimatedPage>} />
           <Route path="/signup" element={<AnimatedPage><SignUpPage /></AnimatedPage>} />
           <Route path="/profile" element={<ProtectedRoute><AnimatedPage><ProfilePage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/referral" element={<ProtectedRoute><AnimatedPage><ReferralPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/wishlist" element={<ProtectedRoute><AnimatedPage><WishlistPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/how-it-works" element={<AnimatedPage><HowItWorksPage /></AnimatedPage>} />
           <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
           <Route path="/community" element={<AnimatedPage><CommunityPage /></AnimatedPage>} />

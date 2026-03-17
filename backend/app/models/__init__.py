@@ -19,6 +19,7 @@ from app.models.enterprise import (
     PriceAlert, PriceHistory, InsurancePolicy, CarbonFootprint,
     Wishlist, ExchangeRate, Referral, RecurringPayment,
 )
+from app.models.referral import ReferralRecord
 
 __all__ = [
     "User", "UserProfile", "StaffProfile", "ActivityLog", "UserRole", "TwoFactorAuth",
@@ -39,4 +40,5 @@ __all__ = [
     "UserBadge", "SavingsStreak", "GroupSavingsGoal", "GroupMember",
     "PriceAlert", "PriceHistory", "InsurancePolicy", "CarbonFootprint",
     "Wishlist", "ExchangeRate", "Referral", "RecurringPayment",
+    "ReferralRecord",
 ]

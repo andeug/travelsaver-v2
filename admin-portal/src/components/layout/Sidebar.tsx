@@ -165,6 +165,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
                 System
               </h2>
             )}
+            <NavItem to="/partners" icon={Users} label="Partners" />
             <NavItem to="/reports" icon={FileBarChart} label="Reports" />
             <NavItem to="/settings" icon={Settings} label="Settings" />
           </div>
