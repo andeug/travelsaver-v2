@@ -16,9 +16,8 @@ body {
   @apply bg-slate-50 text-slate-800 font-sans transition-colors duration-200;
 }
 
-.dark body,
-body:is(.dark *) {
-  /* handled by Tailwind dark: classes */
+.dark body {
+  @apply bg-gray-900 text-gray-100;
 }
 
 /* Custom animations */
@@ -135,6 +134,10 @@ body:is(.dark *) {
 
 ::-webkit-scrollbar-track {
   @apply bg-gray-100;
+}
+
+.dark ::-webkit-scrollbar-track {
+  @apply bg-gray-800;
 }
 
 ::-webkit-scrollbar-thumb {

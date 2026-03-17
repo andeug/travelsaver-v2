@@ -1,9 +1,38 @@
-import React, { Suspense } from 'react'
+import React, { Suspense, Component, ErrorInfo, ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AdminLayout from './components/layout/AdminLayout'
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; errorInfo: string }> {
+  state = { error: null as Error | null, errorInfo: '' }
+  static getDerivedStateFromError(error: Error) { return { error } }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[ErrorBoundary]', error, info.componentStack)
+    this.setState({ errorInfo: info.componentStack || '' })
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 40, fontFamily: 'system-ui' }}>
+          <h2 style={{ color: '#DC2626', marginBottom: 12 }}>Page Error</h2>
+          <p style={{ color: '#374151', marginBottom: 8 }}>{this.state.error.message}</p>
+          <pre style={{ fontSize: 12, color: '#6B7280', whiteSpace: 'pre-wrap', maxHeight: 200, overflow: 'auto' }}>
+            {this.state.errorInfo}
+          </pre>
+          <button
+            onClick={() => { this.setState({ error: null, errorInfo: '' }); window.location.reload() }}
+            style={{ marginTop: 16, padding: '8px 16px', background: '#0F766E', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}
+          >
+            Reload Page
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,6 +109,7 @@ function AppRoutes() {
   const { isAuthenticated } = useAuth()
 
   return (
+    <ErrorBoundary>
     <Suspense fallback={<LoadingSpinner />}>
       <Routes>
         <Route
@@ -154,6 +184,7 @@ function AppRoutes() {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
 }
 
