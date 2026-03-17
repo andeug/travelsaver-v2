@@ -1,4 +1,5 @@
 """Enterprise user management endpoints: CRUD, profile, activity logs."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -13,6 +14,23 @@ from app.models.user import User, UserProfile, ActivityLog, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -90,13 +108,15 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints
-@router.get("/me", response_model=UserDetailResponse)
+@router.get("/me")
 async def get_my_profile(current_user: User = Depends(get_current_user)):
     """Get current user's profile."""
-    return current_user
+    d = to_dict(current_user)
+    d["profile"] = to_dict(current_user.profile) if current_user.profile else None
+    return d
 
 
-@router.put("/me", response_model=UserDetailResponse)
+@router.put("/me")
 async def update_my_profile(
     update: UserProfileUpdate,
     current_user: User = Depends(get_current_user),
@@ -117,10 +137,12 @@ async def update_my_profile(
     await db.commit()
     await db.refresh(current_user)
 
-    return current_user
+    d = to_dict(current_user)
+    d["profile"] = to_dict(current_user.profile) if current_user.profile else None
+    return d
 
 
-@router.get("/{user_id}", response_model=UserDetailResponse)
+@router.get("/{user_id}")
 async def get_user(
     user_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -137,10 +159,12 @@ async def get_user(
             detail="User not found",
         )
 
-    return user
+    d = to_dict(user)
+    d["profile"] = to_dict(user.profile) if hasattr(user, 'profile') and user.profile else None
+    return d
 
 
-@router.get("", response_model=PaginatedResponse)
+@router.get("")
 async def list_users(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -158,12 +182,12 @@ async def list_users(
     result = await db.execute(stmt)
     users = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=users,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(u) for u in users],
+    }
 
 
 @router.put("/{user_id}/activate", status_code=status.HTTP_200_OK)
@@ -212,7 +236,7 @@ async def deactivate_user(
     return {"message": "User deactivated successfully"}
 
 
-@router.get("/{user_id}/activity", response_model=list[ActivityLogResponse])
+@router.get("/{user_id}/activity")
 async def get_user_activity(
     user_id: UUID,
     limit: int = Query(50, ge=1, le=200),
@@ -236,10 +260,10 @@ async def get_user_activity(
     result = await db.execute(stmt)
     logs = result.scalars().all()
 
-    return logs
+    return [to_dict(log) for log in logs]
 
 
-@router.get("/{user_id}/profile", response_model=UserProfileResponse)
+@router.get("/{user_id}/profile")
 async def get_user_profile(
     user_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -261,7 +285,7 @@ async def get_user_profile(
             detail="User profile not found",
         )
 
-    return user.profile
+    return to_dict(user.profile)
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

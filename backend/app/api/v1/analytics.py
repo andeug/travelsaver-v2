@@ -1,4 +1,5 @@
 """Enterprise analytics endpoints: events, AI insights, data reports."""
+import uuid as _uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
+            val = val.value
+        elif isinstance(val, _uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -131,7 +149,7 @@ async def track_event(
     return {"message": "Event tracked successfully"}
 
 
-@router.get("/events", response_model=PaginatedResponse)
+@router.get("/events")
 async def list_events(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -157,16 +175,11 @@ async def list_events(
     result = await db.execute(stmt)
     events = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=events,
-    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(e) for e in events]}
 
 
 # Endpoints - AI Insights
-@router.post("/insights", response_model=AIInsightResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/insights", status_code=status.HTTP_201_CREATED)
 async def create_insight(
     insight_data: AIInsightCreate,
     db: AsyncSession = Depends(get_db),
@@ -178,10 +191,10 @@ async def create_insight(
     await db.commit()
     await db.refresh(insight)
 
-    return insight
+    return to_dict(insight)
 
 
-@router.get("/insights", response_model=PaginatedResponse)
+@router.get("/insights")
 async def list_insights(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -211,15 +224,10 @@ async def list_insights(
     result = await db.execute(stmt)
     insights = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=insights,
-    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(i) for i in insights]}
 
 
-@router.get("/insights/{insight_id}", response_model=AIInsightResponse)
+@router.get("/insights/{insight_id}")
 async def get_insight(
     insight_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -240,11 +248,11 @@ async def get_insight(
     insight.is_read = True
     await db.commit()
 
-    return insight
+    return to_dict(insight)
 
 
 # Endpoints - Data Reports
-@router.post("/reports", response_model=DataReportResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/reports", status_code=status.HTTP_201_CREATED)
 async def create_report(
     report_data: DataReportCreate,
     db: AsyncSession = Depends(get_db),
@@ -256,10 +264,10 @@ async def create_report(
     await db.commit()
     await db.refresh(report)
 
-    return report
+    return to_dict(report)
 
 
-@router.get("/reports", response_model=PaginatedResponse)
+@router.get("/reports")
 async def list_reports(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -281,15 +289,10 @@ async def list_reports(
     result = await db.execute(stmt)
     reports = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=reports,
-    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(r) for r in reports]}
 
 
-@router.get("/reports/{report_id}", response_model=DataReportResponse)
+@router.get("/reports/{report_id}")
 async def get_report(
     report_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -306,7 +309,7 @@ async def get_report(
             detail="Report not found",
         )
 
-    return report
+    return to_dict(report)
 
 
 @router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -333,7 +336,7 @@ async def delete_report(
 
 
 # Endpoints - Dashboard
-@router.get("/dashboard/stats", response_model=DashboardStatsResponse)
+@router.get("/dashboard/stats")
 async def get_dashboard_stats(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
@@ -375,7 +378,7 @@ async def get_dashboard_stats(
     )
 
 
-@router.get("/dashboard/trends", response_model=dict)
+@router.get("/dashboard/trends")
 async def get_trends(
     days: int = Query(30, ge=1, le=365),
     db: AsyncSession = Depends(get_db),

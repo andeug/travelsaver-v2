@@ -1,4 +1,5 @@
 """Enterprise tourism guide endpoints: CRUD, booking, reviews."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/guides", tags=["guides"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -129,7 +147,7 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints
-@router.get("", response_model=PaginatedResponse)
+@router.get("")
 async def list_guides(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -193,15 +211,15 @@ async def list_guides(
     result = await db.execute(stmt)
     guides = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=guides,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(g) for g in guides],
+    }
 
 
-@router.get("/{guide_id}", response_model=GuideResponse)
+@router.get("/{guide_id}")
 async def get_guide(
     guide_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -217,10 +235,10 @@ async def get_guide(
             detail="Guide not found",
         )
 
-    return guide
+    return to_dict(guide)
 
 
-@router.post("", response_model=GuideResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_guide(
     guide_data: GuideCreate,
     db: AsyncSession = Depends(get_db),
@@ -241,10 +259,10 @@ async def create_guide(
     await db.commit()
     await db.refresh(guide)
 
-    return guide
+    return to_dict(guide)
 
 
-@router.put("/{guide_id}", response_model=GuideResponse)
+@router.put("/{guide_id}")
 async def update_guide(
     guide_id: UUID,
     update: GuideUpdate,
@@ -269,7 +287,7 @@ async def update_guide(
     await db.commit()
     await db.refresh(guide)
 
-    return guide
+    return to_dict(guide)
 
 
 @router.delete("/{guide_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -295,7 +313,7 @@ async def delete_guide(
     return None
 
 
-@router.post("/{guide_id}/book", response_model=GuideBookingResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{guide_id}/book", status_code=status.HTTP_201_CREATED)
 async def book_guide(
     guide_id: UUID,
     booking_data: GuideBookingCreate,
@@ -339,10 +357,10 @@ async def book_guide(
     await db.commit()
     await db.refresh(booking)
 
-    return booking
+    return to_dict(booking)
 
 
-@router.get("/{guide_id}/reviews", response_model=list[GuideReviewResponse])
+@router.get("/{guide_id}/reviews")
 async def get_guide_reviews(
     guide_id: UUID,
     limit: int = Query(20, ge=1, le=100),
@@ -363,10 +381,10 @@ async def get_guide_reviews(
     result = await db.execute(stmt)
     reviews = result.scalars().all()
 
-    return reviews
+    return [to_dict(r) for r in reviews]
 
 
-@router.post("/{guide_id}/reviews", response_model=GuideReviewResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{guide_id}/reviews", status_code=status.HTTP_201_CREATED)
 async def add_guide_review(
     guide_id: UUID,
     review_data: GuideReviewCreate,
@@ -407,10 +425,10 @@ async def add_guide_review(
     await db.commit()
     await db.refresh(review)
 
-    return review
+    return to_dict(review)
 
 
-@router.get("/{guide_id}/availability", response_model=dict)
+@router.get("/{guide_id}/availability")
 async def check_guide_availability(
     guide_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -427,8 +445,8 @@ async def check_guide_availability(
         )
 
     return {
-        "guide_id": guide.id,
-        "status": guide.status,
+        "guide_id": str(guide.id),
+        "status": guide.status.value if hasattr(guide.status, 'value') else guide.status,
         "is_available": guide.status == GuideStatus.AVAILABLE,
-        "last_updated": guide.updated_at,
+        "last_updated": guide.updated_at.isoformat() if guide.updated_at else None,
     }

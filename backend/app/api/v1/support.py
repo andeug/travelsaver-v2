@@ -1,4 +1,5 @@
 """Enterprise support endpoints: tickets, FAQs, live chat."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -6,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_
+from sqlalchemy import select, func, desc, and_, or_
 
 from app.core.database import get_db
 from app.models.support import (
@@ -23,6 +24,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/support", tags=["support"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -132,7 +150,7 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints - Tickets
-@router.post("/tickets", response_model=TicketResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/tickets", status_code=status.HTTP_201_CREATED)
 async def create_ticket(
     ticket_data: TicketCreate,
     db: AsyncSession = Depends(get_db),
@@ -155,10 +173,10 @@ async def create_ticket(
     await db.commit()
     await db.refresh(ticket)
 
-    return ticket
+    return to_dict(ticket)
 
 
-@router.get("/tickets", response_model=PaginatedResponse)
+@router.get("/tickets")
 async def list_tickets(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -192,15 +210,15 @@ async def list_tickets(
     result = await db.execute(stmt)
     tickets = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=tickets,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(t) for t in tickets],
+    }
 
 
-@router.get("/tickets/{ticket_id}", response_model=TicketResponse)
+@router.get("/tickets/{ticket_id}")
 async def get_ticket(
     ticket_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -224,10 +242,10 @@ async def get_ticket(
             detail="You don't have access to this ticket",
         )
 
-    return ticket
+    return to_dict(ticket)
 
 
-@router.put("/tickets/{ticket_id}", response_model=TicketResponse)
+@router.put("/tickets/{ticket_id}")
 async def update_ticket(
     ticket_id: UUID,
     update: TicketUpdate,
@@ -259,10 +277,10 @@ async def update_ticket(
     await db.commit()
     await db.refresh(ticket)
 
-    return ticket
+    return to_dict(ticket)
 
 
-@router.post("/tickets/{ticket_id}/messages", response_model=TicketMessageResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/tickets/{ticket_id}/messages", status_code=status.HTTP_201_CREATED)
 async def add_ticket_message(
     ticket_id: UUID,
     message_data: TicketMessageCreate,
@@ -298,10 +316,10 @@ async def add_ticket_message(
     await db.commit()
     await db.refresh(message)
 
-    return message
+    return to_dict(message)
 
 
-@router.get("/tickets/{ticket_id}/messages", response_model=list[TicketMessageResponse])
+@router.get("/tickets/{ticket_id}/messages")
 async def get_ticket_messages(
     ticket_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -333,11 +351,11 @@ async def get_ticket_messages(
     msg_result = await db.execute(msg_stmt)
     messages = msg_result.scalars().all()
 
-    return messages
+    return [to_dict(m) for m in messages]
 
 
 # Endpoints - FAQs
-@router.get("/faqs", response_model=PaginatedResponse)
+@router.get("/faqs")
 async def list_faqs(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -372,15 +390,15 @@ async def list_faqs(
     result = await db.execute(stmt)
     faqs = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=faqs,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(f) for f in faqs],
+    }
 
 
-@router.get("/faqs/{faq_id}", response_model=FAQResponse)
+@router.get("/faqs/{faq_id}")
 async def get_faq(
     faq_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -399,10 +417,10 @@ async def get_faq(
     faq.view_count = (faq.view_count or 0) + 1
     await db.commit()
 
-    return faq
+    return to_dict(faq)
 
 
-@router.post("/faqs", response_model=FAQResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/faqs", status_code=status.HTTP_201_CREATED)
 async def create_faq(
     question: str = Query(...),
     answer: str = Query(...),
@@ -421,11 +439,11 @@ async def create_faq(
     await db.commit()
     await db.refresh(faq)
 
-    return faq
+    return to_dict(faq)
 
 
 # Endpoints - Live Chat
-@router.post("/chat/sessions", response_model=LiveChatSessionResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/chat/sessions", status_code=status.HTTP_201_CREATED)
 async def create_chat_session(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -439,10 +457,10 @@ async def create_chat_session(
     await db.commit()
     await db.refresh(session)
 
-    return session
+    return to_dict(session)
 
 
-@router.get("/chat/sessions/{session_id}", response_model=LiveChatSessionResponse)
+@router.get("/chat/sessions/{session_id}")
 async def get_chat_session(
     session_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -466,10 +484,10 @@ async def get_chat_session(
             detail="You don't have access to this chat session",
         )
 
-    return session
+    return to_dict(session)
 
 
-@router.post("/chat/sessions/{session_id}/messages", response_model=ChatMessageResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/chat/sessions/{session_id}/messages", status_code=status.HTTP_201_CREATED)
 async def send_chat_message(
     session_id: UUID,
     message_data: LiveChatMessageCreate,
@@ -504,10 +522,10 @@ async def send_chat_message(
     await db.commit()
     await db.refresh(message)
 
-    return message
+    return to_dict(message)
 
 
-@router.get("/chat/sessions/{session_id}/messages", response_model=list[ChatMessageResponse])
+@router.get("/chat/sessions/{session_id}/messages")
 async def get_chat_messages(
     session_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -539,7 +557,7 @@ async def get_chat_messages(
     msg_result = await db.execute(msg_stmt)
     messages = msg_result.scalars().all()
 
-    return messages
+    return [to_dict(m) for m in messages]
 
 
 @router.put("/chat/sessions/{session_id}/close", status_code=status.HTTP_200_OK)

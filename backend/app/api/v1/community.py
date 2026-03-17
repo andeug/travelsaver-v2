@@ -1,4 +1,5 @@
 """Enterprise community endpoints: posts, comments, moderation."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/community", tags=["community"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -74,7 +92,7 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints - Posts
-@router.post("/posts", response_model=PostResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/posts", status_code=status.HTTP_201_CREATED)
 async def create_post(
     post_data: PostCreate,
     db: AsyncSession = Depends(get_db),
@@ -90,10 +108,10 @@ async def create_post(
     await db.commit()
     await db.refresh(post)
 
-    return post
+    return to_dict(post)
 
 
-@router.get("/posts", response_model=PaginatedResponse)
+@router.get("/posts")
 async def list_posts(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -131,15 +149,15 @@ async def list_posts(
     result = await db.execute(stmt)
     posts = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=posts,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(p) for p in posts],
+    }
 
 
-@router.get("/posts/{post_id}", response_model=PostResponse)
+@router.get("/posts/{post_id}")
 async def get_post(
     post_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -155,10 +173,10 @@ async def get_post(
             detail="Post not found",
         )
 
-    return post
+    return to_dict(post)
 
 
-@router.put("/posts/{post_id}", response_model=PostResponse)
+@router.put("/posts/{post_id}")
 async def update_post(
     post_id: UUID,
     update: PostUpdate,
@@ -190,7 +208,7 @@ async def update_post(
     await db.commit()
     await db.refresh(post)
 
-    return post
+    return to_dict(post)
 
 
 @router.delete("/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -271,7 +289,7 @@ async def flag_post(
 
 
 # Endpoints - Comments
-@router.post("/posts/{post_id}/comments", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/posts/{post_id}/comments", status_code=status.HTTP_201_CREATED)
 async def create_comment(
     post_id: UUID,
     comment_data: CommentCreate,
@@ -303,10 +321,10 @@ async def create_comment(
     await db.commit()
     await db.refresh(comment)
 
-    return comment
+    return to_dict(comment)
 
 
-@router.get("/posts/{post_id}/comments", response_model=list[CommentResponse])
+@router.get("/posts/{post_id}/comments")
 async def get_post_comments(
     post_id: UUID,
     limit: int = Query(50, ge=1, le=200),
@@ -327,10 +345,10 @@ async def get_post_comments(
     result = await db.execute(stmt)
     comments = result.scalars().all()
 
-    return comments
+    return [to_dict(c) for c in comments]
 
 
-@router.put("/comments/{comment_id}", response_model=CommentResponse)
+@router.put("/comments/{comment_id}")
 async def update_comment(
     comment_id: UUID,
     update: CommentCreate,
@@ -359,7 +377,7 @@ async def update_comment(
     await db.commit()
     await db.refresh(comment)
 
-    return comment
+    return to_dict(comment)
 
 
 @router.delete("/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)

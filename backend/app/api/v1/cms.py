@@ -1,4 +1,5 @@
 """Enterprise CMS endpoints: pages, sections, media assets, themes."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/cms", tags=["cms"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -172,7 +190,7 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints - Pages
-@router.post("/pages", response_model=PageResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/pages", status_code=status.HTTP_201_CREATED)
 async def create_page(
     page_data: PageCreate,
     db: AsyncSession = Depends(get_db),
@@ -193,10 +211,10 @@ async def create_page(
     await db.commit()
     await db.refresh(page)
 
-    return page
+    return to_dict(page)
 
 
-@router.get("/pages", response_model=PaginatedResponse)
+@router.get("/pages")
 async def list_pages(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -217,15 +235,15 @@ async def list_pages(
     result = await db.execute(stmt)
     pages = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=pages,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(p) for p in pages],
+    }
 
 
-@router.get("/pages/{page_id}", response_model=PageResponse)
+@router.get("/pages/{page_id}")
 async def get_page(
     page_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -241,10 +259,10 @@ async def get_page(
             detail="Page not found",
         )
 
-    return page
+    return to_dict(page)
 
 
-@router.get("/pages/slug/{slug}", response_model=PageResponse)
+@router.get("/pages/slug/{slug}")
 async def get_page_by_slug(
     slug: str,
     db: AsyncSession = Depends(get_db),
@@ -260,10 +278,10 @@ async def get_page_by_slug(
             detail="Page not found",
         )
 
-    return page
+    return to_dict(page)
 
 
-@router.put("/pages/{page_id}", response_model=PageResponse)
+@router.put("/pages/{page_id}")
 async def update_page(
     page_id: UUID,
     update: PageUpdate,
@@ -288,7 +306,7 @@ async def update_page(
     await db.commit()
     await db.refresh(page)
 
-    return page
+    return to_dict(page)
 
 
 @router.delete("/pages/{page_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -315,7 +333,7 @@ async def delete_page(
 
 
 # Endpoints - Sections
-@router.post("/pages/{page_id}/sections", response_model=SectionResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/pages/{page_id}/sections", status_code=status.HTTP_201_CREATED)
 async def create_section(
     page_id: UUID,
     section_data: SectionCreate,
@@ -338,10 +356,10 @@ async def create_section(
     await db.commit()
     await db.refresh(section)
 
-    return section
+    return to_dict(section)
 
 
-@router.put("/sections/{section_id}", response_model=SectionResponse)
+@router.put("/sections/{section_id}")
 async def update_section(
     section_id: UUID,
     update: SectionUpdate,
@@ -366,7 +384,7 @@ async def update_section(
     await db.commit()
     await db.refresh(section)
 
-    return section
+    return to_dict(section)
 
 
 @router.delete("/sections/{section_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -393,7 +411,7 @@ async def delete_section(
 
 
 # Endpoints - Media Assets
-@router.post("/media", response_model=MediaAssetResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/media", status_code=status.HTTP_201_CREATED)
 async def create_media_asset(
     asset_data: MediaAssetCreate,
     db: AsyncSession = Depends(get_db),
@@ -408,10 +426,10 @@ async def create_media_asset(
     await db.commit()
     await db.refresh(asset)
 
-    return asset
+    return to_dict(asset)
 
 
-@router.get("/media", response_model=PaginatedResponse)
+@router.get("/media")
 async def list_media(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -436,15 +454,15 @@ async def list_media(
     result = await db.execute(stmt)
     assets = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=assets,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(a) for a in assets],
+    }
 
 
-@router.get("/media/{asset_id}", response_model=MediaAssetResponse)
+@router.get("/media/{asset_id}")
 async def get_media_asset(
     asset_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -460,7 +478,7 @@ async def get_media_asset(
             detail="Media asset not found",
         )
 
-    return asset
+    return to_dict(asset)
 
 
 @router.delete("/media/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -494,7 +512,7 @@ async def delete_media_asset(
 
 
 # Endpoints - Themes
-@router.post("/themes", response_model=ThemeConfigResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/themes", status_code=status.HTTP_201_CREATED)
 async def create_theme(
     theme_data: ThemeConfigCreate,
     db: AsyncSession = Depends(get_db),
@@ -515,10 +533,10 @@ async def create_theme(
     await db.commit()
     await db.refresh(theme)
 
-    return theme
+    return to_dict(theme)
 
 
-@router.get("/themes", response_model=list[ThemeConfigResponse])
+@router.get("/themes")
 async def list_themes(
     db: AsyncSession = Depends(get_db),
 ):
@@ -527,10 +545,10 @@ async def list_themes(
     result = await db.execute(stmt)
     themes = result.scalars().all()
 
-    return themes
+    return [to_dict(t) for t in themes]
 
 
-@router.get("/themes/{theme_id}", response_model=ThemeConfigResponse)
+@router.get("/themes/{theme_id}")
 async def get_theme(
     theme_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -546,10 +564,10 @@ async def get_theme(
             detail="Theme not found",
         )
 
-    return theme
+    return to_dict(theme)
 
 
-@router.put("/themes/{theme_id}", response_model=ThemeConfigResponse)
+@router.put("/themes/{theme_id}")
 async def update_theme(
     theme_id: UUID,
     update: ThemeConfigUpdate,
@@ -574,7 +592,7 @@ async def update_theme(
     await db.commit()
     await db.refresh(theme)
 
-    return theme
+    return to_dict(theme)
 
 
 @router.post("/themes/{theme_id}/activate", status_code=status.HTTP_200_OK)

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, or_, and_
+from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.models.destination import Destination, DestinationImage, Review
@@ -95,7 +96,7 @@ class PaginatedResponse(BaseModel):
     total: int
     skip: int
     limit: int
-    items: list
+    items: list[DestinationResponse]
 
 
 # Endpoints
@@ -109,6 +110,7 @@ async def list_destinations(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     featured_only: bool = False,
+    is_featured: Optional[bool] = None,
     sort_by: str = "created_at",
     db: AsyncSession = Depends(get_db),
 ):
@@ -138,7 +140,7 @@ async def list_destinations(
     if max_price is not None:
         stmt = stmt.where(Destination.price_from <= max_price)
 
-    if featured_only:
+    if featured_only or is_featured:
         stmt = stmt.where(Destination.is_featured == True)
 
     # Count total
@@ -155,6 +157,7 @@ async def list_destinations(
     else:
         stmt = stmt.order_by(desc(Destination.created_at))
 
+    stmt = stmt.options(selectinload(Destination.images))
     stmt = stmt.offset(skip).limit(limit)
     result = await db.execute(stmt)
     destinations = result.scalars().all()
@@ -173,7 +176,7 @@ async def get_destination(
     db: AsyncSession = Depends(get_db),
 ):
     """Get destination details."""
-    stmt = select(Destination).where(Destination.id == destination_id)
+    stmt = select(Destination).where(Destination.id == destination_id).options(selectinload(Destination.images))
     result = await db.execute(stmt)
     destination = result.scalars().first()
 
@@ -294,7 +297,21 @@ async def add_destination_image(
     return image
 
 
-@router.get("/{destination_id}/reviews", response_model=list)
+class ReviewResponse(BaseModel):
+    id: UUID
+    destination_id: UUID
+    user_id: UUID
+    rating: float
+    title: Optional[str]
+    content: Optional[str]
+    is_approved: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+@router.get("/{destination_id}/reviews", response_model=list[ReviewResponse])
 async def get_destination_reviews(
     destination_id: UUID,
     limit: int = Query(20, ge=1, le=100),

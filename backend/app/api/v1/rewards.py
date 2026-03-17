@@ -1,4 +1,5 @@
 """Enterprise rewards and loyalty endpoints: tiers, redemption, points."""
+import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -14,6 +15,23 @@ from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
 
 router = APIRouter(prefix="/rewards", tags=["rewards"])
+
+
+def to_dict(obj):
+    """Convert SQLAlchemy ORM object to dict."""
+    if obj is None:
+        return None
+    d = {}
+    for c in obj.__table__.columns:
+        val = getattr(obj, c.name)
+        if hasattr(val, 'isoformat'):
+            val = val.isoformat()
+        elif hasattr(val, 'value'):  # Enum
+            val = val.value
+        elif isinstance(val, uuid.UUID):
+            val = str(val)
+        d[c.name] = val
+    return d
 
 
 # Request/Response Schemas
@@ -113,7 +131,7 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints - Tiers
-@router.post("/tiers", response_model=TierResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/tiers", status_code=status.HTTP_201_CREATED)
 async def create_tier(
     tier_data: TierCreate,
     db: AsyncSession = Depends(get_db),
@@ -134,10 +152,10 @@ async def create_tier(
     await db.commit()
     await db.refresh(tier)
 
-    return tier
+    return to_dict(tier)
 
 
-@router.get("/tiers", response_model=list[TierResponse])
+@router.get("/tiers")
 async def list_tiers(
     db: AsyncSession = Depends(get_db),
 ):
@@ -146,10 +164,10 @@ async def list_tiers(
     result = await db.execute(stmt)
     tiers = result.scalars().all()
 
-    return tiers
+    return [to_dict(t) for t in tiers]
 
 
-@router.get("/tiers/{tier_id}", response_model=TierResponse)
+@router.get("/tiers/{tier_id}")
 async def get_tier(
     tier_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -165,10 +183,10 @@ async def get_tier(
             detail="Tier not found",
         )
 
-    return tier
+    return to_dict(tier)
 
 
-@router.put("/tiers/{tier_id}", response_model=TierResponse)
+@router.put("/tiers/{tier_id}")
 async def update_tier(
     tier_id: UUID,
     update: TierUpdate,
@@ -193,11 +211,11 @@ async def update_tier(
     await db.commit()
     await db.refresh(tier)
 
-    return tier
+    return to_dict(tier)
 
 
 # Endpoints - Rewards
-@router.post("", response_model=RewardResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_reward(
     reward_data: RewardCreate,
     db: AsyncSession = Depends(get_db),
@@ -209,10 +227,10 @@ async def create_reward(
     await db.commit()
     await db.refresh(reward)
 
-    return reward
+    return to_dict(reward)
 
 
-@router.get("", response_model=PaginatedResponse)
+@router.get("")
 async def list_rewards(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -241,15 +259,15 @@ async def list_rewards(
     result = await db.execute(stmt)
     rewards = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=rewards,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(r) for r in rewards],
+    }
 
 
-@router.get("/{reward_id}", response_model=RewardResponse)
+@router.get("/{reward_id}")
 async def get_reward(
     reward_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -265,10 +283,10 @@ async def get_reward(
             detail="Reward not found",
         )
 
-    return reward
+    return to_dict(reward)
 
 
-@router.put("/{reward_id}", response_model=RewardResponse)
+@router.put("/{reward_id}")
 async def update_reward(
     reward_id: UUID,
     update: RewardUpdate,
@@ -293,7 +311,7 @@ async def update_reward(
     await db.commit()
     await db.refresh(reward)
 
-    return reward
+    return to_dict(reward)
 
 
 @router.delete("/{reward_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -320,7 +338,7 @@ async def delete_reward(
 
 
 # Endpoints - User Rewards (Redemption)
-@router.get("/my-rewards", response_model=PaginatedResponse)
+@router.get("/my-rewards")
 async def get_my_rewards(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
@@ -346,15 +364,15 @@ async def get_my_rewards(
     result = await db.execute(stmt)
     user_rewards = result.scalars().all()
 
-    return PaginatedResponse(
-        total=total,
-        skip=skip,
-        limit=limit,
-        items=user_rewards,
-    )
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(ur) for ur in user_rewards],
+    }
 
 
-@router.post("/redeem/{reward_id}", response_model=UserRewardResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/redeem/{reward_id}", status_code=status.HTTP_201_CREATED)
 async def redeem_reward(
     reward_id: UUID,
     db: AsyncSession = Depends(get_db),
@@ -419,7 +437,7 @@ async def redeem_reward(
     await db.commit()
     await db.refresh(user_reward)
 
-    return user_reward
+    return to_dict(user_reward)
 
 
 @router.post("/{user_reward_id}/use", status_code=status.HTTP_200_OK)
