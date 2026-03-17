@@ -13,7 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { COLORS } from '../../constants/colors';
-import { ApiClient } from '../../services/api';
+import { useWalletStore } from '../../stores/walletStore';
 
 const PRESET_AMOUNTS = [1000, 5000, 10000, 50000];
 
@@ -26,6 +26,7 @@ const PAYMENT_METHODS = [
 
 export default function TopUpScreen() {
   const router = useRouter();
+  const { topUp } = useWalletStore();
   const [amount, setAmount] = useState('');
   const [selectedMethod, setSelectedMethod] = useState('card');
 
@@ -52,16 +53,9 @@ export default function TopUpScreen() {
           onPress: async () => {
             setProcessing(true);
             try {
-              const res = await ApiClient.post<any>('/wallet/top-up', {
-                amount: parseFloat(amount),
-                payment_method: selectedMethod,
-              });
-              if (res.success) {
-                Alert.alert('Success', `KES ${parseFloat(amount).toLocaleString()} added to your wallet!`);
-                router.back();
-              } else {
-                Alert.alert('Error', res.error || 'Top up failed');
-              }
+              await topUp(parseFloat(amount), selectedMethod);
+              Alert.alert('Success', `KES ${parseFloat(amount).toLocaleString()} added to your wallet!`);
+              router.back();
             } catch (e: any) {
               Alert.alert('Error', e.message || 'Top up failed');
             } finally {

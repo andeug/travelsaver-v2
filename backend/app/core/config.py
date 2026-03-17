@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     WORKERS: int = 4
 
     # Database
-    DATABASE_URL: str = "sqlite:///travelsaver.db"
+    DATABASE_URL: str = "sqlite+aiosqlite:///travelsaver.db"
     DATABASE_ECHO: bool = False
     DATABASE_POOL_SIZE: int = 5
     DATABASE_MAX_OVERFLOW: int = 10
@@ -173,7 +173,7 @@ class Settings(BaseSettings):
 
     # Testing
     TESTING: bool = False
-    TEST_DATABASE_URL: str = "sqlite:///test.db"
+    TEST_DATABASE_URL: str = "sqlite+aiosqlite:///test.db"
 
     # Security Headers
     SECURITY_HEADERS_ENABLED: bool = True

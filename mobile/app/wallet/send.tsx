@@ -13,10 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
-import { WalletService } from '../../services/wallet';
+import { useWalletStore } from '../../stores/walletStore';
 
 export default function SendMoneyScreen() {
   const router = useRouter();
+  const { transfer } = useWalletStore();
   const [recipientEmail, setRecipientEmail] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -43,7 +44,7 @@ export default function SendMoneyScreen() {
           onPress: async () => {
             setLoading(true);
             try {
-              await WalletService.transfer(
+              await transfer(
                 recipientEmail.trim(),
                 parseFloat(amount),
                 description.trim() || undefined

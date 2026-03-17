@@ -121,12 +121,12 @@ export default function DestinationsScreen() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 12 }}>
               {featured.map((dest) => (
-                <View key={dest.id} style={[styles.featuredCard, { backgroundColor: isDark ? theme.background : COLORS.gray50, borderColor: theme.border }]}>
+                <TouchableOpacity key={dest.id} style={[styles.featuredCard, { backgroundColor: isDark ? theme.background : COLORS.gray50, borderColor: theme.border }]} onPress={() => router.push({ pathname: '/destination/[id]', params: { id: dest.id } })}>
                   <MaterialCommunityIcons name="map-marker" size={28} color={theme.primary} />
                   <Text style={[styles.featuredName, { color: theme.text }]}>{dest.name}</Text>
                   <Text style={[styles.featuredCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
                   <Text style={[styles.featuredPrice, { color: theme.primary }]}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
-                </View>
+                </TouchableOpacity>
               ))}
             </ScrollView>
           </View>
@@ -146,10 +146,11 @@ export default function DestinationsScreen() {
           ) : (
             <View style={styles.grid}>
               {filtered.map((dest) => (
-                <View
+                <TouchableOpacity
                   key={dest.id}
                   style={[styles.destCard, { backgroundColor: theme.card, borderColor: theme.border }]}
                   accessibilityLabel={`${dest.name}, ${dest.country}. From KES ${(dest.price_from || 0).toLocaleString()}. Rating ${dest.rating || '4.5'}`}
+                  onPress={() => router.push({ pathname: '/destination/[id]', params: { id: dest.id } })}
                 >
                   <View style={[styles.destCardIcon, { backgroundColor: `${theme.primary}10` }]}>
                     <MaterialCommunityIcons name="map-marker" size={32} color={theme.primary} />
@@ -163,7 +164,7 @@ export default function DestinationsScreen() {
                       <Text style={[styles.destCardPrice, { color: theme.primary }]}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
                     </View>
                   </View>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           )}

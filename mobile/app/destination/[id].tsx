@@ -231,8 +231,8 @@ export default function DestinationDetailScreen() {
       return;
     }
     router.push({
-      pathname: '/booking/new',
-      params: { destinationId: id, destinationName: destination?.name },
+      pathname: '/booking',
+      params: { destinationId: id },
     });
   };
 

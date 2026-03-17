@@ -252,7 +252,7 @@ export function BookingFlowPage() {
     : 'Your Destination'
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Sticky Progress Bar */}
       {currentStep < 6 && (
         <div className="sticky top-0 z-40 bg-white border-b shadow-sm">

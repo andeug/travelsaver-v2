@@ -128,9 +128,15 @@ export default function ReviewScreen() {
     }
   };
 
+  const getBaseTotal = () => {
+    if (!pricing) return 0;
+    return pricing.total - promoDiscount;
+  };
+
   const handleToggleWallet = () => {
     if (!useWallet) {
-      const maxApply = Math.min(walletBalance, getTotal());
+      const remaining = getBaseTotal() - savingsAmount;
+      const maxApply = Math.min(walletBalance, Math.max(0, remaining));
       setWalletAmount(maxApply);
       setUseWallet(true);
     } else {

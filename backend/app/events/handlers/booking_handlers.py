@@ -24,9 +24,11 @@ async def on_booking_created(event: dict) -> None:
     """
     Triggered when a new booking is created.
 
-    - Send confirmation notification to the user.
     - Track an analytics event.
     - Update destination popularity stats.
+
+    NOTE: In-app notifications are already created by BookingService.create_booking(),
+    so we do NOT create duplicate notifications here.
     """
     data = event["data"]
     booking_id = data.get("booking_id")
@@ -38,20 +40,10 @@ async def on_booking_created(event: dict) -> None:
         booking_id, user_id, destination_id,
     )
 
-    async with await _get_db_session() as session:
-        try:
-            # Send confirmation notification
-            from app.models import Notification
-            notification = Notification(
-                user_id=user_id,
-                title="Booking Created",
-                message=f"Your booking {booking_id} has been created and is pending confirmation.",
-                notification_type="booking",
-            )
-            session.add(notification)
-
-            # Increment destination popularity score
-            if destination_id:
+    # Only perform side-effects that the service layer doesn't handle
+    if destination_id:
+        async with await _get_db_session() as session:
+            try:
                 from sqlalchemy import update
                 from app.models import Destination
                 await session.execute(
@@ -59,74 +51,51 @@ async def on_booking_created(event: dict) -> None:
                     .where(Destination.id == destination_id)
                     .values(popularity_score=Destination.popularity_score + 1)
                 )
-
-            await session.commit()
-            logger.info("BOOKING_CREATED processed for booking %s", booking_id)
-        except Exception:
-            await session.rollback()
-            logger.exception("Failed to process BOOKING_CREATED for booking %s", booking_id)
+                await session.commit()
+                logger.info("BOOKING_CREATED processed for booking %s", booking_id)
+            except Exception:
+                await session.rollback()
+                logger.exception("Failed to process BOOKING_CREATED for booking %s", booking_id)
 
 
 async def on_booking_confirmed(event: dict) -> None:
     """
     Triggered when a booking is confirmed.
 
-    - Send confirmation email / notification.
-    - Update booking stats.
+    - Update booking stats / analytics.
+
+    NOTE: In-app notifications are already created by BookingService.confirm_booking()
+    and BookingService.process_payment(), so we do NOT create duplicate notifications here.
     """
     data = event["data"]
     booking_id = data.get("booking_id")
     user_id = data.get("user_id")
 
     logger.info("Handling BOOKING_CONFIRMED: booking=%s user=%s", booking_id, user_id)
-
-    async with await _get_db_session() as session:
-        try:
-            from app.models import Notification
-            notification = Notification(
-                user_id=user_id,
-                title="Booking Confirmed",
-                message=f"Your booking {booking_id} has been confirmed. Get ready for your trip!",
-                notification_type="booking",
-            )
-            session.add(notification)
-            await session.commit()
-            logger.info("BOOKING_CONFIRMED processed for booking %s", booking_id)
-        except Exception:
-            await session.rollback()
-            logger.exception("Failed to process BOOKING_CONFIRMED for booking %s", booking_id)
+    # Future: update analytics, send email via external service, etc.
 
 
 async def on_booking_cancelled(event: dict) -> None:
     """
     Triggered when a booking is cancelled.
 
-    - Process refund via the event bus (publishes PAYMENT_REFUNDED).
-    - Send cancellation notification.
     - Decrement destination popularity stats.
+
+    NOTE: In-app notifications and wallet refunds are already handled by
+    BookingService.cancel_booking(), so we do NOT create duplicate notifications
+    or re-trigger refunds here.
     """
     data = event["data"]
     booking_id = data.get("booking_id")
     user_id = data.get("user_id")
     destination_id = data.get("destination_id")
-    amount = data.get("amount")
 
     logger.info("Handling BOOKING_CANCELLED: booking=%s user=%s", booking_id, user_id)
 
-    async with await _get_db_session() as session:
-        try:
-            # Send cancellation notification
-            from app.models import Notification
-            notification = Notification(
-                user_id=user_id,
-                title="Booking Cancelled",
-                message=f"Your booking {booking_id} has been cancelled.",
-                notification_type="booking",
-            )
-            session.add(notification)
-
-            # Decrement destination popularity score
-            if destination_id:
+    # Only perform side-effects that the service layer doesn't handle
+    if destination_id:
+        async with await _get_db_session() as session:
+            try:
                 from sqlalchemy import update
                 from app.models import Destination
                 await session.execute(
@@ -134,22 +103,11 @@ async def on_booking_cancelled(event: dict) -> None:
                     .where(Destination.id == destination_id)
                     .values(popularity_score=Destination.popularity_score - 1)
                 )
-
-            await session.commit()
-            logger.info("BOOKING_CANCELLED processed for booking %s", booking_id)
-        except Exception:
-            await session.rollback()
-            logger.exception("Failed to process BOOKING_CANCELLED for booking %s", booking_id)
-
-    # Trigger refund flow if an amount was provided
-    if amount and user_id:
-        from app.events.event_bus import event_bus
-        await event_bus.publish(EventType.PAYMENT_REFUNDED, {
-            "booking_id": booking_id,
-            "user_id": user_id,
-            "amount": amount,
-            "reason": "booking_cancelled",
-        })
+                await session.commit()
+                logger.info("BOOKING_CANCELLED processed for booking %s", booking_id)
+            except Exception:
+                await session.rollback()
+                logger.exception("Failed to process BOOKING_CANCELLED for booking %s", booking_id)
 
 
 # --------------------------------------------------------------------------

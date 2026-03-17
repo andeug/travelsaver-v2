@@ -35,7 +35,7 @@ api.interceptors.response.use(
         localStorage.removeItem('auth_token')
         localStorage.removeItem('refresh_token')
         localStorage.removeItem('auth_user')
-        window.location.href = '/login'
+        window.location.href = '/admin/login'
       }
     }
     return Promise.reject(error)

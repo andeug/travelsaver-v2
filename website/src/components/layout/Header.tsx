@@ -95,7 +95,7 @@ export function Header() {
                       <span>Wallet</span>
                     </Link>
                     <Link
-                      to="/settings"
+                      to="/profile"
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200"
                     >
                       <Settings className="w-4 h-4" />

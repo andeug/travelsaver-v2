@@ -25,6 +25,9 @@ from app.services.booking_service import (
     InsuranceData,
 )
 
+import logging as _logging
+_logger = _logging.getLogger(__name__)
+
 
 def to_dict(obj):
     """Convert SQLAlchemy ORM object to dict."""
@@ -188,6 +191,19 @@ async def create_booking(
 
     await db.commit()
 
+    # Publish event for WebSocket real-time updates (non-blocking, best-effort)
+    try:
+        from app.events.event_bus import event_bus, EventType
+        await event_bus.publish(EventType.BOOKING_CREATED, {
+            "booking_id": str(result.booking_id),
+            "user_id": str(current_user.id),
+            "destination_id": str(booking_data.destination_id) if booking_data.destination_id else None,
+            "booking_reference": result.booking_reference,
+            "amount": result.total_amount,
+        })
+    except Exception:
+        _logger.debug("Failed to publish BOOKING_CREATED event (non-fatal)")
+
     # Fetch and return the full booking object for response model compatibility
     booking = await service.get_booking(current_user.id, result.booking_id)
     await db.refresh(booking)
@@ -268,6 +284,17 @@ async def confirm_booking(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
+
+    # Publish event for WebSocket real-time updates
+    try:
+        from app.events.event_bus import event_bus, EventType
+        await event_bus.publish(EventType.BOOKING_CONFIRMED, {
+            "booking_id": str(booking_id),
+            "user_id": str(current_user.id),
+        })
+    except Exception:
+        _logger.debug("Failed to publish BOOKING_CONFIRMED event (non-fatal)")
+
     return {"message": "Booking confirmed successfully"}
 
 
@@ -295,6 +322,17 @@ async def cancel_booking(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
+
+    # Publish event for WebSocket real-time updates
+    try:
+        from app.events.event_bus import event_bus, EventType
+        await event_bus.publish(EventType.BOOKING_CANCELLED, {
+            "booking_id": str(booking_id),
+            "user_id": str(current_user.id),
+        })
+    except Exception:
+        _logger.debug("Failed to publish BOOKING_CANCELLED event (non-fatal)")
+
     return {"message": "Booking cancelled successfully"}
 
 
@@ -326,6 +364,25 @@ async def process_payment(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
+
+    # Publish event for WebSocket real-time updates
+    try:
+        from app.events.event_bus import event_bus, EventType
+        if result.status == "confirmed":
+            await event_bus.publish(EventType.BOOKING_CONFIRMED, {
+                "booking_id": str(booking_id),
+                "user_id": str(current_user.id),
+                "booking_reference": result.booking_reference,
+            })
+        await event_bus.publish(EventType.PAYMENT_COMPLETED, {
+            "booking_id": str(booking_id),
+            "user_id": str(current_user.id),
+            "amount": amount,
+            "currency": "USD",
+        })
+    except Exception:
+        _logger.debug("Failed to publish payment event (non-fatal)")
+
     return {"message": "Payment processed successfully", "paid_amount": result.paid_amount}
 
 

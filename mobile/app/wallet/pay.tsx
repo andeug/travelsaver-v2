@@ -13,10 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
-import { WalletService } from '../../services/wallet';
+import { useWalletStore } from '../../stores/walletStore';
 
 export default function PayScreen() {
   const router = useRouter();
+  const walletStore = useWalletStore();
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [reference, setReference] = useState('');
@@ -43,7 +44,7 @@ export default function PayScreen() {
           onPress: async () => {
             setLoading(true);
             try {
-              await WalletService.pay(
+              await walletStore.pay(
                 parseFloat(amount),
                 description.trim(),
                 reference.trim() || undefined

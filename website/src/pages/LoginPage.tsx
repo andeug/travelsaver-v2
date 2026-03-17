@@ -182,7 +182,7 @@ export function LoginPage() {
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6 }}
-        className="flex flex-col justify-center items-center p-6 md:p-12 bg-white"
+        className="flex flex-col justify-center items-center p-6 md:p-12 bg-white dark:bg-gray-900"
       >
         <div className="w-full max-w-md">
           {forgotPasswordMode ? (
@@ -204,8 +204,8 @@ export function LoginPage() {
                   <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle className="w-8 h-8 text-emerald-600" />
                   </div>
-                  <h2 className="text-2xl font-bold mb-2">Check Your Email</h2>
-                  <p className="text-gray-600 mb-4">
+                  <h2 className="text-2xl font-bold mb-2 dark:text-white">Check Your Email</h2>
+                  <p className="text-gray-600 dark:text-gray-400 mb-4">
                     If an account exists for <strong>{forgotEmail}</strong>, you will receive
                     a password reset link shortly.
                   </p>
@@ -218,8 +218,8 @@ export function LoginPage() {
                 </div>
               ) : (
                 <>
-                  <h2 className="text-3xl font-bold mb-2">Reset Password</h2>
-                  <p className="text-gray-600 mb-8">
+                  <h2 className="text-3xl font-bold mb-2 dark:text-white">Reset Password</h2>
+                  <p className="text-gray-600 dark:text-gray-400 mb-8">
                     Enter your email address and we will send you a link to reset your password.
                   </p>
 
@@ -232,7 +232,7 @@ export function LoginPage() {
 
                   <form onSubmit={handleForgotPassword} className="space-y-6">
                     <div>
-                      <label className="block text-sm font-semibold mb-2">Email Address</label>
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Email Address</label>
                       <div className="relative">
                         <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                         <input
@@ -267,8 +267,8 @@ export function LoginPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              <h2 className="text-3xl font-bold mb-2">Sign In</h2>
-              <p className="text-gray-600 mb-8">Enter your details to access your account</p>
+              <h2 className="text-3xl font-bold mb-2 dark:text-white">Sign In</h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-8">Enter your details to access your account</p>
 
               {error && (
                 <motion.div
@@ -301,7 +301,7 @@ export function LoginPage() {
 
                 {/* Password */}
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Password</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Password</label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                     <input
@@ -332,7 +332,7 @@ export function LoginPage() {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
                     />
-                    <span className="text-gray-700">Remember me</span>
+                    <span className="text-gray-700 dark:text-gray-300">Remember me</span>
                   </label>
                   <button
                     type="button"
@@ -363,7 +363,7 @@ export function LoginPage() {
                   <div className="w-full border-t border-gray-200" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                  <span className="px-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400">Or continue with</span>
                 </div>
               </div>
 
@@ -393,7 +393,7 @@ export function LoginPage() {
               </div>
 
               {/* Sign Up Link */}
-              <p className="text-center text-gray-600">
+              <p className="text-center text-gray-600 dark:text-gray-400">
                 Don&apos;t have an account?{' '}
                 <Link to="/signup" className="text-teal-600 hover:text-teal-700 font-semibold">
                   Create one

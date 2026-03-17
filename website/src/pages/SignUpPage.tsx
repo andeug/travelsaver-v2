@@ -146,7 +146,7 @@ export function SignUpPage() {
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6 }}
-        className="flex flex-col justify-center items-center p-6 md:p-12 bg-white order-2 md:order-1"
+        className="flex flex-col justify-center items-center p-6 md:p-12 bg-white dark:bg-gray-900 order-2 md:order-1"
       >
         <div className="w-full max-w-md">
           <motion.div
@@ -155,8 +155,8 @@ export function SignUpPage() {
             transition={{ duration: 0.5 }}
             className="mb-8"
           >
-            <h1 className="text-3xl font-bold mb-2">Join TravelSaver</h1>
-            <p className="text-gray-600">Start your savings journey today</p>
+            <h1 className="text-3xl font-bold mb-2 dark:text-white">Join TravelSaver</h1>
+            <p className="text-gray-600 dark:text-gray-400">Start your savings journey today</p>
           </motion.div>
 
           {/* Progress Indicator */}
@@ -385,7 +385,7 @@ export function SignUpPage() {
                         className={`p-4 rounded-lg text-center transition-all border-2 ${
                           formData.preferences.includes(pref.id)
                             ? 'border-teal-600 bg-teal-50 text-teal-700'
-                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800'
                         }`}
                       >
                         <div className="text-lg font-bold mb-1">{pref.icon}</div>
@@ -438,11 +438,11 @@ export function SignUpPage() {
                   <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
                     <Check className="w-8 h-8 text-emerald-600" />
                   </div>
-                  <h2 className="text-2xl font-bold mb-2">Ready to Go!</h2>
-                  <p className="text-gray-600 text-sm">Review your details and create your account</p>
+                  <h2 className="text-2xl font-bold mb-2 dark:text-white">Ready to Go!</h2>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm">Review your details and create your account</p>
                 </div>
 
-                <div className="bg-gray-50 rounded-lg p-6 space-y-4">
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 space-y-4">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-500">Name</span>
                     <span className="font-semibold">{formData.first_name} {formData.last_name}</span>
@@ -520,7 +520,7 @@ export function SignUpPage() {
                   <div className="w-full border-t border-gray-200" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">Or sign up with</span>
+                  <span className="px-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400">Or sign up with</span>
                 </div>
               </div>
 
@@ -552,7 +552,7 @@ export function SignUpPage() {
           )}
 
           {/* Login Link */}
-          <p className="text-center text-gray-600 mt-6">
+          <p className="text-center text-gray-600 dark:text-gray-400 mt-6">
             Already have an account?{' '}
             <Link to="/login" className="text-teal-600 hover:text-teal-700 font-semibold">
               Sign in

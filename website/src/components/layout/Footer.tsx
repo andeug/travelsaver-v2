@@ -30,7 +30,7 @@ export function Footer() {
     { label: 'Help Center', href: '#' },
     { label: 'Contact Us', to: '/contact' },
     { label: 'FAQ', href: '#' },
-    { label: 'Community', href: '#' },
+    { label: 'Community', to: '/community' },
   ]
 
   const legalLinks = [

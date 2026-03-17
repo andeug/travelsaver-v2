@@ -881,7 +881,7 @@ export default function DashboardPage() {
               <h3 className="text-lg font-bold text-secondary-900 dark:text-white">AI Insights</h3>
             </div>
             <button
-              onClick={() => navigate('/ai-insights')}
+              onClick={() => navigate('/ai/insights')}
               className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1"
             >
               View All <ArrowRight size={14} />
