@@ -88,7 +88,7 @@ export default function ModerationPage() {
     return posts.filter((p: any) => p.is_flagged || (p.report_count ?? 0) > 0)
   }, [posts])
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | undefined) => {
     switch (status) {
       case 'pending':
         return 'badge-warning'
@@ -415,7 +415,7 @@ export default function ModerationPage() {
                       {post.title || 'Untitled Post'}
                     </h3>
                     <span className={`badge text-xs ${getStatusColor(post.status)}`}>
-                      {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                      {post.status ? post.status.charAt(0).toUpperCase() + post.status.slice(1) : 'Unknown'}
                     </span>
                     {(post.is_flagged || (post.report_count ?? 0) > 0) && (
                       <span className="badge badge-danger text-xs flex items-center gap-1">
