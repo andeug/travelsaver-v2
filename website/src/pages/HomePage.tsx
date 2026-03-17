@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { SEOHead } from '../components/shared/SEOHead'
 import { motion, useInView, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -237,6 +238,10 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen">
+      <SEOHead
+        title="Save Smart, Travel Further"
+        description="TravelSaver helps you save for your dream trips with smart savings plans, group savings, and AI-powered travel planning."
+      />
       {/* Hero Section */}
       <section ref={heroRef} className="relative overflow-hidden pt-20 pb-32 lg:pt-28 lg:pb-40">
         <div className="absolute inset-0 bg-gradient-to-br from-teal-50 via-emerald-50 to-blue-50" />

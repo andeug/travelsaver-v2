@@ -1,33 +1,9 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AdminLayout from './components/layout/AdminLayout'
-import LoginPage from './pages/LoginPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import DashboardPage from './pages/DashboardPage'
-import UsersListPage from './pages/users/UsersListPage'
-import UserDetailPage from './pages/users/UserDetailPage'
-import BookingsPage from './pages/bookings/BookingsPage'
-import BookingDetailPage from './pages/bookings/BookingDetailPage'
-import SavingsOverviewPage from './pages/savings/SavingsOverviewPage'
-import WalletOverviewPage from './pages/wallet/WalletOverviewPage'
-import GuidesListPage from './pages/guides/GuidesListPage'
-import GuideDetailPage from './pages/guides/GuideDetailPage'
-import DestinationsListPage from './pages/destinations/DestinationsListPage'
-import DestinationEditPage from './pages/destinations/DestinationEditPage'
-import TicketsListPage from './pages/support/TicketsListPage'
-import TicketDetailPage from './pages/support/TicketDetailPage'
-import FAQPage from './pages/support/FAQPage'
-import LiveChatPage from './pages/support/LiveChatPage'
-import AnalyticsPage from './pages/analytics/AnalyticsPage'
-import AIInsightsPage from './pages/ai/AIInsightsPage'
-import AIConfigPage from './pages/ai/AIConfigPage'
-import PagesListPage from './pages/cms/PagesListPage'
-import MediaLibraryPage from './pages/cms/MediaLibraryPage'
-import ModerationPage from './pages/community/ModerationPage'
-import SettingsPage from './pages/settings/SettingsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,6 +14,48 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+// Lazy-loaded pages
+const LoginPage = React.lazy(() => import('./pages/LoginPage'))
+const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage'))
+const DashboardPage = React.lazy(() => import('./pages/DashboardPage'))
+const UsersListPage = React.lazy(() => import('./pages/users/UsersListPage'))
+const UserDetailPage = React.lazy(() => import('./pages/users/UserDetailPage'))
+const BookingsPage = React.lazy(() => import('./pages/bookings/BookingsPage'))
+const BookingDetailPage = React.lazy(() => import('./pages/bookings/BookingDetailPage'))
+const SavingsOverviewPage = React.lazy(() => import('./pages/savings/SavingsOverviewPage'))
+const WalletOverviewPage = React.lazy(() => import('./pages/wallet/WalletOverviewPage'))
+const GuidesListPage = React.lazy(() => import('./pages/guides/GuidesListPage'))
+const GuideDetailPage = React.lazy(() => import('./pages/guides/GuideDetailPage'))
+const DestinationsListPage = React.lazy(() => import('./pages/destinations/DestinationsListPage'))
+const DestinationEditPage = React.lazy(() => import('./pages/destinations/DestinationEditPage'))
+const TicketsListPage = React.lazy(() => import('./pages/support/TicketsListPage'))
+const TicketDetailPage = React.lazy(() => import('./pages/support/TicketDetailPage'))
+const FAQPage = React.lazy(() => import('./pages/support/FAQPage'))
+const LiveChatPage = React.lazy(() => import('./pages/support/LiveChatPage'))
+const AnalyticsPage = React.lazy(() => import('./pages/analytics/AnalyticsPage'))
+const AIInsightsPage = React.lazy(() => import('./pages/ai/AIInsightsPage'))
+const AIConfigPage = React.lazy(() => import('./pages/ai/AIConfigPage'))
+const PagesListPage = React.lazy(() => import('./pages/cms/PagesListPage'))
+const MediaLibraryPage = React.lazy(() => import('./pages/cms/MediaLibraryPage'))
+const ModerationPage = React.lazy(() => import('./pages/community/ModerationPage'))
+const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'))
+
+function LoadingSpinner() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex flex-col items-center gap-4">
+        <div
+          className="h-12 w-12 rounded-full border-4 border-t-transparent animate-spin"
+          style={{ borderColor: '#0F766E', borderTopColor: 'transparent' }}
+        />
+        <span className="text-sm font-medium" style={{ color: '#0F766E' }}>
+          Loading...
+        </span>
+      </div>
+    </div>
+  )
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
@@ -61,75 +79,77 @@ function AppRoutes() {
   const { isAuthenticated } = useAuth()
 
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
-      />
-      <Route
-        path="/forgot-password"
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ForgotPasswordPage />}
-      />
+    <Suspense fallback={<LoadingSpinner />}>
+      <Routes>
+        <Route
+          path="/login"
+          element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        />
+        <Route
+          path="/forgot-password"
+          element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ForgotPasswordPage />}
+        />
 
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <AdminLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<DashboardPage />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardPage />} />
 
-        {/* Users */}
-        <Route path="users" element={<UsersListPage />} />
-        <Route path="users/:id" element={<UserDetailPage />} />
+          {/* Users */}
+          <Route path="users" element={<UsersListPage />} />
+          <Route path="users/:id" element={<UserDetailPage />} />
 
-        {/* Bookings */}
-        <Route path="bookings" element={<BookingsPage />} />
-        <Route path="bookings/:id" element={<BookingDetailPage />} />
+          {/* Bookings */}
+          <Route path="bookings" element={<BookingsPage />} />
+          <Route path="bookings/:id" element={<BookingDetailPage />} />
 
-        {/* Savings */}
-        <Route path="savings" element={<SavingsOverviewPage />} />
+          {/* Savings */}
+          <Route path="savings" element={<SavingsOverviewPage />} />
 
-        {/* Wallet */}
-        <Route path="wallet" element={<WalletOverviewPage />} />
+          {/* Wallet */}
+          <Route path="wallet" element={<WalletOverviewPage />} />
 
-        {/* Guides */}
-        <Route path="guides" element={<GuidesListPage />} />
-        <Route path="guides/:id" element={<GuideDetailPage />} />
+          {/* Guides */}
+          <Route path="guides" element={<GuidesListPage />} />
+          <Route path="guides/:id" element={<GuideDetailPage />} />
 
-        {/* Destinations */}
-        <Route path="destinations" element={<DestinationsListPage />} />
-        <Route path="destinations/:id" element={<DestinationEditPage />} />
+          {/* Destinations */}
+          <Route path="destinations" element={<DestinationsListPage />} />
+          <Route path="destinations/:id" element={<DestinationEditPage />} />
 
-        {/* Support */}
-        <Route path="support/tickets" element={<TicketsListPage />} />
-        <Route path="support/tickets/:id" element={<TicketDetailPage />} />
-        <Route path="support/faq" element={<FAQPage />} />
-        <Route path="support/chat" element={<LiveChatPage />} />
+          {/* Support */}
+          <Route path="support/tickets" element={<TicketsListPage />} />
+          <Route path="support/tickets/:id" element={<TicketDetailPage />} />
+          <Route path="support/faq" element={<FAQPage />} />
+          <Route path="support/chat" element={<LiveChatPage />} />
 
-        {/* Analytics */}
-        <Route path="analytics" element={<AnalyticsPage />} />
+          {/* Analytics */}
+          <Route path="analytics" element={<AnalyticsPage />} />
 
-        {/* AI */}
-        <Route path="ai/insights" element={<AIInsightsPage />} />
-        <Route path="ai/config" element={<AIConfigPage />} />
+          {/* AI */}
+          <Route path="ai/insights" element={<AIInsightsPage />} />
+          <Route path="ai/config" element={<AIConfigPage />} />
 
-        {/* CMS */}
-        <Route path="cms/pages" element={<PagesListPage />} />
-        <Route path="cms/media" element={<MediaLibraryPage />} />
+          {/* CMS */}
+          <Route path="cms/pages" element={<PagesListPage />} />
+          <Route path="cms/media" element={<MediaLibraryPage />} />
 
-        {/* Community */}
-        <Route path="community" element={<ModerationPage />} />
+          {/* Community */}
+          <Route path="community" element={<ModerationPage />} />
 
-        {/* Settings */}
-        <Route path="settings" element={<SettingsPage />} />
-      </Route>
+          {/* Settings */}
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 

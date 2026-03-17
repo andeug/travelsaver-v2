@@ -1,4 +1,6 @@
 """Enterprise destination management endpoints: CRUD with search/filter."""
+import json
+import logging
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -10,9 +12,12 @@ from sqlalchemy import select, func, desc, or_, and_
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.redis import cache_get, cache_set, cache_delete, cache_delete_pattern
 from app.models.destination import Destination, DestinationImage, Review
 from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/destinations", tags=["destinations"])
 
@@ -115,6 +120,19 @@ async def list_destinations(
     db: AsyncSession = Depends(get_db),
 ):
     """List destinations with filtering and search."""
+    # Build cache key from query parameters
+    is_featured_request = featured_only or bool(is_featured)
+    cache_ttl = 600 if is_featured_request else 300  # 10 min for featured, 5 min for general
+    cache_key = f"destinations:list:{skip}:{limit}:{search}:{continent}:{country}:{min_price}:{max_price}:{is_featured_request}:{sort_by}"
+
+    # Check cache
+    try:
+        cached = await cache_get(cache_key)
+        if cached:
+            return PaginatedResponse(**json.loads(cached))
+    except Exception:
+        logger.debug("Redis unavailable, falling back to DB")
+
     # Build query
     stmt = select(Destination).where(Destination.is_active == True)
 
@@ -140,7 +158,7 @@ async def list_destinations(
     if max_price is not None:
         stmt = stmt.where(Destination.price_from <= max_price)
 
-    if featured_only or is_featured:
+    if is_featured_request:
         stmt = stmt.where(Destination.is_featured == True)
 
     # Count total
@@ -162,12 +180,20 @@ async def list_destinations(
     result = await db.execute(stmt)
     destinations = result.scalars().all()
 
-    return PaginatedResponse(
+    response = PaginatedResponse(
         total=total,
         skip=skip,
         limit=limit,
         items=destinations,
     )
+
+    # Store in cache
+    try:
+        await cache_set(cache_key, response.model_dump_json(), ttl=cache_ttl)
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache write")
+
+    return response
 
 
 @router.get("/{destination_id}", response_model=DestinationResponse)
@@ -176,6 +202,16 @@ async def get_destination(
     db: AsyncSession = Depends(get_db),
 ):
     """Get destination details."""
+    cache_key = f"destinations:detail:{destination_id}"
+
+    # Check cache
+    try:
+        cached = await cache_get(cache_key)
+        if cached:
+            return DestinationResponse(**json.loads(cached))
+    except Exception:
+        logger.debug("Redis unavailable, falling back to DB")
+
     stmt = select(Destination).where(Destination.id == destination_id).options(selectinload(Destination.images))
     result = await db.execute(stmt)
     destination = result.scalars().first()
@@ -185,6 +221,13 @@ async def get_destination(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Destination not found",
         )
+
+    # Store in cache (5 min)
+    try:
+        response = DestinationResponse.model_validate(destination)
+        await cache_set(cache_key, response.model_dump_json(), ttl=300)
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache write")
 
     return destination
 
@@ -209,6 +252,12 @@ async def create_destination(
     db.add(new_destination)
     await db.commit()
     await db.refresh(new_destination)
+
+    # Invalidate destination list caches
+    try:
+        await cache_delete_pattern("destinations:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
 
     return new_destination
 
@@ -238,6 +287,13 @@ async def update_destination(
     await db.commit()
     await db.refresh(destination)
 
+    # Invalidate caches for this destination and list views
+    try:
+        await cache_delete(f"destinations:detail:{destination_id}")
+        await cache_delete_pattern("destinations:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
+
     return destination
 
 
@@ -260,6 +316,13 @@ async def delete_destination(
 
     await db.delete(destination)
     await db.commit()
+
+    # Invalidate caches
+    try:
+        await cache_delete(f"destinations:detail:{destination_id}")
+        await cache_delete_pattern("destinations:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
 
     return None
 

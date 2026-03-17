@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_HOST: str = "localhost"
     REDIS_PASSWORD: str = ""
+    REDIS_CACHE_TTL: int = 300  # Default cache TTL in seconds (5 min)
 
     # Security
     SECRET_KEY: str = "your-secret-key-change-in-production"

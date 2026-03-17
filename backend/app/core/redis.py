@@ -21,5 +21,16 @@ async def cache_delete(key: str):
     await redis_client.delete(key)
 
 
+async def cache_delete_pattern(pattern: str):
+    """Delete all keys matching a glob pattern (e.g. 'destinations:*')."""
+    cursor = "0"
+    while cursor:
+        cursor, keys = await redis_client.scan(cursor=cursor, match=pattern, count=100)
+        if keys:
+            await redis_client.delete(*keys)
+        if cursor == 0 or cursor == "0":
+            break
+
+
 async def publish_event(channel: str, message: str):
     await redis_client.publish(channel, message)

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Users, Target, Heart, Zap } from 'lucide-react'
+import { SEOHead } from '../components/shared/SEOHead'
 
 export function AboutPage() {
   const values = [
@@ -48,6 +49,10 @@ export function AboutPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <SEOHead
+        title="About Us"
+        description="Learn about TravelSaver's mission to make travel accessible through smart savings, group plans, and AI-powered planning."
+      />
       {/* Hero */}
       <section className="bg-gradient-brand-light py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

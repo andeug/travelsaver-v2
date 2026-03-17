@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SEOHead } from '../components/shared/SEOHead'
 import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 import { Search, Filter, MapPin, Star } from 'lucide-react'
@@ -39,6 +40,10 @@ export function DestinationsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <SEOHead
+        title="Destinations"
+        description="Explore amazing travel destinations across Kenya and beyond. Find the perfect getaway and start saving with TravelSaver."
+      />
       {/* Header */}
       <div className="bg-gradient-brand-light py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

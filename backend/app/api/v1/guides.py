@@ -1,4 +1,6 @@
 """Enterprise tourism guide endpoints: CRUD, booking, reviews."""
+import json
+import logging
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -10,9 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_, or_
 
 from app.core.database import get_db
+from app.core.redis import cache_get, cache_set, cache_delete, cache_delete_pattern
 from app.models.guide import TourismGuide, GuideBooking, GuideReview, GuideStatus
 from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/guides", tags=["guides"])
 
@@ -162,6 +167,15 @@ async def list_guides(
     db: AsyncSession = Depends(get_db),
 ):
     """List tourism guides with filtering."""
+    # Check cache
+    cache_key = f"guides:list:{skip}:{limit}:{search}:{country}:{city}:{languages}:{verified_only}:{featured_only}:{available_only}:{sort_by}"
+    try:
+        cached = await cache_get(cache_key)
+        if cached:
+            return json.loads(cached)
+    except Exception:
+        logger.debug("Redis unavailable, falling back to DB")
+
     stmt = select(TourismGuide)
 
     if search:
@@ -211,12 +225,20 @@ async def list_guides(
     result = await db.execute(stmt)
     guides = result.scalars().all()
 
-    return {
+    response = {
         "total": total,
         "skip": skip,
         "limit": limit,
         "items": [to_dict(g) for g in guides],
     }
+
+    # Store in cache (5 min)
+    try:
+        await cache_set(cache_key, json.dumps(response), ttl=300)
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache write")
+
+    return response
 
 
 @router.get("/{guide_id}")
@@ -259,6 +281,12 @@ async def create_guide(
     await db.commit()
     await db.refresh(guide)
 
+    # Invalidate guides list cache
+    try:
+        await cache_delete_pattern("guides:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
+
     return to_dict(guide)
 
 
@@ -287,6 +315,12 @@ async def update_guide(
     await db.commit()
     await db.refresh(guide)
 
+    # Invalidate caches
+    try:
+        await cache_delete_pattern("guides:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
+
     return to_dict(guide)
 
 
@@ -309,6 +343,12 @@ async def delete_guide(
 
     await db.delete(guide)
     await db.commit()
+
+    # Invalidate caches
+    try:
+        await cache_delete_pattern("guides:list:*")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
 
     return None
 

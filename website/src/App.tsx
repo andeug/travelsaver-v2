@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Header } from './components/layout/Header'
@@ -14,46 +15,64 @@ const queryClient = new QueryClient({
   },
 })
 
-// Pages
-import { HomePage } from './pages/HomePage'
-import { DestinationsPage } from './pages/DestinationsPage'
-import { DestinationDetailPage } from './pages/DestinationDetailPage'
-import { BookingPage } from './pages/BookingPage'
-import { WalletPage } from './pages/WalletPage'
-import { SavingsPage } from './pages/SavingsPage'
-import { GuidesPage } from './pages/GuidesPage'
-import { AIPlannerPage } from './pages/AIPlannerPage'
-import { LoginPage } from './pages/LoginPage'
-import { SignUpPage } from './pages/SignUpPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { HowItWorksPage } from './pages/HowItWorksPage'
-import { AboutPage } from './pages/AboutPage'
-import { ContactPage } from './pages/ContactPage'
-import { NotFound } from './pages/NotFound'
-import { BookingFlowPage } from './pages/BookingFlowPage'
-import { NotificationsPage } from './pages/NotificationsPage'
+// Lazy-loaded pages
+const HomePage = React.lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })))
+const DestinationsPage = React.lazy(() => import('./pages/DestinationsPage').then(m => ({ default: m.DestinationsPage })))
+const DestinationDetailPage = React.lazy(() => import('./pages/DestinationDetailPage').then(m => ({ default: m.DestinationDetailPage })))
+const BookingPage = React.lazy(() => import('./pages/BookingPage').then(m => ({ default: m.BookingPage })))
+const BookingFlowPage = React.lazy(() => import('./pages/BookingFlowPage').then(m => ({ default: m.BookingFlowPage })))
+const NotificationsPage = React.lazy(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })))
+const WalletPage = React.lazy(() => import('./pages/WalletPage').then(m => ({ default: m.WalletPage })))
+const SavingsPage = React.lazy(() => import('./pages/SavingsPage').then(m => ({ default: m.SavingsPage })))
+const GuidesPage = React.lazy(() => import('./pages/GuidesPage').then(m => ({ default: m.GuidesPage })))
+const AIPlannerPage = React.lazy(() => import('./pages/AIPlannerPage').then(m => ({ default: m.AIPlannerPage })))
+const LoginPage = React.lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })))
+const SignUpPage = React.lazy(() => import('./pages/SignUpPage').then(m => ({ default: m.SignUpPage })))
+const ProfilePage = React.lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
+const HowItWorksPage = React.lazy(() => import('./pages/HowItWorksPage').then(m => ({ default: m.HowItWorksPage })))
+const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })))
+const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
+
+function LoadingSpinner() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex flex-col items-center gap-4">
+        <div
+          className="h-12 w-12 rounded-full border-4 border-t-transparent animate-spin"
+          style={{ borderColor: '#0F766E', borderTopColor: 'transparent' }}
+        />
+        <span className="text-sm font-medium" style={{ color: '#0F766E' }}>
+          Loading...
+        </span>
+      </div>
+    </div>
+  )
+}
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/destinations" element={<DestinationsPage />} />
-      <Route path="/destinations/:id" element={<DestinationDetailPage />} />
-      <Route path="/booking" element={<BookingPage />} />
-      <Route path="/booking/flow" element={<BookingFlowPage />} />
-      <Route path="/notifications" element={<NotificationsPage />} />
-      <Route path="/wallet" element={<WalletPage />} />
-      <Route path="/savings" element={<SavingsPage />} />
-      <Route path="/guides" element={<GuidesPage />} />
-      <Route path="/ai-planner" element={<AIPlannerPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignUpPage />} />
-      <Route path="/profile" element={<ProfilePage />} />
-      <Route path="/how-it-works" element={<HowItWorksPage />} />
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="/contact" element={<ContactPage />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <Suspense fallback={<LoadingSpinner />}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/destinations" element={<DestinationsPage />} />
+        <Route path="/destinations/:id" element={<DestinationDetailPage />} />
+        <Route path="/booking" element={<BookingPage />} />
+        <Route path="/booking/flow" element={<BookingFlowPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/wallet" element={<WalletPage />} />
+        <Route path="/savings" element={<SavingsPage />} />
+        <Route path="/guides" element={<GuidesPage />} />
+        <Route path="/ai-planner" element={<AIPlannerPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/how-it-works" element={<HowItWorksPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   )
 }
 

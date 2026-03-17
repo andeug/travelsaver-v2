@@ -1,4 +1,6 @@
 """Enterprise rewards and loyalty endpoints: tiers, redemption, points."""
+import json
+import logging
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -10,9 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 
 from app.core.database import get_db
+from app.core.redis import cache_get, cache_set, cache_delete
 from app.models.reward import Tier, Reward, UserReward
 from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/rewards", tags=["rewards"])
 
@@ -152,6 +157,12 @@ async def create_tier(
     await db.commit()
     await db.refresh(tier)
 
+    # Invalidate tiers cache
+    try:
+        await cache_delete("rewards:tiers:all")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
+
     return to_dict(tier)
 
 
@@ -160,11 +171,29 @@ async def list_tiers(
     db: AsyncSession = Depends(get_db),
 ):
     """List all reward tiers."""
+    cache_key = "rewards:tiers:all"
+
+    # Check cache (30 min TTL for tiers — rarely change)
+    try:
+        cached = await cache_get(cache_key)
+        if cached:
+            return json.loads(cached)
+    except Exception:
+        logger.debug("Redis unavailable, falling back to DB")
+
     stmt = select(Tier).order_by(Tier.level)
     result = await db.execute(stmt)
     tiers = result.scalars().all()
 
-    return [to_dict(t) for t in tiers]
+    response = [to_dict(t) for t in tiers]
+
+    # Store in cache (30 min)
+    try:
+        await cache_set(cache_key, json.dumps(response), ttl=1800)
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache write")
+
+    return response
 
 
 @router.get("/tiers/{tier_id}")
@@ -210,6 +239,12 @@ async def update_tier(
 
     await db.commit()
     await db.refresh(tier)
+
+    # Invalidate tiers cache
+    try:
+        await cache_delete("rewards:tiers:all")
+    except Exception:
+        logger.debug("Redis unavailable, skipping cache invalidation")
 
     return to_dict(tier)
 
