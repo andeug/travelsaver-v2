@@ -43,7 +43,27 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Error initializing database: {e}")
         raise
+
+    # Start event bus
+    from app.events.event_bus import event_bus
+    from app.events.handlers import register_all_handlers
+
+    register_all_handlers(event_bus)
+    try:
+        await event_bus.start_listening()
+        logger.info("Event bus started successfully")
+    except Exception as e:
+        logger.error(f"Error starting event bus: {e}")
+        # Non-fatal — the app can run without the event bus if Redis is down
+
     yield
+
+    # Shutdown event bus
+    try:
+        await event_bus.stop()
+        logger.info("Event bus stopped")
+    except Exception as e:
+        logger.error(f"Error stopping event bus: {e}")
     logger.info("Shutting down TravelSaver V2 application...")
 
 

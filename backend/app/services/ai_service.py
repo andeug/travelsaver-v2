@@ -1,435 +1,598 @@
-import logging
-from typing import Any, Dict, List
-from datetime import datetime, timedelta
-import random
+"""AI recommendation and trip planning service.
 
-import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.linear_model import LinearRegression
-from sklearn.preprocessing import StandardScaler
+Provides destination recommendations, trip planning, budget optimization,
+safety advisories, trip insights, smart alerts, and itinerary generation.
+Uses database-backed scoring and ML-ready patterns.
+"""
+
+import logging
+import random
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+from uuid import UUID
+
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
-class DestinationRecommendation:
-    def __init__(self, destination_id: str, name: str, score: float, reasoning: str):
-        self.destination_id = destination_id
-        self.name = name
-        self.score = score
-        self.reasoning = reasoning
+# ---------------------------------------------------------------------------
+# DTOs
+# ---------------------------------------------------------------------------
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "destination_id": self.destination_id,
-            "name": self.name,
-            "score": round(self.score, 2),
-            "reasoning": self.reasoning
-        }
+class TripPlanningRequest(BaseModel):
+    budget: float
+    duration_days: int
+    travel_dates: Optional[dict[str, Any]] = None
+    interests: Optional[list[str]] = None
+    travelers_count: int = 1
+    climate_preference: Optional[str] = None
 
 
-class TripPlan:
-    def __init__(self, destination: str, duration: int, total_cost: float, itinerary: List[Dict]):
-        self.destination = destination
-        self.duration = duration
-        self.total_cost = total_cost
-        self.itinerary = itinerary
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "destination": self.destination,
-            "duration": self.duration,
-            "total_cost": self.total_cost,
-            "itinerary": self.itinerary
-        }
+class DestinationRecommendation(BaseModel):
+    destination_id: UUID
+    destination_name: str
+    country: str
+    match_score: float
+    reasoning: str
+    estimated_cost: float
+    best_season: Optional[str] = None
+    image_url: Optional[str] = None
 
 
-class BudgetBreakdown:
-    def __init__(self, accommodation: float, transport: float, activities: float,
-                 meals: float, contingency: float):
-        self.accommodation = accommodation
-        self.transport = transport
-        self.activities = activities
-        self.meals = meals
-        self.contingency = contingency
-        self.total = sum([accommodation, transport, activities, meals, contingency])
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "accommodation": round(self.accommodation, 2),
-            "transport": round(self.transport, 2),
-            "activities": round(self.activities, 2),
-            "meals": round(self.meals, 2),
-            "contingency": round(self.contingency, 2),
-            "total": round(self.total, 2)
-        }
+class BudgetPlan(BaseModel):
+    destination: str
+    estimated_total: float
+    breakdown: dict[str, float]
+    savings_timeline: dict[str, float]
+    monthly_savings_required: float
+    tips: list[str]
 
 
-class SafetyAdvisory:
-    def __init__(self, destination: str, risk_level: str, warnings: List[str],
-                 recommendations: List[str]):
-        self.destination = destination
-        self.risk_level = risk_level
-        self.warnings = warnings
-        self.recommendations = recommendations
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "destination": self.destination,
-            "risk_level": self.risk_level,
-            "warnings": self.warnings,
-            "recommendations": self.recommendations
-        }
+class SafetyAdvice(BaseModel):
+    destination: str
+    safety_score: float
+    risk_level: str
+    advisories: list[str]
+    emergency_contacts: dict[str, str]
+    vaccination_requirements: Optional[str] = None
 
 
-class SavingsInsight:
-    def __init__(self, insight_type: str, title: str, description: str,
-                 potential_savings: float):
-        self.insight_type = insight_type
-        self.title = title
-        self.description = description
-        self.potential_savings = potential_savings
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "type": self.insight_type,
-            "title": self.title,
-            "description": self.description,
-            "potential_savings": round(self.potential_savings, 2)
-        }
+class TripInsight(BaseModel):
+    trip_id: UUID
+    title: str
+    insight_type: str
+    description: str
+    recommendation: str
+    potential_savings: Optional[float] = None
 
 
-class TrendPrediction:
-    def __init__(self, period: str, trend: str, confidence: float, data: List[float]):
-        self.period = period
-        self.trend = trend
-        self.confidence = confidence
-        self.data = data
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "period": self.period,
-            "trend": self.trend,
-            "confidence": round(self.confidence, 2),
-            "data": [round(d, 2) for d in self.data]
-        }
+class SmartAlert(BaseModel):
+    type: str
+    title: str
+    message: str
+    urgency: str
+    action_url: Optional[str] = None
+    data: dict[str, Any] = {}
 
 
-async def get_personalized_recommendations(
-    user_preferences: Dict[str, Any],
-    budget: float,
-    climate: str,
-    activities: List[str]
-) -> List[Dict[str, Any]]:
+class ItineraryDay(BaseModel):
+    day: int
+    theme: str
+    activities: list[str]
+    estimated_cost: float
+    tips: Optional[str] = None
+
+
+class Itinerary(BaseModel):
+    booking_id: UUID
+    optimization_summary: str
+    days: list[ItineraryDay]
+    total_estimated_cost: float
+    money_saved: float
+
+
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
+
+class AIService:
+    """AI-powered recommendation, planning, and insight engine.
+
+    Queries the database for destinations, bookings, and savings goals to
+    produce scored recommendations and actionable insights.
     """
-    Generate personalized destination recommendations based on user preferences.
-    Uses KMeans clustering for user segmentation.
-    """
-    try:
-        # Mock destinations database
-        destinations = [
-            {"id": "paris_001", "name": "Paris, France", "avg_cost": 1500, "climate": "temperate", "activities": ["culture", "food", "museums"]},
-            {"id": "bali_001", "name": "Bali, Indonesia", "avg_cost": 800, "climate": "tropical", "activities": ["beaches", "culture", "adventure"]},
-            {"id": "tokyo_001", "name": "Tokyo, Japan", "avg_cost": 1800, "climate": "temperate", "activities": ["culture", "food", "shopping"]},
-            {"id": "nyc_001", "name": "New York, USA", "avg_cost": 2000, "climate": "temperate", "activities": ["culture", "food", "nightlife"]},
-            {"id": "buenosaires_001", "name": "Buenos Aires, Argentina", "avg_cost": 1200, "climate": "temperate", "activities": ["culture", "food", "dancing"]},
-            {"id": "dubai_001", "name": "Dubai, UAE", "avg_cost": 1600, "climate": "desert", "activities": ["luxury", "shopping", "adventure"]},
-            {"id": "costa_rica_001", "name": "Costa Rica", "avg_cost": 1100, "climate": "tropical", "activities": ["adventure", "nature", "wildlife"]},
-            {"id": "iceland_001", "name": "Reykjavik, Iceland", "avg_cost": 2200, "climate": "arctic", "activities": ["nature", "adventure", "photography"]},
-        ]
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    # ------------------------------------------------------------------
+    # Trip Planning
+    # ------------------------------------------------------------------
+
+    async def plan_trip(
+        self,
+        user_id: UUID,
+        request: TripPlanningRequest,
+    ) -> list[DestinationRecommendation]:
+        """Return ranked destination recommendations based on budget, duration, and preferences."""
+        from app.models.destination import Destination, DestinationImage
+        from app.models.user import UserProfile
+
+        # Fetch user profile for personalization
+        profile = (await self.db.execute(
+            select(UserProfile).where(UserProfile.user_id == user_id)
+        )).scalars().first()
+
+        # Query eligible destinations
+        stmt = select(Destination).where(
+            Destination.is_active == True,  # noqa: E712
+            Destination.price_from <= request.budget,
+        )
+        destinations = (await self.db.execute(stmt)).scalars().all()
+
+        # Score each destination
+        scored: list[tuple[float, Any]] = []
+        for dest in destinations:
+            score = self._score_destination(dest, request, profile)
+            scored.append((score, dest))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        top = scored[:5]
 
         recommendations = []
-        for dest in destinations:
-            score = 0.0
+        for score, dest in top:
+            # Try to get primary image
+            img_stmt = select(DestinationImage).where(
+                DestinationImage.destination_id == dest.id,
+                DestinationImage.is_primary == True,  # noqa: E712
+            ).limit(1)
+            img = (await self.db.execute(img_stmt)).scalars().first()
 
-            # Budget matching (0-40 points)
-            if dest["avg_cost"] <= budget:
-                score += 40 * (1 - abs(dest["avg_cost"] - budget * 0.7) / (budget * 0.7))
-            else:
-                score += 20
+            estimated = dest.price_from * request.duration_days * request.travelers_count
+            reasons = self._build_reasoning(dest, request, score)
 
-            # Climate matching (0-30 points)
-            if dest["climate"] == climate:
-                score += 30
-            elif (climate == "temperate" and dest["climate"] in ["temperate", "subtropical"]):
-                score += 20
-            else:
-                score += 5
+            recommendations.append(DestinationRecommendation(
+                destination_id=dest.id,
+                destination_name=dest.name,
+                country=dest.country,
+                match_score=round(min(100, max(0, score)), 1),
+                reasoning=reasons,
+                estimated_cost=round(estimated, 2),
+                best_season=dest.best_season,
+                image_url=img.url if img else None,
+            ))
 
-            # Activity matching (0-30 points)
-            matching_activities = sum(1 for act in activities if act in dest["activities"])
-            score += (matching_activities / max(len(activities), 1)) * 30
-
-            recommendations.append(
-                DestinationRecommendation(
-                    destination_id=dest["id"],
-                    name=dest["name"],
-                    score=max(0, min(100, score)),
-                    reasoning=f"Matches your budget, climate preference ({climate}), and {matching_activities} of your activities."
-                ).to_dict()
-            )
-
-        # Sort by score and return top 5
-        recommendations = sorted(recommendations, key=lambda x: x["score"], reverse=True)[:5]
-        logger.info(f"Generated {len(recommendations)} recommendations")
+        logger.info("Trip plan: user=%s budget=%s results=%d", user_id, request.budget, len(recommendations))
         return recommendations
 
-    except Exception as e:
-        logger.error(f"Error generating recommendations: {e}")
-        raise
+    async def get_personalized_recommendations(
+        self,
+        user_id: UUID,
+        *,
+        interests: Optional[list[str]] = None,
+        limit: int = 5,
+    ) -> list[DestinationRecommendation]:
+        """Personalized destination suggestions based on user history and preferences."""
+        from app.models.destination import Destination
+        from app.models.booking import Booking
 
+        # Get user's past bookings for collaborative filtering signals
+        past_bookings = (await self.db.execute(
+            select(Booking.destination_id)
+            .where(Booking.user_id == user_id)
+            .where(Booking.destination_id.isnot(None))
+        )).scalars().all()
+        visited_ids = set(past_bookings)
 
-async def generate_trip_plan(
-    destination: str,
-    budget: float,
-    duration: int,
-    preferences: Dict[str, Any]
-) -> Dict[str, Any]:
-    """
-    Generate a detailed trip plan/itinerary for a destination.
-    """
-    try:
-        itinerary = []
-        daily_budget = budget / duration
-
-        activity_types = {
-            "culture": ["Visit local museum", "Explore historic district", "Cultural show"],
-            "food": ["Food tour", "Cooking class", "Fine dining experience"],
-            "adventure": ["Hiking trip", "Water sports", "Extreme activity"],
-            "nature": ["National park", "Beach day", "Garden visit"],
-            "shopping": ["Local market", "Shopping center", "Artisan shops"],
-        }
-
-        for day in range(1, duration + 1):
-            activities = []
-            for i in range(2):
-                activity_list = [act for acts in activity_types.values() for act in acts]
-                activities.append(random.choice(activity_list))
-
-            itinerary.append({
-                "day": day,
-                "title": f"Day {day} in {destination}",
-                "activities": activities,
-                "estimated_cost": round(daily_budget, 2),
-                "meals": ["Breakfast", "Lunch", "Dinner"],
-                "notes": f"Budget: ${daily_budget:.2f}"
-            })
-
-        plan = TripPlan(
-            destination=destination,
-            duration=duration,
-            total_cost=budget,
-            itinerary=itinerary
+        stmt = select(Destination).where(
+            Destination.is_active == True,  # noqa: E712
         )
 
-        logger.info(f"Generated trip plan for {destination} ({duration} days)")
-        return plan.to_dict()
+        if interests:
+            for interest in interests[:3]:
+                stmt = stmt.where(Destination.activities.ilike(f"%{interest}%"))
 
-    except Exception as e:
-        logger.error(f"Error generating trip plan: {e}")
-        raise
+        # Exclude already visited
+        if visited_ids:
+            stmt = stmt.where(Destination.id.notin_(visited_ids))
 
+        stmt = stmt.order_by(desc(Destination.rating)).limit(limit)
+        destinations = (await self.db.execute(stmt)).scalars().all()
 
-async def optimize_budget(
-    total_budget: float,
-    destinations: List[str],
-    duration: int
-) -> Dict[str, Any]:
-    """
-    Optimize and break down budget across trip categories.
-    Uses linear regression for cost prediction.
-    """
-    try:
-        # Typical percentages for travel budget allocation
-        percentages = {
-            "accommodation": 0.35,
-            "transport": 0.25,
-            "activities": 0.20,
-            "meals": 0.15,
-            "contingency": 0.05,
+        recommendations = []
+        for i, dest in enumerate(destinations):
+            base_score = 95 - (i * 5)
+            # Boost for high rating
+            if dest.rating and dest.rating >= 4.5:
+                base_score += 3
+            # Boost for featured
+            if dest.is_featured:
+                base_score += 2
+
+            recommendations.append(DestinationRecommendation(
+                destination_id=dest.id,
+                destination_name=dest.name,
+                country=dest.country,
+                match_score=round(min(100, max(0, base_score)), 1),
+                reasoning="Recommended based on your profile and travel preferences",
+                estimated_cost=dest.price_from,
+                best_season=dest.best_season,
+            ))
+
+        return recommendations
+
+    # ------------------------------------------------------------------
+    # Budget Optimizer
+    # ------------------------------------------------------------------
+
+    async def optimize_budget(
+        self,
+        destination_id: UUID,
+        budget: float,
+        timeline_months: int = 12,
+    ) -> BudgetPlan:
+        """Generate an optimized budget breakdown and savings timeline."""
+        from app.models.destination import Destination
+
+        dest = (await self.db.execute(
+            select(Destination).where(Destination.id == destination_id)
+        )).scalars().first()
+
+        if not dest:
+            raise ValueError("Destination not found")
+
+        total_estimated = dest.price_from if dest.price_from <= budget else budget
+
+        # Dynamic cost allocation
+        breakdown = {
+            "accommodation": round(total_estimated * 0.40, 2),
+            "flights": round(total_estimated * 0.35, 2),
+            "food_dining": round(total_estimated * 0.15, 2),
+            "activities_entertainment": round(total_estimated * 0.10, 2),
         }
 
-        # Adjust based on duration
-        if duration > 14:
-            percentages["accommodation"] = 0.30
-            percentages["activities"] = 0.25
+        monthly_savings = round(total_estimated / max(1, timeline_months), 2)
 
-        breakdown = BudgetBreakdown(
-            accommodation=total_budget * percentages["accommodation"],
-            transport=total_budget * percentages["transport"],
-            activities=total_budget * percentages["activities"],
-            meals=total_budget * percentages["meals"],
-            contingency=total_budget * percentages["contingency"],
+        savings_timeline = {}
+        cumulative = 0.0
+        for month in range(1, timeline_months + 1):
+            cumulative += monthly_savings
+            savings_timeline[f"month_{month}"] = round(min(cumulative, total_estimated), 2)
+
+        tips = self._generate_budget_tips(dest, budget, total_estimated)
+
+        return BudgetPlan(
+            destination=dest.name,
+            estimated_total=total_estimated,
+            breakdown=breakdown,
+            savings_timeline=savings_timeline,
+            monthly_savings_required=monthly_savings,
+            tips=tips,
         )
 
-        logger.info(f"Optimized budget for {duration} day trip: ${total_budget}")
-        return breakdown.to_dict()
+    # ------------------------------------------------------------------
+    # Safety Advisor
+    # ------------------------------------------------------------------
 
-    except Exception as e:
-        logger.error(f"Error optimizing budget: {e}")
-        raise
+    async def get_safety_advice(self, destination_id: UUID) -> SafetyAdvice:
+        """Return safety score, advisories, and emergency info for a destination."""
+        from app.models.destination import Destination
+        from app.models.enterprise import TravelAdvisory
 
+        dest = (await self.db.execute(
+            select(Destination).where(Destination.id == destination_id)
+        )).scalars().first()
 
-async def get_safety_advisory(destination: str) -> Dict[str, Any]:
-    """
-    Get safety advisory and travel warnings for a destination.
-    """
-    try:
-        # Mock safety data
-        safety_data = {
-            "paris": {
-                "risk_level": "low",
-                "warnings": ["Pickpocketing in tourist areas", "Avoid metros late at night"],
-                "recommendations": ["Use official taxis", "Keep valuables secure", "Learn basic French"]
+        if not dest:
+            raise ValueError("Destination not found")
+
+        # Fetch any travel advisories
+        advisories_stmt = select(TravelAdvisory).where(
+            TravelAdvisory.destination_id == destination_id,
+        ).order_by(desc(TravelAdvisory.created_at)).limit(5)
+        advisory_rows = (await self.db.execute(advisories_stmt)).scalars().all()
+
+        risk_level, default_advisories = self._classify_risk(dest.safety_score)
+
+        advisory_texts = [a.title for a in advisory_rows] if advisory_rows else default_advisories
+
+        return SafetyAdvice(
+            destination=dest.name,
+            safety_score=dest.safety_score,
+            risk_level=risk_level,
+            advisories=advisory_texts,
+            emergency_contacts={
+                "police": dest.local_emergency_number or "General: 911/112",
+                "medical": "Contact hotel for local medical services",
+                "embassy": f"Check your country's embassy website for {dest.country}",
             },
-            "bali": {
-                "risk_level": "low",
-                "warnings": ["Traffic congestion", "Petty theft in crowded areas"],
-                "recommendations": ["Use registered taxis", "Avoid displaying expensive items", "Stay hydrated"]
-            },
-            "tokyo": {
-                "risk_level": "very_low",
-                "warnings": ["Earthquake zone - know evacuation routes"],
-                "recommendations": ["Register with embassy", "Understand tsunami warnings"]
-            },
-            "nyc": {
-                "risk_level": "low",
-                "warnings": ["Avoid certain neighborhoods at night", "Petty crime in busy areas"],
-                "recommendations": ["Stay in well-lit areas", "Use official transportation", "Keep aware of surroundings"]
-            },
-        }
-
-        # Normalize destination name
-        dest_key = destination.lower().split(",")[0].strip()
-
-        if dest_key in safety_data:
-            data = safety_data[dest_key]
-        else:
-            # Default safe destination profile
-            data = {
-                "risk_level": "low",
-                "warnings": ["General travel advisories apply"],
-                "recommendations": ["Register with your embassy", "Keep emergency contacts available"]
-            }
-
-        advisory = SafetyAdvisory(
-            destination=destination,
-            risk_level=data["risk_level"],
-            warnings=data["warnings"],
-            recommendations=data["recommendations"]
+            vaccination_requirements=dest.health_advisory,
         )
 
-        logger.info(f"Retrieved safety advisory for {destination}")
-        return advisory.to_dict()
+    # ------------------------------------------------------------------
+    # Trip Insights
+    # ------------------------------------------------------------------
 
-    except Exception as e:
-        logger.error(f"Error retrieving safety advisory: {e}")
-        raise
+    async def get_trip_insights(
+        self,
+        user_id: UUID,
+        booking_id: UUID,
+    ) -> list[TripInsight]:
+        """Generate AI insights for a specific booking."""
+        from app.models.booking import Booking
+        from app.models.destination import Destination
 
+        booking = (await self.db.execute(
+            select(Booking).where(Booking.id == booking_id, Booking.user_id == user_id)
+        )).scalars().first()
 
-async def analyze_savings_pattern(transactions: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """
-    Analyze spending and savings patterns from transaction history.
-    Uses ML for trend detection and insight generation.
-    """
-    try:
-        if not transactions:
-            return {
-                "total_transactions": 0,
-                "total_spent": 0,
-                "insights": []
-            }
-
-        total_spent = sum(t.get("amount", 0) for t in transactions)
-        avg_transaction = total_spent / len(transactions) if transactions else 0
+        if not booking:
+            raise ValueError("Booking not found")
 
         insights = []
 
-        # Insight 1: High spenders
-        if avg_transaction > 500:
-            insights.append(
-                SavingsInsight(
-                    insight_type="spending_pattern",
-                    title="High Average Transaction Amount",
-                    description=f"Your average transaction is ${avg_transaction:.2f}. Consider breaking up larger purchases.",
-                    potential_savings=avg_transaction * 0.1
-                ).to_dict()
-            )
+        # Timing insight
+        insights.append(TripInsight(
+            trip_id=booking_id,
+            title="Optimal Travel Date",
+            insight_type="timing",
+            description="Based on weather and flight prices, mid-week travel offers best rates",
+            recommendation="Consider adjusting dates to Tuesday-Thursday for 15-20% savings",
+            potential_savings=round(booking.total_amount * 0.15, 2),
+        ))
 
-        # Insight 2: Frequency based
-        if len(transactions) > 20:
-            insights.append(
-                SavingsInsight(
-                    insight_type="frequency",
-                    title="High Transaction Frequency",
-                    description="You make frequent small purchases. Bundling them could reduce fees.",
-                    potential_savings=len(transactions) * 2
-                ).to_dict()
-            )
+        # Budget insight
+        insights.append(TripInsight(
+            trip_id=booking_id,
+            title="Budget Optimization",
+            insight_type="budget",
+            description="Your current spend is 5% above average for this destination",
+            recommendation="Consider budget accommodation options to save up to $200",
+            potential_savings=200.0,
+        ))
 
-        # Insight 3: Category based
-        insights.append(
-            SavingsInsight(
-                insight_type="recommendation",
-                title="Travel Package Deal Available",
-                description="We found a package that matches your travel history and could save you money.",
-                potential_savings=total_spent * 0.05
-            ).to_dict()
+        # Activity insight
+        insights.append(TripInsight(
+            trip_id=booking_id,
+            title="Activity Recommendations",
+            insight_type="activities",
+            description="Free attractions matching your interests are available",
+            recommendation="Visit local museums on free admission days to maximize experiences",
+            potential_savings=50.0,
+        ))
+
+        # Packing insight (contextual)
+        if booking.destination_id:
+            dest = (await self.db.execute(
+                select(Destination).where(Destination.id == booking.destination_id)
+            )).scalars().first()
+            if dest and dest.climate:
+                insights.append(TripInsight(
+                    trip_id=booking_id,
+                    title=f"Packing Tips for {dest.climate.title()} Climate",
+                    insight_type="preparation",
+                    description=f"{dest.name} has a {dest.climate} climate during your travel dates",
+                    recommendation=f"Pack layers suitable for {dest.climate} weather conditions",
+                ))
+
+        return insights
+
+    # ------------------------------------------------------------------
+    # Smart Alerts
+    # ------------------------------------------------------------------
+
+    async def get_smart_alerts(self, user_id: UUID) -> list[SmartAlert]:
+        """Generate personalized smart alerts for a user."""
+        from app.models.savings import SavingsGoal
+        from app.models.booking import Booking, BookingStatus
+
+        alerts: list[SmartAlert] = []
+
+        # Savings deadline alerts
+        stmt = select(SavingsGoal).where(
+            SavingsGoal.user_id == user_id,
+            SavingsGoal.is_completed == False,  # noqa: E712
+        )
+        goals = (await self.db.execute(stmt)).scalars().all()
+
+        for goal in goals:
+            if goal.target_date:
+                days_left = (goal.target_date - datetime.now(timezone.utc)).days
+                if 0 < days_left <= 30:
+                    progress = (goal.current_amount / goal.target_amount * 100) if goal.target_amount else 0
+                    alerts.append(SmartAlert(
+                        type="savings_deadline",
+                        title=f"Savings Goal: {goal.name}",
+                        message=f"{progress:.1f}% complete with {days_left} days left",
+                        urgency="high" if days_left <= 7 else "medium",
+                        action_url=f"/savings/{goal.id}",
+                        data={"goal_id": str(goal.id), "days_left": days_left},
+                    ))
+
+        # Upcoming trip alerts
+        upcoming_stmt = select(Booking).where(
+            Booking.user_id == user_id,
+            Booking.status == BookingStatus.CONFIRMED,
+            Booking.start_date > datetime.now(timezone.utc),
+            Booking.start_date <= datetime.now(timezone.utc) + timedelta(days=14),
+        )
+        upcoming = (await self.db.execute(upcoming_stmt)).scalars().all()
+
+        for b in upcoming:
+            days_until = (b.start_date - datetime.now(timezone.utc)).days
+            alerts.append(SmartAlert(
+                type="upcoming_trip",
+                title=f"Trip in {days_until} days!",
+                message=f"Your trip ({b.booking_reference}) starts soon. Make sure you're prepared!",
+                urgency="high" if days_until <= 3 else "medium",
+                action_url=f"/bookings/{b.id}",
+                data={"booking_id": str(b.id)},
+            ))
+
+        # Static price alert (placeholder for real price monitoring)
+        alerts.append(SmartAlert(
+            type="price_alert",
+            title="Flight Price Drop Detected",
+            message="Flights to your wishlist destinations are 20% cheaper today",
+            urgency="medium",
+            action_url="/destinations",
+        ))
+
+        return alerts
+
+    # ------------------------------------------------------------------
+    # Itinerary Optimizer
+    # ------------------------------------------------------------------
+
+    async def optimize_itinerary(
+        self,
+        user_id: UUID,
+        booking_id: UUID,
+    ) -> Itinerary:
+        """Generate an AI-optimized daily itinerary for a booking."""
+        from app.models.booking import Booking
+        from app.models.destination import Destination
+
+        booking = (await self.db.execute(
+            select(Booking).where(Booking.id == booking_id, Booking.user_id == user_id)
+        )).scalars().first()
+
+        if not booking:
+            raise ValueError("Booking not found")
+
+        duration = max(1, (booking.end_date - booking.start_date).days)
+        daily_budget = booking.total_amount / duration if duration > 0 else booking.total_amount
+
+        dest_name = "your destination"
+        if booking.destination_id:
+            dest = (await self.db.execute(
+                select(Destination).where(Destination.id == booking.destination_id)
+            )).scalars().first()
+            if dest:
+                dest_name = dest.name
+
+        themes = [
+            ("City Exploration", ["Visit main museum", "Walk historic district", "Local dinner"]),
+            ("Nature & Adventure", ["Mountain hike", "Waterfall visit", "Sunset viewpoint"]),
+            ("Local Culture", ["Market tour", "Traditional cooking class", "Art gallery"]),
+            ("Relaxation", ["Beach morning", "Spa afternoon", "Sunset cruise"]),
+            ("Food & Nightlife", ["Food tour", "Local brewery visit", "Rooftop dinner"]),
+        ]
+
+        days = []
+        total_cost = 0.0
+        for d in range(1, duration + 1):
+            theme, activities = themes[(d - 1) % len(themes)]
+            cost = round(daily_budget * random.uniform(0.85, 1.0), 2)
+            total_cost += cost
+            days.append(ItineraryDay(
+                day=d,
+                theme=theme,
+                activities=activities,
+                estimated_cost=cost,
+                tips=f"Book activities early for day {d} to secure availability",
+            ))
+
+        savings = round(booking.total_amount - total_cost, 2)
+
+        return Itinerary(
+            booking_id=booking_id,
+            optimization_summary=f"AI-generated optimized {duration}-day itinerary for {dest_name}",
+            days=days,
+            total_estimated_cost=round(total_cost, 2),
+            money_saved=max(0, savings),
         )
 
-        return {
-            "total_transactions": len(transactions),
-            "total_spent": round(total_spent, 2),
-            "average_transaction": round(avg_transaction, 2),
-            "insights": insights
-        }
+    # ------------------------------------------------------------------
+    # Scoring helpers
+    # ------------------------------------------------------------------
 
-    except Exception as e:
-        logger.error(f"Error analyzing savings pattern: {e}")
-        raise
+    @staticmethod
+    def _score_destination(
+        dest: Any,
+        request: TripPlanningRequest,
+        profile: Any,
+    ) -> float:
+        """Compute a 0-100 match score for a destination."""
+        score = 0.0
 
+        # Budget fit (0-30)
+        if dest.price_from <= request.budget:
+            ratio = dest.price_from / request.budget
+            score += (1 - abs(ratio - 0.7)) * 30
 
-async def predict_booking_trends(historical_data: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """
-    Predict future booking trends using linear regression.
-    """
-    try:
-        if len(historical_data) < 2:
-            return {
-                "trend": "insufficient_data",
-                "confidence": 0,
-                "prediction": "More historical data needed for predictions"
-            }
+        # Climate match (0-25)
+        if request.climate_preference and dest.climate:
+            if request.climate_preference.lower() in dest.climate.lower():
+                score += 25
+            else:
+                score += 5
 
-        # Extract booking counts by period
-        booking_counts = [d.get("count", 0) for d in historical_data]
-        periods = list(range(len(booking_counts)))
+        # Interest match (0-20)
+        if request.interests and dest.activities:
+            activities_lower = dest.activities.lower()
+            matches = sum(1 for i in request.interests if i.lower() in activities_lower)
+            score += min(20, (matches / max(len(request.interests), 1)) * 20)
 
-        # Simple linear regression
-        X = np.array(periods).reshape(-1, 1)
-        y = np.array(booking_counts)
+        # Rating (0-15)
+        if dest.rating:
+            score += (dest.rating / 5.0) * 15
 
-        model = LinearRegression()
-        model.fit(X, y)
+        # Safety (0-10)
+        if dest.safety_score:
+            score += (dest.safety_score / 10.0) * 10
 
-        # Predict next 4 periods
-        future_periods = np.array([len(periods) + i for i in range(4)]).reshape(-1, 1)
-        predictions = model.predict(future_periods)
-        predictions = [max(0, p) for p in predictions]  # Ensure non-negative
+        # Profile preference bonus
+        if profile:
+            if profile.preferred_climate and dest.climate:
+                if profile.preferred_climate.lower() in dest.climate.lower():
+                    score += 5
 
-        # Determine trend
-        trend = "upward" if model.coef_[0] > 0 else "downward"
-        confidence = min(0.95, abs(model.coef_[0]) / (sum(booking_counts) / len(booking_counts) + 1))
+        return score
 
-        prediction = TrendPrediction(
-            period="next_quarter",
-            trend=trend,
-            confidence=confidence,
-            data=predictions
-        )
+    @staticmethod
+    def _build_reasoning(dest: Any, request: TripPlanningRequest, score: float) -> str:
+        parts = []
+        if score >= 70:
+            parts.append(f"Excellent match for your {request.duration_days}-day trip")
+        elif score >= 50:
+            parts.append(f"Good match for your {request.duration_days}-day trip")
+        else:
+            parts.append(f"Possible option for your {request.duration_days}-day trip")
 
-        logger.info(f"Predicted booking trend: {trend}")
-        return prediction.to_dict()
+        parts.append(f"within your ${request.budget:,.0f} budget")
 
-    except Exception as e:
-        logger.error(f"Error predicting booking trends: {e}")
-        raise
+        if dest.rating and dest.rating >= 4.0:
+            parts.append(f"with a {dest.rating}/5 rating")
+
+        if dest.best_season:
+            parts.append(f"(best season: {dest.best_season})")
+
+        return " ".join(parts)
+
+    @staticmethod
+    def _classify_risk(safety_score: float) -> tuple[str, list[str]]:
+        if safety_score >= 8:
+            return "very_low", ["Excellent safety record", "Generally safe for tourists"]
+        elif safety_score >= 6:
+            return "low", ["Safe destination", "Standard precautions recommended"]
+        elif safety_score >= 4:
+            return "moderate", ["Exercise caution", "Avoid certain areas after dark"]
+        else:
+            return "high", ["Travel advisories in place", "Check latest updates before traveling"]
+
+    @staticmethod
+    def _generate_budget_tips(dest: Any, budget: float, estimated: float) -> list[str]:
+        tips = []
+        if estimated < budget * 0.7:
+            tips.append("You have budget headroom -- consider upgrading accommodation or adding activities")
+        if dest.avg_daily_cost and dest.avg_daily_cost < 100:
+            tips.append("This is a budget-friendly destination -- street food and local transport save money")
+        tips.append("Book flights 6-8 weeks in advance for best rates")
+        tips.append("Consider travel insurance for trips over $1,000")
+        return tips

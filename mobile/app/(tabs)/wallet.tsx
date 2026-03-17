@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,43 +12,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
-import { ApiClient } from '../../services/api';
+import { useWalletStore } from '../../stores/walletStore';
 
 export default function WalletScreen() {
   const router = useRouter();
-  const [balance, setBalance] = useState(0);
-  const [currency, setCurrency] = useState('KES');
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const {
+    balance,
+    currency,
+    transactions,
+    isLoading,
+    refreshWallet,
+  } = useWalletStore();
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [walletRes, historyRes] = await Promise.all([
-        ApiClient.get<any>('/wallet'),
-        ApiClient.get<any>('/wallet/history?limit=20'),
-      ]);
-
-      if (walletRes.success && walletRes.data) {
-        setBalance(walletRes.data.balance || 0);
-        setCurrency(walletRes.data.currency || 'KES');
-      }
-
-      if (historyRes.success && historyRes.data) {
-        const items = historyRes.data.items || historyRes.data || [];
-        setTransactions(Array.isArray(items) ? items : []);
-      }
-    } catch (e) {
-      console.error('Wallet fetch error:', e);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  useEffect(() => {
+    refreshWallet();
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  const onRefresh = () => { setRefreshing(true); fetchData(); };
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refreshWallet();
+    setRefreshing(false);
+  }, [refreshWallet]);
 
   const totalIncome = transactions
     .filter(t => isIncome(t))
@@ -57,7 +43,7 @@ export default function WalletScreen() {
     .filter(t => !isIncome(t))
     .reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
 
-  if (loading) {
+  if (isLoading && transactions.length === 0 && balance === 0) {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
@@ -120,7 +106,7 @@ export default function WalletScreen() {
                 color={isIncome(tx) ? COLORS.success : COLORS.error}
               />
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.txDesc}>{tx.description || tx.transaction_type || 'Transaction'}</Text>
+                <Text style={styles.txDesc}>{tx.description || tx.type || 'Transaction'}</Text>
                 <Text style={styles.txMeta}>{tx.reference || ''} {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : ''}</Text>
               </View>
               <Text style={[styles.txAmt, { color: isIncome(tx) ? COLORS.success : COLORS.error }]}>
@@ -135,7 +121,7 @@ export default function WalletScreen() {
 }
 
 function getTxIcon(tx: any): string {
-  const t = (tx.transaction_type || tx.type || '').toLowerCase();
+  const t = (tx.type || '').toLowerCase();
   if (t.includes('deposit') || t.includes('top')) return 'bank-transfer-in';
   if (t.includes('transfer')) return 'send';
   if (t.includes('payment') || t.includes('pay')) return 'credit-card';
@@ -144,8 +130,8 @@ function getTxIcon(tx: any): string {
 }
 
 function isIncome(tx: any): boolean {
-  const t = (tx.transaction_type || tx.type || '').toLowerCase();
-  return t.includes('deposit') || t.includes('top') || t.includes('receive') || t.includes('refund');
+  const t = (tx.type || '').toLowerCase();
+  return t.includes('deposit') || t.includes('top') || t.includes('receive') || t.includes('refund') || t.includes('transfer_in');
 }
 
 const styles = StyleSheet.create({

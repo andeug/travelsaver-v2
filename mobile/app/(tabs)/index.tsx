@@ -14,38 +14,36 @@ import { useRouter } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { ApiClient } from '../../services/api';
+import { useWalletStore } from '../../stores/walletStore';
+import { useNotificationsStore } from '../../stores/notificationsStore';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const [walletBalance, setWalletBalance] = useState(0);
+  const walletBalance = useWalletStore((s) => s.balance);
+  const walletCurrency = useWalletStore((s) => s.currency);
+  const walletTransactions = useWalletStore((s) => s.transactions);
+  const refreshWallet = useWalletStore((s) => s.refreshWallet);
+  const unreadCount = useNotificationsStore((s) => s.unreadCount);
+  const getUnreadCount = useNotificationsStore((s) => s.getUnreadCount);
+
   const [totalSavings, setTotalSavings] = useState(0);
   const [destinations, setDestinations] = useState<any[]>([]);
-  const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
-      const [walletRes, destRes, historyRes, savingsRes] = await Promise.all([
-        ApiClient.get<any>('/wallet/balance'),
+      const [, destRes, , savingsRes] = await Promise.all([
+        refreshWallet(),
         ApiClient.get<any>('/destinations?limit=4&sort_by=popularity'),
-        ApiClient.get<any>('/wallet/history?limit=5'),
+        getUnreadCount(),
         ApiClient.get<any>('/savings'),
       ]);
-
-      if (walletRes.success && walletRes.data) {
-        setWalletBalance(walletRes.data.balance || walletRes.data.amount || 0);
-      }
 
       if (destRes.success && destRes.data) {
         const items = destRes.data.items || destRes.data || [];
         setDestinations(Array.isArray(items) ? items.slice(0, 4) : []);
-      }
-
-      if (historyRes.success && historyRes.data) {
-        const items = historyRes.data.items || historyRes.data || [];
-        setTransactions(Array.isArray(items) ? items.slice(0, 5) : []);
       }
 
       if (savingsRes.success && savingsRes.data) {
@@ -61,11 +59,13 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [refreshWallet, getUnreadCount]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const onRefresh = () => { setRefreshing(true); fetchData(); };
+
+  const transactions = walletTransactions.slice(0, 5);
 
   const getTxIcon = (tx: any): string => {
     const t = (tx.transaction_type || tx.type || '').toLowerCase();
@@ -100,20 +100,30 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>Welcome back, {user?.name || 'Traveler'}!</Text>
             <Text style={styles.subheading}>Ready for your next adventure?</Text>
           </View>
-          <TouchableOpacity onPress={() => router.push('/chat')}>
-            <MaterialCommunityIcons name="chat" size={28} color={COLORS.primary} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <TouchableOpacity onPress={() => router.push('/notifications')} style={{ position: 'relative' }}>
+              <MaterialCommunityIcons name="bell-outline" size={28} color={COLORS.primary} />
+              {unreadCount > 0 && (
+                <View style={styles.notifBadge}>
+                  <Text style={styles.notifBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/chat')}>
+              <MaterialCommunityIcons name="chat" size={28} color={COLORS.primary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.balanceCard}>
           <View style={styles.balanceContent}>
             <View>
               <Text style={styles.balanceLabel}>Wallet Balance</Text>
-              <Text style={styles.balanceAmount}>KES {walletBalance.toLocaleString()}</Text>
+              <Text style={styles.balanceAmount}>{walletCurrency} {walletBalance.toLocaleString()}</Text>
             </View>
             <View>
               <Text style={styles.savingsLabel}>Total Savings</Text>
-              <Text style={styles.savingsAmount}>KES {totalSavings.toLocaleString()}</Text>
+              <Text style={styles.savingsAmount}>{walletCurrency} {totalSavings.toLocaleString()}</Text>
             </View>
           </View>
         </View>
@@ -167,7 +177,7 @@ export default function HomeScreen() {
                 <Text style={styles.txCategory}>{tx.reference || tx.status || ''}</Text>
               </View>
               <Text style={[styles.txAmount, { color: isTxIncome(tx) ? COLORS.success : COLORS.error }]}>
-                {isTxIncome(tx) ? '+' : '-'}KES {Math.abs(tx.amount || 0).toLocaleString()}
+                {isTxIncome(tx) ? '+' : '-'}{walletCurrency} {Math.abs(tx.amount || 0).toLocaleString()}
               </Text>
             </View>
           ))}
@@ -213,4 +223,6 @@ const styles = StyleSheet.create({
   txDescription: { fontSize: 14, fontWeight: '600', color: COLORS.gray900 },
   txCategory: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
   txAmount: { fontSize: 14, fontWeight: '700' },
+  notifBadge: { position: 'absolute', top: -4, right: -6, backgroundColor: COLORS.error, borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: COLORS.white },
+  notifBadgeText: { color: COLORS.white, fontSize: 10, fontWeight: '700' },
 });

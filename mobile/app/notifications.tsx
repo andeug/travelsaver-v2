@@ -1,0 +1,388 @@
+import React, { useEffect, useCallback, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { COLORS } from '../constants/colors';
+import { useNotificationsStore } from '../stores/notificationsStore';
+import { Notification } from '../services/notifications';
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function getDateGroup(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const itemDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (itemDate.getTime() === today.getTime()) return 'Today';
+  if (itemDate.getTime() === yesterday.getTime()) return 'Yesterday';
+  return 'Earlier';
+}
+
+function getNotificationIcon(type: string): string {
+  switch (type) {
+    case 'booking':
+      return 'airplane';
+    case 'wallet':
+      return 'wallet';
+    case 'savings':
+      return 'piggy-bank';
+    case 'reward':
+      return 'trophy';
+    case 'community':
+      return 'account-group';
+    case 'promo':
+      return 'tag';
+    case 'system':
+    default:
+      return 'bell';
+  }
+}
+
+function getNotificationColor(type: string): string {
+  switch (type) {
+    case 'booking':
+      return COLORS.info;
+    case 'wallet':
+      return COLORS.success;
+    case 'savings':
+      return COLORS.accent;
+    case 'reward':
+      return COLORS.secondary;
+    case 'community':
+      return COLORS.primaryLight;
+    case 'promo':
+      return COLORS.error;
+    case 'system':
+    default:
+      return COLORS.gray500;
+  }
+}
+
+function formatTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.toLocaleDateString();
+}
+
+function getNavigationTarget(notification: Notification): string | null {
+  const data = notification.data;
+  switch (notification.type) {
+    case 'booking':
+      return data?.booking_id ? `/booking/${data.booking_id}` : '/(tabs)/destinations';
+    case 'wallet':
+      return '/(tabs)/wallet';
+    case 'savings':
+      return '/(tabs)/savings';
+    case 'reward':
+      return '/(tabs)/profile';
+    case 'community':
+      return data?.post_id ? `/community/${data.post_id}` : '/(tabs)/profile';
+    default:
+      return null;
+  }
+}
+
+// ── Types for grouped data ─────────────────────────────────────────────────
+
+type SectionHeader = { type: 'header'; title: string };
+type NotificationItem = { type: 'item'; notification: Notification };
+type ListItem = SectionHeader | NotificationItem;
+
+// ── Component ──────────────────────────────────────────────────────────────
+
+export default function NotificationsScreen() {
+  const router = useRouter();
+  const {
+    notifications,
+    isLoading,
+    fetchNotifications,
+    markAsRead,
+    markAllRead,
+    unreadCount,
+  } = useNotificationsStore();
+
+  useEffect(() => {
+    fetchNotifications(0);
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    fetchNotifications(0);
+  }, [fetchNotifications]);
+
+  const handlePress = useCallback(
+    (notification: Notification) => {
+      if (!notification.read) {
+        markAsRead(notification.id);
+      }
+      const target = getNavigationTarget(notification);
+      if (target) {
+        router.push(target as any);
+      }
+    },
+    [markAsRead, router]
+  );
+
+  // Group notifications by date
+  const groupedData: ListItem[] = useMemo(() => {
+    const groups: Record<string, Notification[]> = {};
+    const order = ['Today', 'Yesterday', 'Earlier'];
+
+    for (const n of notifications) {
+      const group = getDateGroup(n.created_at);
+      if (!groups[group]) groups[group] = [];
+      groups[group].push(n);
+    }
+
+    const result: ListItem[] = [];
+    for (const groupName of order) {
+      const items = groups[groupName];
+      if (items && items.length > 0) {
+        result.push({ type: 'header', title: groupName });
+        for (const item of items) {
+          result.push({ type: 'item', notification: item });
+        }
+      }
+    }
+    return result;
+  }, [notifications]);
+
+  const renderItem = ({ item }: { item: ListItem }) => {
+    if (item.type === 'header') {
+      return (
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{item.title}</Text>
+        </View>
+      );
+    }
+
+    const { notification } = item;
+    const iconName = getNotificationIcon(notification.type);
+    const iconColor = getNotificationColor(notification.type);
+
+    return (
+      <TouchableOpacity
+        style={[styles.notificationRow, !notification.read && styles.unreadRow]}
+        onPress={() => handlePress(notification)}
+        activeOpacity={0.7}
+      >
+        <View style={[styles.iconContainer, { backgroundColor: `${iconColor}15` }]}>
+          <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
+        </View>
+        <View style={styles.contentContainer}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.notifTitle, !notification.read && styles.unreadText]} numberOfLines={1}>
+              {notification.title}
+            </Text>
+            <Text style={styles.timestamp}>{formatTime(notification.created_at)}</Text>
+          </View>
+          <Text style={styles.notifBody} numberOfLines={2}>
+            {notification.body}
+          </Text>
+        </View>
+        {!notification.read && <View style={styles.unreadDot} />}
+      </TouchableOpacity>
+    );
+  };
+
+  const keyExtractor = (item: ListItem, index: number) => {
+    if (item.type === 'header') return `header-${item.title}`;
+    return item.notification.id;
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray900} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Notifications</Text>
+        {unreadCount > 0 ? (
+          <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
+            <Text style={styles.markAllText}>Mark All Read</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.headerPlaceholder} />
+        )}
+      </View>
+
+      {isLoading && notifications.length === 0 ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : notifications.length === 0 ? (
+        <View style={styles.centerContainer}>
+          <MaterialCommunityIcons name="bell-off-outline" size={64} color={COLORS.gray300} />
+          <Text style={styles.emptyTitle}>No notifications</Text>
+          <Text style={styles.emptySubtitle}>
+            You're all caught up! We'll notify you when something important happens.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={groupedData}
+          renderItem={renderItem}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={onRefresh}
+              tintColor={COLORS.primary}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+// ── Styles ─────────────────────────────────────────────────────────────────
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.gray50,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray100,
+  },
+  backButton: {
+    padding: 4,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.gray900,
+  },
+  markAllButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  markAllText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  headerPlaceholder: {
+    width: 80,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.gray700,
+    marginTop: 16,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.gray500,
+    textAlign: 'center',
+    marginTop: 8,
+    lineHeight: 20,
+  },
+  listContent: {
+    paddingBottom: 20,
+  },
+  sectionHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.gray500,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  notificationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray100,
+  },
+  unreadRow: {
+    backgroundColor: `${COLORS.primary}05`,
+  },
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  contentContainer: {
+    flex: 1,
+    marginRight: 8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  notifTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.gray900,
+    flex: 1,
+    marginRight: 8,
+  },
+  unreadText: {
+    fontWeight: '700',
+  },
+  timestamp: {
+    fontSize: 11,
+    color: COLORS.gray400,
+  },
+  notifBody: {
+    fontSize: 13,
+    color: COLORS.gray500,
+    lineHeight: 18,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+  },
+});

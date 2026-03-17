@@ -9,6 +9,16 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_
 
+from app.core.database import get_db
+from app.models.notification import Notification
+from app.models.user import User
+from app.api.deps import get_current_user
+from app.services.notification_service import (
+    NotificationService,
+    SendNotificationRequest,
+    NotificationChannel,
+)
+
 
 def to_dict(obj):
     """Convert SQLAlchemy ORM object to dict."""
@@ -25,11 +35,6 @@ def to_dict(obj):
             val = str(val)
         d[c.name] = val
     return d
-
-from app.core.database import get_db
-from app.models.notification import Notification
-from app.models.user import User
-from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -77,14 +82,25 @@ async def create_notification(
     current_user: User = Depends(get_current_user),
 ):
     """Create a notification for current user."""
-    notification = Notification(
-        user_id=current_user.id,
-        **notification_data.model_dump(),
+    service = NotificationService(db)
+    await service.send_to_user(
+        user_id=str(current_user.id),
+        title=notification_data.title,
+        message=notification_data.message,
+        notification_type=notification_data.notification_type,
+        action_url=notification_data.action_url,
     )
-    db.add(notification)
     await db.commit()
-    await db.refresh(notification)
 
+    # Fetch the most recently created notification for this user to return
+    stmt = (
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(desc(Notification.created_at))
+        .limit(1)
+    )
+    result = await db.execute(stmt)
+    notification = result.scalars().first()
     return notification
 
 
@@ -98,26 +114,14 @@ async def list_notifications(
     current_user: User = Depends(get_current_user),
 ):
     """List user's notifications."""
-    stmt = select(Notification).where(Notification.user_id == current_user.id)
-
-    if unread_only:
-        stmt = stmt.where(Notification.is_read == False)
-
-    if notification_type:
-        stmt = stmt.where(Notification.notification_type == notification_type)
-
-    # Count total
-    count_result = await db.execute(
-        select(func.count(Notification.id)).where(
-            Notification.user_id == current_user.id
-        )
+    service = NotificationService(db)
+    notifications, total = await service.get_user_notifications(
+        current_user.id,
+        unread_only=unread_only,
+        notification_type=notification_type,
+        skip=skip,
+        limit=limit,
     )
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(Notification.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    notifications = result.scalars().all()
-
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(n) for n in notifications]}
 
 
@@ -127,24 +131,16 @@ async def get_notification_stats(
     current_user: User = Depends(get_current_user),
 ):
     """Get notification statistics."""
-    # Count unread
-    unread_stmt = select(func.count(Notification.id)).where(
-        and_(
-            Notification.user_id == current_user.id,
-            Notification.is_read == False,
-        )
-    )
-    unread_result = await db.execute(unread_stmt)
-    total_unread = unread_result.scalar() or 0
+    service = NotificationService(db)
+    total_unread = await service.get_unread_count(current_user.id)
 
-    # Count total
+    # Total notifications and last notification time (not covered by service, keep inline)
     total_stmt = select(func.count(Notification.id)).where(
         Notification.user_id == current_user.id
     )
     total_result = await db.execute(total_stmt)
     total_notifications = total_result.scalar() or 0
 
-    # Get last notification
     last_stmt = (
         select(Notification.created_at)
         .where(Notification.user_id == current_user.id)
@@ -193,25 +189,20 @@ async def mark_as_read(
     current_user: User = Depends(get_current_user),
 ):
     """Mark notification as read."""
-    stmt = select(Notification).where(
-        and_(
-            Notification.id == notification_id,
-            Notification.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    notification = result.scalars().first()
-
-    if not notification:
+    service = NotificationService(db)
+    success = await service.mark_read(current_user.id, notification_id)
+    if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Notification not found",
         )
 
-    notification.is_read = True
     await db.commit()
-    await db.refresh(notification)
 
+    # Fetch updated notification to return
+    stmt = select(Notification).where(Notification.id == notification_id)
+    result = await db.execute(stmt)
+    notification = result.scalars().first()
     return notification
 
 
@@ -221,21 +212,10 @@ async def mark_all_as_read(
     current_user: User = Depends(get_current_user),
 ):
     """Mark all notifications as read."""
-    stmt = select(Notification).where(
-        and_(
-            Notification.user_id == current_user.id,
-            Notification.is_read == False,
-        )
-    )
-    result = await db.execute(stmt)
-    notifications = result.scalars().all()
-
-    for notification in notifications:
-        notification.is_read = True
-
+    service = NotificationService(db)
+    count = await service.mark_all_read(current_user.id)
     await db.commit()
-
-    return {"message": f"Marked {len(notifications)} notifications as read"}
+    return {"message": f"Marked {count} notifications as read"}
 
 
 @router.delete("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -245,24 +225,14 @@ async def delete_notification(
     current_user: User = Depends(get_current_user),
 ):
     """Delete a notification."""
-    stmt = select(Notification).where(
-        and_(
-            Notification.id == notification_id,
-            Notification.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    notification = result.scalars().first()
-
-    if not notification:
+    service = NotificationService(db)
+    success = await service.delete_notification(current_user.id, notification_id)
+    if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Notification not found",
         )
-
-    await db.delete(notification)
     await db.commit()
-
     return None
 
 
@@ -272,6 +242,7 @@ async def delete_all_notifications(
     current_user: User = Depends(get_current_user),
 ):
     """Delete all notifications for user."""
+    # Bulk delete not in service; keep inline for this edge case
     stmt = select(Notification).where(Notification.user_id == current_user.id)
     result = await db.execute(stmt)
     notifications = result.scalars().all()
@@ -281,7 +252,6 @@ async def delete_all_notifications(
         await db.delete(notification)
 
     await db.commit()
-
     return {"message": f"Deleted {deleted_count} notifications"}
 
 
@@ -305,15 +275,25 @@ async def send_notification_to_user(
             detail="Recipient user not found",
         )
 
-    notification = Notification(
-        user_id=user_id,
-        **notification_data.model_dump(),
+    service = NotificationService(db)
+    await service.send_to_user(
+        user_id=str(user_id),
+        title=notification_data.title,
+        message=notification_data.message,
+        notification_type=notification_data.notification_type,
+        action_url=notification_data.action_url,
     )
-    db.add(notification)
     await db.commit()
-    await db.refresh(notification)
 
-    return notification
+    # Fetch the created notification to return
+    fetch_stmt = (
+        select(Notification)
+        .where(Notification.user_id == user_id)
+        .order_by(desc(Notification.created_at))
+        .limit(1)
+    )
+    notif = (await db.execute(fetch_stmt)).scalars().first()
+    return notif
 
 
 @router.post("/broadcast", status_code=status.HTTP_201_CREATED)
@@ -323,21 +303,11 @@ async def broadcast_notification(
     current_user: User = Depends(get_current_user),
 ):
     """Broadcast notification to all users (admin only)."""
-    from app.models.user import User as UserModel
-
-    # Get all users
-    stmt = select(UserModel).where(UserModel.is_active == True)
-    result = await db.execute(stmt)
-    users = result.scalars().all()
-
-    # Create notification for each user
-    for user in users:
-        notification = Notification(
-            user_id=user.id,
-            **notification_data.model_dump(),
-        )
-        db.add(notification)
-
+    service = NotificationService(db)
+    result = await service.broadcast(
+        title=notification_data.title,
+        message=notification_data.message,
+        notification_type=notification_data.notification_type,
+    )
     await db.commit()
-
-    return {"message": f"Broadcast notification sent to {len(users)} users"}
+    return {"message": f"Broadcast notification sent to {result['sent']} users"}

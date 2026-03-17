@@ -7,12 +7,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_
 
 from app.core.database import get_db
-from app.models.savings import SavingsGoal, Transaction, TransactionType, Wallet, WalletTransaction, WalletTransactionType
 from app.models.user import User
 from app.api.deps import get_current_user
+from app.services.savings_service import (
+    SavingsService,
+    SavingsError,
+    CreateGoalRequest,
+    UpdateGoalRequest,
+)
 
 router = APIRouter(prefix="/savings", tags=["savings"])
 
@@ -114,14 +118,11 @@ async def create_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Create a new savings goal."""
-    goal = SavingsGoal(
-        user_id=current_user.id,
-        **goal_data.model_dump(),
-    )
-    db.add(goal)
+    service = SavingsService(db)
+    request = CreateGoalRequest(**goal_data.model_dump())
+    goal = await service.create_goal(current_user.id, request)
     await db.commit()
     await db.refresh(goal)
-
     return goal
 
 
@@ -134,21 +135,13 @@ async def list_savings_goals(
     current_user: User = Depends(get_current_user),
 ):
     """List user's savings goals."""
-    stmt = select(SavingsGoal).where(SavingsGoal.user_id == current_user.id)
-
-    if completed_only:
-        stmt = stmt.where(SavingsGoal.is_completed == True)
-
-    # Count total
-    count_result = await db.execute(
-        select(func.count(SavingsGoal.id)).where(SavingsGoal.user_id == current_user.id)
+    service = SavingsService(db)
+    goals, total = await service.list_goals(
+        current_user.id,
+        completed_only=completed_only,
+        skip=skip,
+        limit=limit,
     )
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(SavingsGoal.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    goals = result.scalars().all()
-
     return {
         "total": total,
         "skip": skip,
@@ -164,21 +157,14 @@ async def get_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Get savings goal details."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
+    service = SavingsService(db)
+    try:
+        goal = await service.get_goal(current_user.id, goal_id)
+    except SavingsError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Savings goal not found",
         )
-
     return goal
 
 
@@ -190,28 +176,17 @@ async def update_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Update savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
+    service = SavingsService(db)
+    request = UpdateGoalRequest(**update.model_dump(exclude_unset=True))
+    try:
+        goal = await service.update_goal(current_user.id, goal_id, request)
+    except SavingsError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Savings goal not found",
         )
-
-    update_data = update.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(goal, field, value)
-
     await db.commit()
     await db.refresh(goal)
-
     return goal
 
 
@@ -222,24 +197,15 @@ async def delete_savings_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Delete savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
+    service = SavingsService(db)
+    try:
+        await service.delete_goal(current_user.id, goal_id)
+    except SavingsError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Savings goal not found",
         )
-
-    await db.delete(goal)
     await db.commit()
-
     return None
 
 
@@ -251,69 +217,17 @@ async def deposit_to_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Deposit funds from wallet to savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Savings goal not found",
-        )
-
-    # Get user's wallet and check balance
-    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    wallet = (await db.execute(wallet_stmt)).scalars().first()
-
-    if not wallet:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
-
-    if wallet.balance < amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Insufficient wallet balance. Available: KES {wallet.balance:,.2f}",
-        )
-
-    # Debit wallet
-    wallet.balance -= amount
-    wallet.total_spent += amount
-    ref = f"SAV{datetime.now().strftime('%Y%m%d%H%M%S')}"
-
-    wallet_txn = WalletTransaction(
-        wallet_id=wallet.id,
-        type=WalletTransactionType.SAVINGS_DEPOSIT,
-        amount=amount,
-        balance_after=wallet.balance,
-        currency=wallet.currency,
-        description=f"Savings deposit → {goal.name}",
-        reference=ref,
-    )
-    db.add(wallet_txn)
-
-    # Credit savings goal
-    transaction = Transaction(
-        savings_goal_id=goal_id,
-        type=TransactionType.DEPOSIT,
-        amount=amount,
-        currency=goal.currency,
-        description=f"Deposit from wallet",
-        reference=ref,
-    )
-    db.add(transaction)
-
-    goal.current_amount += amount
-    if goal.current_amount >= goal.target_amount:
-        goal.is_completed = True
-        goal.completed_at = datetime.now()
+    service = SavingsService(db)
+    try:
+        transaction = await service.deposit(current_user.id, goal_id, amount)
+    except SavingsError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
     await db.refresh(transaction)
-
     return to_dict(transaction)
 
 
@@ -325,69 +239,17 @@ async def withdraw_from_goal(
     current_user: User = Depends(get_current_user),
 ):
     """Withdraw funds from savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Savings goal not found",
-        )
-
-    if goal.current_amount < amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Insufficient savings balance. Available: KES {goal.current_amount:,.2f}",
-        )
-
-    # Get user's wallet
-    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    wallet = (await db.execute(wallet_stmt)).scalars().first()
-
-    if not wallet:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
-
-    # Debit savings goal
-    goal.current_amount -= amount
-    goal.is_completed = False  # Reset completion status
-
-    ref = f"SWD{datetime.now().strftime('%Y%m%d%H%M%S')}"
-
-    # Create savings transaction
-    transaction = Transaction(
-        savings_goal_id=goal_id,
-        type=TransactionType.WITHDRAWAL,
-        amount=amount,
-        currency=goal.currency,
-        description=f"Withdrawal from {goal.name}",
-        reference=ref,
-    )
-    db.add(transaction)
-
-    # Credit wallet
-    wallet.balance += amount
-    wallet.total_withdrawn += amount
-
-    wallet_txn = WalletTransaction(
-        wallet_id=wallet.id,
-        type=WalletTransactionType.SAVINGS_WITHDRAW,
-        amount=amount,
-        balance_after=wallet.balance,
-        currency=wallet.currency,
-        description=f"Savings withdrawal ← {goal.name}",
-        reference=ref,
-    )
-    db.add(wallet_txn)
+    service = SavingsService(db)
+    try:
+        transaction = await service.withdraw(current_user.id, goal_id, amount)
+    except SavingsError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
     await db.refresh(transaction)
-
     return to_dict(transaction)
 
 
@@ -399,31 +261,16 @@ async def get_goal_transactions(
     current_user: User = Depends(get_current_user),
 ):
     """Get transactions for a savings goal."""
-    # Verify ownership
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
+    service = SavingsService(db)
+    try:
+        transactions = await service.get_goal_transactions(
+            current_user.id, goal_id, limit=limit,
         )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
+    except SavingsError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Savings goal not found",
         )
-
-    stmt = (
-        select(Transaction)
-        .where(Transaction.savings_goal_id == goal_id)
-        .order_by(desc(Transaction.created_at))
-        .limit(limit)
-    )
-    result = await db.execute(stmt)
-    transactions = result.scalars().all()
-
     return transactions
 
 
@@ -436,27 +283,20 @@ async def enable_auto_save(
     current_user: User = Depends(get_current_user),
 ):
     """Enable auto-save for a savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
+    service = SavingsService(db)
+    try:
+        await service.enable_auto_save(
+            current_user.id, goal_id,
+            auto_save_amount=auto_save_amount,
+            frequency=auto_save_frequency,
         )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Savings goal not found",
-        )
-
-    goal.auto_save_enabled = True
-    goal.auto_save_amount = auto_save_amount
-    goal.auto_save_frequency = auto_save_frequency
+    except SavingsError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
-
     return {"message": "Auto-save enabled successfully"}
 
 
@@ -467,23 +307,14 @@ async def disable_auto_save(
     current_user: User = Depends(get_current_user),
 ):
     """Disable auto-save for a savings goal."""
-    stmt = select(SavingsGoal).where(
-        and_(
-            SavingsGoal.id == goal_id,
-            SavingsGoal.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    goal = result.scalars().first()
-
-    if not goal:
+    service = SavingsService(db)
+    try:
+        await service.disable_auto_save(current_user.id, goal_id)
+    except SavingsError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Savings goal not found",
         )
 
-    goal.auto_save_enabled = False
-
     await db.commit()
-
     return {"message": "Auto-save disabled successfully"}

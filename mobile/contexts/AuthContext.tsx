@@ -52,9 +52,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const isAuth = await AuthService.isAuthenticated();
 
       if (isAuth && userData) {
-        // Validate token is still good by calling /auth/me
+        // Use cached user immediately to avoid long white screen
+        setUser(userData);
+        setIsSignedIn(true);
+
+        // Then validate token in background — if it fails, force re-login
         try {
-          const meResponse = await ApiClient.get<any>('/auth/me');
+          const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
           if (meResponse.success && meResponse.data) {
             const me = meResponse.data;
             const freshUser: User = {
@@ -68,16 +72,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             };
             await StorageService.setSecure('user_data', JSON.stringify(freshUser));
             setUser(freshUser);
-            setIsSignedIn(true);
-          } else {
+          } else if (meResponse.error?.includes('Session expired')) {
             // Token invalid and refresh failed — go to login
             setUser(null);
             setIsSignedIn(false);
           }
+          // For other errors (network, etc.), keep using cached data
         } catch {
-          // Network error — use cached data offline
-          setUser(userData);
-          setIsSignedIn(true);
+          // Network error — keep using cached data (offline mode)
+          console.warn('Could not validate token, using cached user data');
         }
       } else {
         setUser(null);

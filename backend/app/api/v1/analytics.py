@@ -7,12 +7,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc
 
 from app.core.database import get_db
-from app.models.analytics import AnalyticsEvent, AIInsight, DataReport, EventType, InsightType
 from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
+from app.services.analytics_service import (
+    AnalyticsService,
+    TrackEventRequest,
+    CreateInsightRequest,
+    CreateReportRequest,
+)
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -142,10 +146,10 @@ async def track_event(
     db: AsyncSession = Depends(get_db),
 ):
     """Track analytics event."""
-    event = AnalyticsEvent(**event_data.model_dump())
-    db.add(event)
+    service = AnalyticsService(db)
+    request = TrackEventRequest(**event_data.model_dump())
+    await service.track_event(request)
     await db.commit()
-
     return {"message": "Event tracked successfully"}
 
 
@@ -159,22 +163,13 @@ async def list_events(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """List analytics events (admin only)."""
-    stmt = select(AnalyticsEvent)
-
-    if event_type:
-        stmt = stmt.where(AnalyticsEvent.event_type == event_type)
-
-    if user_id:
-        stmt = stmt.where(AnalyticsEvent.user_id == user_id)
-
-    # Count total
-    count_result = await db.execute(select(func.count(AnalyticsEvent.id)))
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(AnalyticsEvent.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    events = result.scalars().all()
-
+    service = AnalyticsService(db)
+    events, total = await service.list_events(
+        event_type=event_type,
+        user_id=user_id,
+        skip=skip,
+        limit=limit,
+    )
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(e) for e in events]}
 
 
@@ -186,11 +181,11 @@ async def create_insight(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Create AI insight."""
-    insight = AIInsight(**insight_data.model_dump())
-    db.add(insight)
+    service = AnalyticsService(db)
+    request = CreateInsightRequest(**insight_data.model_dump())
+    insight = await service.create_insight(request)
     await db.commit()
     await db.refresh(insight)
-
     return to_dict(insight)
 
 
@@ -205,25 +200,14 @@ async def list_insights(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """List AI insights (admin only)."""
-    stmt = select(AIInsight)
-
-    if insight_type:
-        stmt = stmt.where(AIInsight.insight_type == insight_type)
-
-    if category:
-        stmt = stmt.where(AIInsight.category == category)
-
-    if unread_only:
-        stmt = stmt.where(AIInsight.is_read == False)
-
-    # Count total
-    count_result = await db.execute(select(func.count(AIInsight.id)))
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(AIInsight.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    insights = result.scalars().all()
-
+    service = AnalyticsService(db)
+    insights, total = await service.list_insights(
+        insight_type=insight_type,
+        category=category,
+        unread_only=unread_only,
+        skip=skip,
+        limit=limit,
+    )
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(i) for i in insights]}
 
 
@@ -234,20 +218,15 @@ async def get_insight(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get AI insight details."""
-    stmt = select(AIInsight).where(AIInsight.id == insight_id)
-    result = await db.execute(stmt)
-    insight = result.scalars().first()
-
-    if not insight:
+    service = AnalyticsService(db)
+    try:
+        insight = await service.get_insight(insight_id)
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Insight not found",
         )
-
-    # Mark as read
-    insight.is_read = True
     await db.commit()
-
     return to_dict(insight)
 
 
@@ -259,11 +238,11 @@ async def create_report(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Create data report."""
-    report = DataReport(**report_data.model_dump())
-    db.add(report)
+    service = AnalyticsService(db)
+    request = CreateReportRequest(**report_data.model_dump())
+    report = await service.create_report(request)
     await db.commit()
     await db.refresh(report)
-
     return to_dict(report)
 
 
@@ -276,19 +255,12 @@ async def list_reports(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """List data reports (admin only)."""
-    stmt = select(DataReport)
-
-    if report_type:
-        stmt = stmt.where(DataReport.report_type == report_type)
-
-    # Count total
-    count_result = await db.execute(select(func.count(DataReport.id)))
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(DataReport.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    reports = result.scalars().all()
-
+    service = AnalyticsService(db)
+    reports, total = await service.list_reports(
+        report_type=report_type,
+        skip=skip,
+        limit=limit,
+    )
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(r) for r in reports]}
 
 
@@ -299,16 +271,14 @@ async def get_report(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get data report details."""
-    stmt = select(DataReport).where(DataReport.id == report_id)
-    result = await db.execute(stmt)
-    report = result.scalars().first()
-
-    if not report:
+    service = AnalyticsService(db)
+    try:
+        report = await service.get_report(report_id)
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Report not found",
         )
-
     return to_dict(report)
 
 
@@ -319,19 +289,15 @@ async def delete_report(
     _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
 ):
     """Delete data report."""
-    stmt = select(DataReport).where(DataReport.id == report_id)
-    result = await db.execute(stmt)
-    report = result.scalars().first()
-
-    if not report:
+    service = AnalyticsService(db)
+    try:
+        await service.delete_report(report_id)
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Report not found",
         )
-
-    await db.delete(report)
     await db.commit()
-
     return None
 
 
@@ -342,50 +308,16 @@ async def get_dashboard_stats(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get dashboard statistics."""
-    # These are placeholder queries - replace with actual analytics logic
-    from app.models.user import User as UserModel
-    from app.models.booking import Booking
-    from datetime import timedelta, timezone
-
-    # Count users
-    user_count_stmt = select(func.count(UserModel.id))
-    user_result = await db.execute(user_count_stmt)
-    total_users = user_result.scalar() or 0
-
-    # Count events
-    events_count_stmt = select(func.count(AnalyticsEvent.id))
-    events_result = await db.execute(events_count_stmt)
-    total_events = events_result.scalar() or 0
-
-    # Count bookings
-    bookings_count_stmt = select(func.count(Booking.id))
-    bookings_result = await db.execute(bookings_count_stmt)
-    total_bookings = bookings_result.scalar() or 0
-
-    # Calculate total revenue
-    revenue_stmt = select(func.sum(Booking.paid_amount))
-    revenue_result = await db.execute(revenue_stmt)
-    total_revenue = revenue_result.scalar() or 0.0
-
-    # Active users today
-    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    active_stmt = select(func.count(UserModel.id)).where(UserModel.last_login >= today_start)
-    active_result = await db.execute(active_stmt)
-    active_users_today = active_result.scalar() or 0
-
-    # New users today
-    new_stmt = select(func.count(UserModel.id)).where(UserModel.created_at >= today_start)
-    new_result = await db.execute(new_stmt)
-    new_users_today = new_result.scalar() or 0
-
+    service = AnalyticsService(db)
+    stats = await service.get_dashboard_stats()
     return DashboardStatsResponse(
-        total_users=total_users,
-        total_events=total_events,
-        total_bookings=total_bookings,
-        total_revenue=total_revenue,
-        active_users_today=active_users_today,
-        new_users_today=new_users_today,
-        average_session_duration=0.0,
+        total_users=stats.total_users,
+        total_events=stats.total_events,
+        total_bookings=stats.total_bookings,
+        total_revenue=stats.total_revenue,
+        active_users_today=stats.active_users_today,
+        new_users_today=stats.new_users_today,
+        average_session_duration=stats.average_session_duration,
     )
 
 
@@ -396,21 +328,9 @@ async def get_trends(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get trend analysis data."""
-    from datetime import timedelta, timezone
-
-    start_date = datetime.now(timezone.utc) - timedelta(days=days)
-
-    stmt = select(AnalyticsEvent).where(AnalyticsEvent.created_at >= start_date)
-    result = await db.execute(stmt)
-    events = result.scalars().all()
-
-    return {
-        "period_days": days,
-        "total_events": len(events),
-        "event_types": list(set(e.event_type for e in events)),
-        "start_date": start_date,
-        "end_date": datetime.now(timezone.utc),
-    }
+    service = AnalyticsService(db)
+    trend_data = await service.get_trends(days=days)
+    return trend_data.model_dump()
 
 
 @router.post("/dashboard/export", status_code=status.HTTP_200_OK)
@@ -422,17 +342,6 @@ async def export_analytics(
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Export analytics data."""
-    stmt = select(AnalyticsEvent).where(
-        AnalyticsEvent.created_at.between(start_date, end_date)
-    )
-    result = await db.execute(stmt)
-    events = result.scalars().all()
-
-    # In production, generate actual CSV/JSON export
-    return {
-        "message": "Export requested",
-        "format": report_type,
-        "total_records": len(events),
-        "start_date": start_date,
-        "end_date": end_date,
-    }
+    service = AnalyticsService(db)
+    result = await service.export_events(start_date, end_date, format=report_type)
+    return result

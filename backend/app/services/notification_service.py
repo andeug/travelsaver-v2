@@ -1,231 +1,399 @@
+"""Multi-channel notification service.
+
+Supports four delivery channels:
+  - email   (SMTP, SendGrid-ready)
+  - sms     (Twilio-ready)
+  - push    (Firebase FCM-ready)
+  - in_app  (persisted to the ``notifications`` table)
+
+Each channel degrades gracefully when the backing integration is not
+configured -- messages are logged instead of sent.
+"""
+
+import json
 import logging
-from typing import Any, Dict, List, Optional
-from datetime import datetime
+import smtplib
 import uuid
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Optional
+
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, and_, desc, update
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
-# Mock notification storage
-_notifications: Dict[str, Dict[str, Any]] = {}
-_notification_queue: List[Dict[str, Any]] = []
+# ---------------------------------------------------------------------------
+# Enums & DTOs
+# ---------------------------------------------------------------------------
+
+class NotificationChannel(str, Enum):
+    EMAIL = "email"
+    SMS = "sms"
+    PUSH = "push"
+    IN_APP = "in_app"
 
 
-async def send_notification(
-    user_id: str,
-    title: str,
-    message: str,
-    notification_type: str,
+class NotificationPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class SendNotificationRequest(BaseModel):
+    """Request to send a notification through one or more channels."""
+    user_id: str
+    title: str
+    message: str
+    notification_type: str = "info"
+    channels: list[NotificationChannel] = [NotificationChannel.IN_APP]
+    priority: NotificationPriority = NotificationPriority.MEDIUM
     action_url: Optional[str] = None
-) -> Dict[str, Any]:
+    data: dict[str, Any] = {}
+    # Email-specific
+    email_subject: Optional[str] = None
+    email_html: Optional[str] = None
+    # SMS-specific
+    phone_number: Optional[str] = None
+    # Push-specific
+    device_token: Optional[str] = None
+    image_url: Optional[str] = None
+
+
+class NotificationResult(BaseModel):
+    """Delivery result per channel."""
+    channel: str
+    success: bool
+    message_id: Optional[str] = None
+    error: Optional[str] = None
+
+
+class SendResult(BaseModel):
+    """Aggregated result of a multi-channel send."""
+    results: list[NotificationResult]
+    notification_id: Optional[str] = None  # in-app notification ID
+
+
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
+
+class NotificationService:
+    """Multi-channel notification dispatcher.
+
+    Instantiate with an ``AsyncSession``; the caller manages the transaction.
     """
-    Send a notification to a user.
-    Types: info, warning, success, error, promotion, booking_update, savings_alert
-    """
-    try:
-        notification_id = f"notif_{uuid.uuid4().hex[:12]}"
 
-        notification = {
-            "notification_id": notification_id,
-            "user_id": user_id,
-            "title": title,
-            "message": message,
-            "type": notification_type,
-            "action_url": action_url,
-            "read": False,
-            "created_at": datetime.utcnow(),
-            "read_at": None
-        }
+    def __init__(self, db: AsyncSession):
+        self.db = db
 
-        _notifications[notification_id] = notification
-        _notification_queue.append(notification)
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
 
-        logger.info(f"Notification {notification_id} sent to user {user_id}")
+    async def send(self, request: SendNotificationRequest) -> SendResult:
+        """Dispatch a notification across the requested channels.
 
-        return {
-            "notification_id": notification_id,
-            "status": "sent",
-            "timestamp": notification["created_at"].isoformat()
-        }
+        Returns a :class:`SendResult` containing per-channel outcomes.
+        """
+        results: list[NotificationResult] = []
+        notification_id: Optional[str] = None
 
-    except Exception as e:
-        logger.error(f"Error sending notification: {e}")
-        raise
+        for channel in request.channels:
+            try:
+                if channel == NotificationChannel.IN_APP:
+                    nid = await self._send_in_app(request)
+                    notification_id = nid
+                    results.append(NotificationResult(
+                        channel=channel.value, success=True, message_id=nid,
+                    ))
+                elif channel == NotificationChannel.EMAIL:
+                    mid = await self._send_email(request)
+                    results.append(NotificationResult(
+                        channel=channel.value, success=True, message_id=mid,
+                    ))
+                elif channel == NotificationChannel.SMS:
+                    mid = await self._send_sms(request)
+                    results.append(NotificationResult(
+                        channel=channel.value, success=True, message_id=mid,
+                    ))
+                elif channel == NotificationChannel.PUSH:
+                    mid = await self._send_push(request)
+                    results.append(NotificationResult(
+                        channel=channel.value, success=True, message_id=mid,
+                    ))
+            except Exception as exc:
+                logger.error(
+                    "Failed to send %s notification to user %s: %s",
+                    channel.value, request.user_id, exc,
+                )
+                results.append(NotificationResult(
+                    channel=channel.value, success=False, error=str(exc),
+                ))
 
+        return SendResult(results=results, notification_id=notification_id)
 
-async def send_bulk_notification(
-    user_ids: List[str],
-    title: str,
-    message: str,
-    notification_type: str
-) -> Dict[str, Any]:
-    """
-    Send the same notification to multiple users.
-    """
-    try:
-        notification_ids = []
+    async def send_to_user(
+        self,
+        user_id: str,
+        title: str,
+        message: str,
+        notification_type: str = "info",
+        action_url: Optional[str] = None,
+    ) -> str:
+        """Convenience: send a simple in-app notification.  Returns notification ID."""
+        result = await self.send(SendNotificationRequest(
+            user_id=user_id,
+            title=title,
+            message=message,
+            notification_type=notification_type,
+            channels=[NotificationChannel.IN_APP],
+            action_url=action_url,
+        ))
+        return result.notification_id or ""
 
-        for user_id in user_ids:
-            result = await send_notification(
-                user_id=user_id,
-                title=title,
-                message=message,
-                notification_type=notification_type
-            )
-            notification_ids.append(result["notification_id"])
+    async def broadcast(
+        self,
+        title: str,
+        message: str,
+        notification_type: str = "info",
+        channels: Optional[list[NotificationChannel]] = None,
+    ) -> dict[str, Any]:
+        """Send the same notification to all active users."""
+        from app.models.user import User
 
-        logger.info(f"Bulk notification sent to {len(user_ids)} users")
+        stmt = select(User.id).where(User.is_active == True)  # noqa: E712
+        rows = (await self.db.execute(stmt)).scalars().all()
 
-        return {
-            "status": "sent",
-            "recipient_count": len(user_ids),
-            "notification_ids": notification_ids
-        }
+        sent = 0
+        failed = 0
+        for uid in rows:
+            try:
+                await self.send(SendNotificationRequest(
+                    user_id=str(uid),
+                    title=title,
+                    message=message,
+                    notification_type=notification_type,
+                    channels=channels or [NotificationChannel.IN_APP],
+                ))
+                sent += 1
+            except Exception:
+                failed += 1
 
-    except Exception as e:
-        logger.error(f"Error sending bulk notification: {e}")
-        raise
+        logger.info("Broadcast complete: sent=%d failed=%d", sent, failed)
+        return {"sent": sent, "failed": failed, "total_users": len(rows)}
 
+    async def mark_read(self, user_id: uuid.UUID, notification_id: uuid.UUID) -> bool:
+        """Mark a single notification as read."""
+        from app.models.notification import Notification
 
-async def mark_as_read(notification_id: str) -> Dict[str, Any]:
-    """
-    Mark a notification as read.
-    """
-    try:
-        if notification_id not in _notifications:
-            raise ValueError(f"Notification {notification_id} not found")
-
-        notification = _notifications[notification_id]
-        notification["read"] = True
-        notification["read_at"] = datetime.utcnow()
-
-        logger.info(f"Notification {notification_id} marked as read")
-
-        return {
-            "notification_id": notification_id,
-            "status": "read",
-            "read_at": notification["read_at"].isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error marking notification as read: {e}")
-        raise
-
-
-async def get_unread_count(user_id: str) -> Dict[str, Any]:
-    """
-    Get the count of unread notifications for a user.
-    """
-    try:
-        unread_count = sum(
-            1 for notif in _notifications.values()
-            if notif["user_id"] == user_id and not notif["read"]
+        stmt = select(Notification).where(
+            and_(Notification.id == notification_id, Notification.user_id == user_id)
         )
+        notif = (await self.db.execute(stmt)).scalars().first()
+        if not notif:
+            return False
+        notif.is_read = True
+        return True
 
-        return {
-            "user_id": user_id,
-            "unread_count": unread_count
-        }
+    async def mark_all_read(self, user_id: uuid.UUID) -> int:
+        """Mark all unread notifications as read for a user.  Returns count updated."""
+        from app.models.notification import Notification
 
-    except Exception as e:
-        logger.error(f"Error getting unread count: {e}")
-        raise
+        stmt = select(Notification).where(
+            and_(
+                Notification.user_id == user_id,
+                Notification.is_read == False,  # noqa: E712
+            )
+        )
+        rows = (await self.db.execute(stmt)).scalars().all()
+        for n in rows:
+            n.is_read = True
+        return len(rows)
 
+    async def get_unread_count(self, user_id: uuid.UUID) -> int:
+        """Return the number of unread notifications for a user."""
+        from app.models.notification import Notification
 
-async def get_user_notifications(
-    user_id: str,
-    limit: int = 50,
-    offset: int = 0,
-    unread_only: bool = False
-) -> Dict[str, Any]:
-    """
-    Get notifications for a user with pagination.
-    """
-    try:
-        user_notifications = [
-            notif for notif in _notifications.values()
-            if notif["user_id"] == user_id
-        ]
+        stmt = select(func.count(Notification.id)).where(
+            and_(
+                Notification.user_id == user_id,
+                Notification.is_read == False,  # noqa: E712
+            )
+        )
+        return (await self.db.execute(stmt)).scalar() or 0
+
+    async def get_user_notifications(
+        self,
+        user_id: uuid.UUID,
+        *,
+        unread_only: bool = False,
+        notification_type: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list, int]:
+        """Return paginated notifications and total count."""
+        from app.models.notification import Notification
+
+        base = select(Notification).where(Notification.user_id == user_id)
 
         if unread_only:
-            user_notifications = [n for n in user_notifications if not n["read"]]
+            base = base.where(Notification.is_read == False)  # noqa: E712
+        if notification_type:
+            base = base.where(Notification.notification_type == notification_type)
 
-        # Sort by created_at descending
-        user_notifications.sort(key=lambda x: x["created_at"], reverse=True)
+        total = (await self.db.execute(
+            select(func.count()).select_from(base.subquery())
+        )).scalar() or 0
 
-        # Apply pagination
-        total = len(user_notifications)
-        paginated = user_notifications[offset:offset + limit]
+        rows = (
+            await self.db.execute(
+                base.order_by(desc(Notification.created_at)).offset(skip).limit(limit)
+            )
+        ).scalars().all()
 
-        notifications_data = []
-        for notif in paginated:
-            notifications_data.append({
-                "notification_id": notif["notification_id"],
-                "title": notif["title"],
-                "message": notif["message"],
-                "type": notif["type"],
-                "action_url": notif.get("action_url"),
-                "read": notif["read"],
-                "created_at": notif["created_at"].isoformat(),
-                "read_at": notif["read_at"].isoformat() if notif["read_at"] else None
-            })
+        return list(rows), total
 
-        return {
-            "user_id": user_id,
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-            "notifications": notifications_data
-        }
+    async def delete_notification(self, user_id: uuid.UUID, notification_id: uuid.UUID) -> bool:
+        """Delete a single notification owned by the user."""
+        from app.models.notification import Notification
 
-    except Exception as e:
-        logger.error(f"Error retrieving user notifications: {e}")
-        raise
+        stmt = select(Notification).where(
+            and_(Notification.id == notification_id, Notification.user_id == user_id)
+        )
+        notif = (await self.db.execute(stmt)).scalars().first()
+        if not notif:
+            return False
+        await self.db.delete(notif)
+        return True
 
+    # ------------------------------------------------------------------
+    # Channel implementations
+    # ------------------------------------------------------------------
 
-async def delete_notification(notification_id: str) -> Dict[str, Any]:
-    """
-    Delete a notification.
-    """
-    try:
-        if notification_id not in _notifications:
-            raise ValueError(f"Notification {notification_id} not found")
+    async def _send_in_app(self, request: SendNotificationRequest) -> str:
+        """Persist notification to the database."""
+        from app.models.notification import Notification
 
-        del _notifications[notification_id]
+        notification = Notification(
+            user_id=uuid.UUID(request.user_id),
+            title=request.title,
+            message=request.message,
+            notification_type=request.notification_type,
+            action_url=request.action_url,
+        )
+        self.db.add(notification)
+        await self.db.flush()
+        logger.info("[IN_APP] Notification %s -> user %s", notification.id, request.user_id)
+        return str(notification.id)
 
-        logger.info(f"Notification {notification_id} deleted")
+    async def _send_email(self, request: SendNotificationRequest) -> str:
+        """Send email via SMTP.  Falls back to logging in demo/dev mode."""
+        subject = request.email_subject or request.title
+        body_html = request.email_html or f"<p>{request.message}</p>"
+        msg_id = f"email-{uuid.uuid4().hex[:12]}"
 
-        return {
-            "notification_id": notification_id,
-            "status": "deleted"
-        }
+        if settings.DEBUG or not settings.ENABLE_EMAIL_NOTIFICATIONS:
+            logger.info(
+                "[EMAIL-DEMO] To user %s | Subject: %s | Body: %s",
+                request.user_id, subject, request.message[:120],
+            )
+            return msg_id
 
-    except Exception as e:
-        logger.error(f"Error deleting notification: {e}")
-        raise
+        # Production SMTP send
+        try:
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+            msg["To"] = request.data.get("email", "")
 
+            msg.attach(MIMEText(request.message, "plain"))
+            msg.attach(MIMEText(body_html, "html"))
 
-async def clear_user_notifications(user_id: str) -> Dict[str, Any]:
-    """
-    Clear all notifications for a user.
-    """
-    try:
-        notification_ids_to_delete = [
-            notif_id for notif_id, notif in _notifications.items()
-            if notif["user_id"] == user_id
-        ]
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+                if settings.SMTP_USE_TLS:
+                    server.starttls()
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                server.send_message(msg)
 
-        for notif_id in notification_ids_to_delete:
-            del _notifications[notif_id]
+            logger.info("[EMAIL] Sent to %s", msg["To"])
+        except Exception as exc:
+            logger.error("[EMAIL] Send failed: %s", exc)
+            raise
 
-        logger.info(f"Cleared {len(notification_ids_to_delete)} notifications for user {user_id}")
+        return msg_id
 
-        return {
-            "user_id": user_id,
-            "deleted_count": len(notification_ids_to_delete),
-            "status": "cleared"
-        }
+    async def _send_sms(self, request: SendNotificationRequest) -> str:
+        """Send SMS via Twilio.  Falls back to logging when credentials are absent."""
+        phone = request.phone_number or request.data.get("phone")
+        msg_id = f"sms-{uuid.uuid4().hex[:12]}"
 
-    except Exception as e:
-        logger.error(f"Error clearing user notifications: {e}")
-        raise
+        if not settings.TWILIO_ACCOUNT_SID or not settings.TWILIO_AUTH_TOKEN:
+            logger.info(
+                "[SMS-DEMO] To %s | %s", phone or request.user_id, request.message[:120],
+            )
+            return msg_id
+
+        # Production Twilio send
+        try:
+            from twilio.rest import Client  # type: ignore[import-untyped]
+
+            client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+            tw_message = client.messages.create(
+                body=request.message,
+                from_=settings.TWILIO_ACCOUNT_SID,  # placeholder; use Twilio phone number
+                to=phone or "",
+            )
+            msg_id = tw_message.sid
+            logger.info("[SMS] Sent SID %s to %s", msg_id, phone)
+        except Exception as exc:
+            logger.error("[SMS] Send failed: %s", exc)
+            raise
+
+        return msg_id
+
+    async def _send_push(self, request: SendNotificationRequest) -> str:
+        """Send push notification via Firebase FCM.
+
+        Falls back to logging when no device token is available.
+        """
+        device_token = request.device_token or request.data.get("device_token")
+        msg_id = f"push-{uuid.uuid4().hex[:12]}"
+
+        if not device_token:
+            logger.info(
+                "[PUSH-DEMO] User %s | %s: %s",
+                request.user_id, request.title, request.message[:120],
+            )
+            return msg_id
+
+        # Production Firebase send
+        try:
+            import firebase_admin  # type: ignore[import-untyped]
+            from firebase_admin import messaging  # type: ignore[import-untyped]
+
+            notification = messaging.Notification(
+                title=request.title,
+                body=request.message,
+                image=request.image_url,
+            )
+            message = messaging.Message(
+                notification=notification,
+                token=device_token,
+                data=request.data if request.data else None,
+            )
+            response = messaging.send(message)
+            msg_id = response
+            logger.info("[PUSH] Sent %s to token %s...", msg_id, device_token[:12])
+        except Exception as exc:
+            logger.error("[PUSH] Send failed: %s", exc)
+            raise
+
+        return msg_id

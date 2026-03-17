@@ -30,6 +30,8 @@ import { HowItWorksPage } from './pages/HowItWorksPage'
 import { AboutPage } from './pages/AboutPage'
 import { ContactPage } from './pages/ContactPage'
 import { NotFound } from './pages/NotFound'
+import { BookingFlowPage } from './pages/BookingFlowPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 
 function AppRoutes() {
   return (
@@ -38,6 +40,8 @@ function AppRoutes() {
       <Route path="/destinations" element={<DestinationsPage />} />
       <Route path="/destinations/:id" element={<DestinationDetailPage />} />
       <Route path="/booking" element={<BookingPage />} />
+      <Route path="/booking/flow" element={<BookingFlowPage />} />
+      <Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/wallet" element={<WalletPage />} />
       <Route path="/savings" element={<SavingsPage />} />
       <Route path="/guides" element={<GuidesPage />} />

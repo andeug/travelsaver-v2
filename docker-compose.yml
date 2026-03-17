@@ -92,6 +92,108 @@ services:
     environment:
       - REACT_APP_API_URL=http://localhost:8000
 
+  minio:
+    image: minio/minio:latest
+    container_name: travelsaver_minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - travelsaver_network
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: travelsaver_celery_worker
+    environment:
+      DATABASE_URL: postgresql+asyncpg://travelsaver:travelsaver@db:5432/travelsaver_v2
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-jwt-secret-change-in-production}
+      CORS_ORIGINS: '["http://localhost:3010","http://localhost:3011","http://localhost:8880"]'
+      DEBUG: "true"
+      ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+    networks:
+      - travelsaver_network
+    command: celery -A app.core.celery_app worker --loglevel=info
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: travelsaver_celery_beat
+    environment:
+      DATABASE_URL: postgresql+asyncpg://travelsaver:travelsaver@db:5432/travelsaver_v2
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-jwt-secret-change-in-production}
+      CORS_ORIGINS: '["http://localhost:3010","http://localhost:3011","http://localhost:8880"]'
+      DEBUG: "true"
+      ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    networks:
+      - travelsaver_network
+    command: celery -A app.core.celery_app beat --loglevel=info
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: travelsaver_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - travelsaver_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: travelsaver_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SERVER_ROOT_URL: http://localhost:8880/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - travelsaver_network
+
   nginx:
     image: nginx:alpine
     container_name: travelsaver_nginx
@@ -105,6 +207,9 @@ services:
       - backend
       - admin-portal
       - website
+      - grafana
+      - prometheus
+      - minio
     networks:
       - travelsaver_network
 
@@ -114,6 +219,10 @@ volumes:
   redis_data:
     driver: local
   uploads:
+    driver: local
+  minio_data:
+    driver: local
+  grafana_data:
     driver: local
 
 networks:

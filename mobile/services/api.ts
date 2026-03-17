@@ -130,6 +130,9 @@ export class ApiClient {
   ): Promise<ApiResponse<T>> {
     try {
       const url = `${this.baseURL}${endpoint}`;
+      if (__DEV__) {
+        console.log(`[API] ${config.method || 'GET'} ${url}`);
+      }
       const headers = await this.getAuthHeader();
 
       const controller = new AbortController();
@@ -173,9 +176,20 @@ export class ApiClient {
       }
 
       if (!response.ok) {
+        // FastAPI detail can be a string or array of validation errors
+        let errorMsg = 'Request failed';
+        if (typeof data?.detail === 'string') {
+          errorMsg = data.detail;
+        } else if (Array.isArray(data?.detail)) {
+          errorMsg = data.detail.map((e: any) => e.msg || JSON.stringify(e)).join('; ');
+        } else if (typeof data?.error === 'string') {
+          errorMsg = data.error;
+        } else if (typeof data?.message === 'string') {
+          errorMsg = data.message;
+        }
         return {
           success: false,
-          error: data?.detail || data?.error || data?.message || 'Request failed',
+          error: errorMsg,
           data,
         };
       }

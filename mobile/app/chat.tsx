@@ -9,16 +9,48 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  SectionList,
+  Image,
+  Alert,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../constants/colors';
+import { getWsBaseUrl, API_CONFIG } from '../constants/config';
 import { SupportService, ChatMessage, ChatSession } from '../services/support';
+import { WSManager } from '../services/websocket';
+import { StorageService } from '../services/storage';
 import { useAuth } from '../contexts/AuthContext';
 
+// ── Types ────────────────────────────────────────────────────────
+
 type ScreenView = 'history' | 'chat';
+type ConnectionStatus = 'connected' | 'reconnecting' | 'offline' | 'connecting';
+type DeliveryStatus = 'sending' | 'sent' | 'delivered' | 'read';
+
+interface ExtendedChatMessage extends ChatMessage {
+  delivery_status?: DeliveryStatus;
+  image_url?: string;
+  local_id?: string;
+}
+
+interface DateSeparator {
+  type: 'date';
+  label: string;
+  key: string;
+}
+
+type ListItem = ExtendedChatMessage | DateSeparator;
+
+interface SessionRating {
+  rating: number;
+  comment: string;
+}
+
+// ── Component ────────────────────────────────────────────────────
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -30,14 +62,26 @@ export default function ChatScreen() {
 
   // Active chat state
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ExtendedChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('offline');
+  const [agentTyping, setAgentTyping] = useState(false);
+  const [useWebSocket, setUseWebSocket] = useState(true);
+
+  // Rating modal
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [sessionRating, setSessionRating] = useState<SessionRating>({ rating: 0, comment: '' });
+
   const flatListRef = useRef<FlatList>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wsRef = useRef<WSManager | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const localIdCounterRef = useRef(0);
 
-  // Load user's sessions on mount
+  // ── Load sessions ─────────────────────────────────────────────
+
   const loadSessions = useCallback(async () => {
     try {
       const items = await SupportService.listMySessions();
@@ -53,15 +97,150 @@ export default function ChatScreen() {
     loadSessions();
   }, [loadSessions]);
 
-  // Poll messages when in chat view
+  // ── WebSocket connection ──────────────────────────────────────
+
+  const connectWebSocket = useCallback(async (sid: string) => {
+    const token = await StorageService.getSecure('auth_token');
+    if (!token) {
+      console.warn('No auth token for WebSocket');
+      setUseWebSocket(false);
+      return;
+    }
+
+    const wsBaseUrl = getWsBaseUrl();
+    const wsUrl = `${wsBaseUrl}/ws/chat/${sid}`;
+
+    const ws = new WSManager({
+      url: wsUrl,
+      token,
+      autoReconnect: true,
+      maxReconnectAttempts: 10,
+      baseReconnectDelay: 1000,
+      maxReconnectDelay: 30000,
+      pingInterval: 25000,
+    });
+
+    ws.on('open', () => {
+      setConnectionStatus('connected');
+    });
+
+    ws.on('message', (event) => {
+      const data = event.data;
+      if (!data) return;
+
+      // New message from server
+      if (data.type === 'chat_message' || data.id) {
+        const newMsg: ExtendedChatMessage = {
+          id: data.id || data.message_id,
+          session_id: sid,
+          sender_id: data.sender_id || '',
+          sender: data.sender,
+          sender_name: data.sender_name,
+          content: data.content || '',
+          message_type: data.message_type,
+          created_at: data.created_at || new Date().toISOString(),
+          delivery_status: 'delivered',
+          image_url: data.image_url,
+        };
+
+        setMessages((prev) => {
+          // Deduplicate: if message with this id already exists, skip
+          if (prev.some((m) => m.id === newMsg.id)) return prev;
+          // Replace local optimistic message if local_id matches
+          if (data.local_id) {
+            return prev.map((m) =>
+              m.local_id === data.local_id ? { ...newMsg, delivery_status: 'delivered' } : m
+            );
+          }
+          return [...prev, newMsg];
+        });
+
+        // Haptic feedback for incoming messages (not our own)
+        if (newMsg.sender_id !== user?.id) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        }
+
+        // Scroll to bottom
+        setTimeout(() => {
+          flatListRef.current?.scrollToEnd({ animated: true });
+        }, 100);
+      }
+
+      // Session closed by agent
+      if (data.type === 'session_closed') {
+        setShowRatingModal(true);
+        loadSessions();
+      }
+    });
+
+    ws.on('typing', (event) => {
+      const data = event.data;
+      if (data?.sender_id !== user?.id) {
+        setAgentTyping(true);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => setAgentTyping(false), 3000);
+      }
+    });
+
+    ws.on('delivery_status', (event) => {
+      const data = event.data;
+      if (data?.message_id && data?.status) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === data.message_id ? { ...m, delivery_status: data.status } : m
+          )
+        );
+      }
+    });
+
+    ws.on('reconnecting', (event) => {
+      setConnectionStatus('reconnecting');
+    });
+
+    ws.on('reconnected', () => {
+      setConnectionStatus('connected');
+      // Re-fetch messages to fill any gap
+      SupportService.getChatMessages(sid)
+        .then((response) => {
+          const msgs = response?.messages || response || [];
+          if (Array.isArray(msgs)) {
+            setMessages(msgs.map((m: any) => ({ ...m, delivery_status: 'delivered' })));
+          }
+        })
+        .catch(() => {});
+    });
+
+    ws.on('close', (event) => {
+      const data = event.data as { code?: number; reason?: string } | undefined;
+      if (data?.reason === 'Max reconnect attempts reached') {
+        // Fall back to polling
+        console.warn('WebSocket failed, falling back to polling');
+        setUseWebSocket(false);
+        setConnectionStatus('offline');
+      }
+    });
+
+    ws.on('error', () => {
+      // Error handling happens via close + reconnect
+    });
+
+    ws.connect();
+    wsRef.current = ws;
+    setConnectionStatus('connecting');
+  }, [user?.id, loadSessions]);
+
+  // ── Polling fallback ──────────────────────────────────────────
+
   useEffect(() => {
-    if (view !== 'chat' || !sessionId) return;
+    if (view !== 'chat' || !sessionId || useWebSocket) return;
 
     const fetchMessages = async () => {
       try {
         const response = await SupportService.getChatMessages(sessionId);
         const msgs = response?.messages || response || [];
-        setMessages(Array.isArray(msgs) ? msgs : []);
+        if (Array.isArray(msgs)) {
+          setMessages(msgs.map((m: any) => ({ ...m, delivery_status: 'delivered' })));
+        }
       } catch (error) {
         console.error('Failed to fetch messages:', error);
       }
@@ -69,13 +248,26 @@ export default function ChatScreen() {
 
     fetchMessages();
     pollingRef.current = setInterval(fetchMessages, 3000);
+    setConnectionStatus('connected');
 
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
-  }, [view, sessionId]);
+  }, [view, sessionId, useWebSocket]);
 
-  // Auto-scroll
+  // ── Cleanup on unmount or view change ─────────────────────────
+
+  useEffect(() => {
+    return () => {
+      wsRef.current?.disconnect();
+      wsRef.current = null;
+      if (pollingRef.current) clearInterval(pollingRef.current);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    };
+  }, []);
+
+  // ── Auto-scroll on new messages ───────────────────────────────
+
   useEffect(() => {
     if (messages && messages.length > 0) {
       setTimeout(() => {
@@ -84,14 +276,34 @@ export default function ChatScreen() {
     }
   }, [messages?.length]);
 
-  // Open an existing session
-  const openSession = (session: ChatSession) => {
+  // ── Session actions ───────────────────────────────────────────
+
+  const openSession = async (session: ChatSession) => {
     setSessionId(session.id);
     setMessages([]);
     setView('chat');
+    setUseWebSocket(true);
+    setConnectionStatus('connecting');
+
+    // Load existing messages first
+    try {
+      const response = await SupportService.getChatMessages(session.id);
+      const msgs = response?.messages || response || [];
+      if (Array.isArray(msgs)) {
+        setMessages(msgs.map((m: any) => ({ ...m, delivery_status: 'delivered' })));
+      }
+    } catch (e) {
+      console.error('Failed to load messages:', e);
+    }
+
+    // Connect WebSocket
+    if (session.status !== 'closed') {
+      connectWebSocket(session.id);
+    } else {
+      setConnectionStatus('offline');
+    }
   };
 
-  // Start new chat — reuse active/waiting session if exists
   const startNewChat = async () => {
     const active = sessions.find(
       (s) => s.status === 'active' || s.status === 'waiting'
@@ -106,6 +318,7 @@ export default function ChatScreen() {
     try {
       const session = await SupportService.createChatSession();
       setSessionId(session.id);
+      connectWebSocket(session.id);
     } catch (error) {
       console.error('Failed to create session:', error);
       setView('history');
@@ -115,30 +328,184 @@ export default function ChatScreen() {
   };
 
   const goBackFromChat = () => {
+    wsRef.current?.disconnect();
+    wsRef.current = null;
     if (pollingRef.current) clearInterval(pollingRef.current);
     setSessionId(null);
     setMessages([]);
+    setAgentTyping(false);
+    setConnectionStatus('offline');
     setView('history');
-    loadSessions(); // refresh history
+    loadSessions();
   };
+
+  // ── Send message ──────────────────────────────────────────────
 
   const handleSend = async () => {
     if (!inputText.trim() || !sessionId || sending) return;
     const content = inputText.trim();
     setInputText('');
     setSending(true);
+
+    const localId = `local_${Date.now()}_${++localIdCounterRef.current}`;
+
+    // Optimistic update
+    const optimisticMsg: ExtendedChatMessage = {
+      id: localId,
+      session_id: sessionId,
+      sender_id: user?.id || '',
+      sender: 'user',
+      sender_name: user?.name,
+      content,
+      created_at: new Date().toISOString(),
+      delivery_status: 'sending',
+      local_id: localId,
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    // Try WebSocket first
+    if (useWebSocket && wsRef.current?.isConnected) {
+      const sent = wsRef.current.send({
+        type: 'chat_message',
+        content,
+        local_id: localId,
+      });
+      if (sent) {
+        setMessages((prev) =>
+          prev.map((m) => (m.local_id === localId ? { ...m, delivery_status: 'sent' } : m))
+        );
+        setSending(false);
+        return;
+      }
+    }
+
+    // Fallback to HTTP
     try {
       const sentMessage = await SupportService.sendChatMessage(sessionId, content);
-      setMessages((prev) => [...(prev || []), sentMessage]);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.local_id === localId
+            ? { ...sentMessage, delivery_status: 'sent', local_id: localId }
+            : m
+        )
+      );
     } catch (error) {
       console.error('Failed to send message:', error);
+      // Remove optimistic message and restore input
+      setMessages((prev) => prev.filter((m) => m.local_id !== localId));
       setInputText(content);
     } finally {
       setSending(false);
     }
   };
 
+  // ── Image attachment ──────────────────────────────────────────
+
+  const handlePickImage = async () => {
+    if (!sessionId) return;
+
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permResult.granted) {
+      Alert.alert('Permission Required', 'Please allow access to your photo library.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+      allowsEditing: true,
+    });
+
+    if (result.canceled || !result.assets?.length) return;
+
+    const asset = result.assets[0];
+    const localId = `local_img_${Date.now()}_${++localIdCounterRef.current}`;
+
+    // Optimistic image message
+    const optimisticMsg: ExtendedChatMessage = {
+      id: localId,
+      session_id: sessionId,
+      sender_id: user?.id || '',
+      sender: 'user',
+      sender_name: user?.name,
+      content: '[Image]',
+      message_type: 'image',
+      created_at: new Date().toISOString(),
+      delivery_status: 'sending',
+      image_url: asset.uri,
+      local_id: localId,
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    // Upload via HTTP (FormData)
+    try {
+      const token = await StorageService.getSecure('auth_token');
+      const formData = new FormData();
+      formData.append('file', {
+        uri: asset.uri,
+        name: `image_${Date.now()}.jpg`,
+        type: 'image/jpeg',
+      } as any);
+      formData.append('message_type', 'image');
+
+      const response = await fetch(
+        `${API_CONFIG.BASE_URL}/support/chat/sessions/${sessionId}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        const serverMsg = data.data || data;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.local_id === localId
+              ? { ...serverMsg, delivery_status: 'sent', local_id: localId, image_url: serverMsg.image_url || asset.uri }
+              : m
+          )
+        );
+      } else {
+        throw new Error('Upload failed');
+      }
+    } catch (error) {
+      console.error('Failed to upload image:', error);
+      // Mark as failed
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.local_id === localId ? { ...m, delivery_status: 'sending' } : m
+        )
+      );
+      Alert.alert('Upload Failed', 'Could not send the image. Please try again.');
+    }
+  };
+
+  // ── Rating submission ─────────────────────────────────────────
+
+  const handleSubmitRating = async () => {
+    if (!sessionId || sessionRating.rating === 0) return;
+    try {
+      await SupportService.closeChatSession(sessionId, sessionRating.rating);
+    } catch (e) {
+      console.error('Failed to submit rating:', e);
+    }
+    setShowRatingModal(false);
+    setSessionRating({ rating: 0, comment: '' });
+    goBackFromChat();
+  };
+
+  const handleSkipRating = () => {
+    setShowRatingModal(false);
+    setSessionRating({ rating: 0, comment: '' });
+    goBackFromChat();
+  };
+
   // ── Date helpers ──────────────────────────────────────────────
+
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -152,8 +519,7 @@ export default function ChatScreen() {
     );
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7)
-      return date.toLocaleDateString([], { weekday: 'long' });
+    if (diffDays < 7) return date.toLocaleDateString([], { weekday: 'long' });
     return date.toLocaleDateString([], {
       day: 'numeric',
       month: 'short',
@@ -167,11 +533,10 @@ export default function ChatScreen() {
     return `${formatDate(dateString)} at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   };
 
-  // Group messages by date for date separators
-  const getMessagesWithSeparators = () => {
+  const getMessagesWithSeparators = (): ListItem[] => {
     if (!messages || messages.length === 0) return [];
 
-    const items: (ChatMessage | { type: 'date'; label: string; key: string })[] = [];
+    const items: ListItem[] = [];
     let lastDateKey = '';
 
     for (const msg of messages) {
@@ -185,7 +550,8 @@ export default function ChatScreen() {
     return items;
   };
 
-  // ── Session status helpers ────────────────────────────────────
+  // ── Status helpers ────────────────────────────────────────────
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return COLORS.success;
@@ -204,9 +570,44 @@ export default function ChatScreen() {
     }
   };
 
+  const getDeliveryIcon = (status?: DeliveryStatus) => {
+    switch (status) {
+      case 'sending': return 'clock-outline';
+      case 'sent': return 'check';
+      case 'delivered': return 'check-all';
+      case 'read': return 'check-all';
+      default: return undefined;
+    }
+  };
+
+  const getDeliveryColor = (status?: DeliveryStatus) => {
+    return status === 'read' ? COLORS.info : COLORS.gray400;
+  };
+
+  const getConnectionStatusText = (): string => {
+    switch (connectionStatus) {
+      case 'connected': return 'Online';
+      case 'reconnecting': return 'Reconnecting...';
+      case 'connecting': return 'Connecting...';
+      case 'offline': return 'Offline';
+      default: return '';
+    }
+  };
+
+  const getConnectionStatusColor = (): string => {
+    switch (connectionStatus) {
+      case 'connected': return COLORS.success;
+      case 'reconnecting': return COLORS.warning;
+      case 'connecting': return COLORS.warning;
+      case 'offline': return COLORS.gray400;
+      default: return COLORS.gray400;
+    }
+  };
+
   // ── Render message or date separator ──────────────────────────
-  const renderItem = ({ item }: { item: any }) => {
-    if (item.type === 'date') {
+
+  const renderItem = ({ item }: { item: ListItem }) => {
+    if ('type' in item && item.type === 'date') {
       return (
         <View style={styles.dateSeparator}>
           <View style={styles.dateLine} />
@@ -216,7 +617,7 @@ export default function ChatScreen() {
       );
     }
 
-    const msg = item as ChatMessage;
+    const msg = item as ExtendedChatMessage;
     const isUser = msg.sender_id === user?.id;
 
     return (
@@ -243,29 +644,107 @@ export default function ChatScreen() {
               isUser ? styles.userBubble : styles.supportBubble,
             ]}
           >
+            {msg.image_url ? (
+              <Image
+                source={{ uri: msg.image_url }}
+                style={styles.messageImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <Text
+                style={[
+                  styles.messageText,
+                  isUser ? styles.userMessageText : styles.supportMessageText,
+                ]}
+              >
+                {msg.content}
+              </Text>
+            )}
+          </View>
+          <View style={[styles.timestampRow, isUser ? styles.userTimestampRow : styles.supportTimestampRow]}>
             <Text
               style={[
-                styles.messageText,
-                isUser ? styles.userMessageText : styles.supportMessageText,
+                styles.timestamp,
+                isUser ? styles.userTimestamp : styles.supportTimestamp,
               ]}
             >
-              {msg.content}
+              {formatTime(msg.created_at)}
             </Text>
+            {isUser && msg.delivery_status && getDeliveryIcon(msg.delivery_status) && (
+              <MaterialCommunityIcons
+                name={getDeliveryIcon(msg.delivery_status) as any}
+                size={14}
+                color={getDeliveryColor(msg.delivery_status)}
+                style={{ marginLeft: 4 }}
+              />
+            )}
           </View>
-          <Text
-            style={[
-              styles.timestamp,
-              isUser ? styles.userTimestamp : styles.supportTimestamp,
-            ]}
-          >
-            {formatTime(msg.created_at)}
-          </Text>
         </View>
       </View>
     );
   };
 
+  // ── Rating modal ──────────────────────────────────────────────
+
+  const renderRatingModal = () => (
+    <Modal
+      visible={showRatingModal}
+      transparent
+      animationType="fade"
+      onRequestClose={handleSkipRating}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Rate Your Experience</Text>
+          <Text style={styles.modalSubtitle}>How was your support chat?</Text>
+
+          <View style={styles.starsRow}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <TouchableOpacity
+                key={star}
+                onPress={() => {
+                  setSessionRating((prev) => ({ ...prev, rating: star }));
+                  Haptics.selectionAsync().catch(() => {});
+                }}
+              >
+                <MaterialCommunityIcons
+                  name={star <= sessionRating.rating ? 'star' : 'star-outline'}
+                  size={40}
+                  color={star <= sessionRating.rating ? COLORS.accent : COLORS.gray300}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <TextInput
+            style={styles.ratingInput}
+            placeholder="Optional comment..."
+            placeholderTextColor={COLORS.gray400}
+            value={sessionRating.comment}
+            onChangeText={(text) => setSessionRating((prev) => ({ ...prev, comment: text }))}
+            multiline
+            maxLength={500}
+          />
+
+          <View style={styles.modalButtons}>
+            <TouchableOpacity style={styles.modalSkipBtn} onPress={handleSkipRating}>
+              <Text style={styles.modalSkipText}>Skip</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalSubmitBtn, sessionRating.rating === 0 && styles.modalSubmitDisabled]}
+              onPress={handleSubmitRating}
+              disabled={sessionRating.rating === 0}
+            >
+              <Text style={styles.modalSubmitText}>Submit</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
   // ── HISTORY VIEW ──────────────────────────────────────────────
+
   if (view === 'history') {
     const activeSessions = sessions.filter(
       (s) => s.status === 'active' || s.status === 'waiting'
@@ -316,7 +795,15 @@ export default function ChatScreen() {
                           <MaterialCommunityIcons name="chat" size={24} color={COLORS.primary} />
                         </View>
                         <View style={styles.sessionInfo}>
-                          <Text style={styles.sessionLabel}>{getStatusLabel(s.status)}</Text>
+                          <View style={styles.sessionLabelRow}>
+                            <Text style={styles.sessionLabel}>{getStatusLabel(s.status)}</Text>
+                            {s.agent_name && (
+                              <View style={styles.onlineBadge}>
+                                <View style={styles.onlineBadgeDot} />
+                                <Text style={styles.onlineBadgeText}>{s.agent_name}</Text>
+                              </View>
+                            )}
+                          </View>
                           <Text style={styles.sessionTime}>
                             {formatSessionTime(s.created_at || (s as any).started_at)}
                           </Text>
@@ -352,6 +839,18 @@ export default function ChatScreen() {
                           <Text style={styles.sessionTime}>
                             {formatSessionTime(s.created_at || (s as any).started_at)}
                           </Text>
+                          {s.rating && (
+                            <View style={styles.ratingRow}>
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <MaterialCommunityIcons
+                                  key={star}
+                                  name={star <= (s.rating || 0) ? 'star' : 'star-outline'}
+                                  size={12}
+                                  color={star <= (s.rating || 0) ? COLORS.accent : COLORS.gray300}
+                                />
+                              ))}
+                            </View>
+                          )}
                           {(s as any).message_count > 0 && (
                             <Text style={styles.sessionMsgCount}>
                               {(s as any).message_count} messages
@@ -383,6 +882,7 @@ export default function ChatScreen() {
   }
 
   // ── CHAT VIEW ─────────────────────────────────────────────────
+
   const currentSession = sessions.find((s) => s.id === sessionId);
   const isClosed = currentSession?.status === 'closed';
   const messagesWithDates = getMessagesWithSeparators();
@@ -418,21 +918,29 @@ export default function ChatScreen() {
             <View
               style={[
                 styles.onlineDot,
-                { backgroundColor: isClosed ? COLORS.gray400 : COLORS.success },
+                { backgroundColor: isClosed ? COLORS.gray400 : getConnectionStatusColor() },
               ]}
             />
             <Text
               style={[
                 styles.onlineText,
-                { color: isClosed ? COLORS.gray400 : COLORS.success },
+                { color: isClosed ? COLORS.gray400 : getConnectionStatusColor() },
               ]}
             >
-              {isClosed ? 'Session Closed' : 'Online'}
+              {isClosed ? 'Session Closed' : getConnectionStatusText()}
             </Text>
           </View>
         </View>
         <View style={{ width: 24 }} />
       </View>
+
+      {/* Reconnecting banner */}
+      {connectionStatus === 'reconnecting' && (
+        <View style={styles.reconnectBanner}>
+          <ActivityIndicator size="small" color={COLORS.white} />
+          <Text style={styles.reconnectBannerText}>Reconnecting...</Text>
+        </View>
+      )}
 
       <KeyboardAvoidingView
         style={styles.chatArea}
@@ -444,7 +952,7 @@ export default function ChatScreen() {
           ref={flatListRef}
           data={messagesWithDates}
           renderItem={renderItem}
-          keyExtractor={(item: any) => item.key || item.id}
+          keyExtractor={(item: any) => item.key || item.id || item.local_id}
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
@@ -457,11 +965,34 @@ export default function ChatScreen() {
               </Text>
             </View>
           }
+          ListFooterComponent={
+            agentTyping ? (
+              <View style={styles.typingContainer}>
+                <View style={styles.avatarContainer}>
+                  <MaterialCommunityIcons name="headset" size={16} color={COLORS.white} />
+                </View>
+                <View style={styles.typingBubble}>
+                  <Text style={styles.typingText}>Agent is typing...</Text>
+                  <View style={styles.typingDots}>
+                    <View style={[styles.typingDot, styles.typingDot1]} />
+                    <View style={[styles.typingDot, styles.typingDot2]} />
+                    <View style={[styles.typingDot, styles.typingDot3]} />
+                  </View>
+                </View>
+              </View>
+            ) : null
+          }
         />
 
         {/* Input Bar — hidden for closed sessions */}
         {!isClosed && (
           <View style={styles.inputBar}>
+            <TouchableOpacity
+              style={styles.attachButton}
+              onPress={handlePickImage}
+            >
+              <MaterialCommunityIcons name="image-plus" size={24} color={COLORS.primary} />
+            </TouchableOpacity>
             <TextInput
               style={styles.chatInput}
               placeholder="Type a message..."
@@ -489,16 +1020,21 @@ export default function ChatScreen() {
         )}
 
         {/* Closed banner */}
-        {isClosed && (
+        {isClosed && !showRatingModal && (
           <View style={styles.closedBanner}>
             <MaterialCommunityIcons name="check-circle" size={16} color={COLORS.gray500} />
             <Text style={styles.closedBannerText}>This conversation has been closed</Text>
           </View>
         )}
       </KeyboardAvoidingView>
+
+      {/* Rating Modal */}
+      {renderRatingModal()}
     </SafeAreaView>
   );
 }
+
+// ── Styles ──────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.gray50 },
@@ -519,6 +1055,17 @@ const styles = StyleSheet.create({
   onlineText: { fontSize: 12, fontWeight: '500' },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 },
   connectingText: { fontSize: 16, color: COLORS.gray600, fontWeight: '500' },
+
+  // Reconnect banner
+  reconnectBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    backgroundColor: COLORS.warning,
+  },
+  reconnectBannerText: { fontSize: 13, color: COLORS.white, fontWeight: '600' },
 
   // ── History view ──────────────────────────────────────────────
   newChatButton: {
@@ -560,9 +1107,27 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   sessionInfo: { flex: 1 },
+  sessionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sessionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
   sessionTime: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
   sessionMsgCount: { fontSize: 11, color: COLORS.gray400, marginTop: 2 },
+  onlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.gray50,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  onlineBadgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+  },
+  onlineBadgeText: { fontSize: 11, color: COLORS.gray600, fontWeight: '500' },
+  ratingRow: { flexDirection: 'row', gap: 2, marginTop: 4 },
   emptyHistoryContainer: { alignItems: 'center', paddingTop: 80, gap: 8 },
   emptyHistoryTitle: { fontSize: 18, fontWeight: '700', color: COLORS.gray700 },
   emptyHistorySubtext: { fontSize: 14, color: COLORS.gray400 },
@@ -607,9 +1172,51 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 14, lineHeight: 20 },
   userMessageText: { color: COLORS.white },
   supportMessageText: { color: COLORS.gray900 },
-  timestamp: { fontSize: 11, marginTop: 4 },
+  messageImage: {
+    width: 200,
+    height: 200,
+    borderRadius: 8,
+  },
+  timestampRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  userTimestampRow: { justifyContent: 'flex-end' },
+  supportTimestampRow: { justifyContent: 'flex-start' },
+  timestamp: { fontSize: 11 },
   userTimestamp: { color: COLORS.gray400, textAlign: 'right' },
   supportTimestamp: { color: COLORS.gray400, textAlign: 'left' },
+
+  // Typing indicator
+  typingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+    alignSelf: 'flex-start',
+  },
+  typingBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+  },
+  typingText: { fontSize: 13, color: COLORS.gray500, fontStyle: 'italic' },
+  typingDots: { flexDirection: 'row', gap: 3 },
+  typingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.gray400,
+  },
+  typingDot1: { opacity: 0.4 },
+  typingDot2: { opacity: 0.6 },
+  typingDot3: { opacity: 0.8 },
+
+  // Empty
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -618,15 +1225,24 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: { fontSize: 14, color: COLORS.gray400, textAlign: 'center' },
+
+  // Input bar
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 12,
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderTopColor: COLORS.gray100,
-    gap: 12,
+    gap: 8,
+  },
+  attachButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   chatInput: {
     flex: 1,
@@ -658,4 +1274,54 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.gray100,
   },
   closedBannerText: { fontSize: 13, color: COLORS.gray500, fontWeight: '500' },
+
+  // Rating modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalContent: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+  },
+  modalTitle: { fontSize: 20, fontWeight: '700', color: COLORS.gray900, textAlign: 'center' },
+  modalSubtitle: { fontSize: 14, color: COLORS.gray500, textAlign: 'center', marginTop: 8, marginBottom: 20 },
+  starsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
+  ratingInput: {
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 14,
+    color: COLORS.gray900,
+    backgroundColor: COLORS.gray50,
+    minHeight: 80,
+    textAlignVertical: 'top',
+    marginBottom: 20,
+  },
+  modalButtons: { flexDirection: 'row', gap: 12 },
+  modalSkipBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    alignItems: 'center',
+  },
+  modalSkipText: { fontSize: 15, fontWeight: '600', color: COLORS.gray600 },
+  modalSubmitBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  modalSubmitDisabled: { opacity: 0.5 },
+  modalSubmitText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
 });

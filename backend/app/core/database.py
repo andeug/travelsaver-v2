@@ -27,15 +27,21 @@ async def init_db() -> None:
     try:
         logger.info(f"Initializing database: {settings.DATABASE_URL}")
 
-        # Create async engine
-        engine = create_async_engine(
-            settings.DATABASE_URL,
-            echo=settings.DATABASE_ECHO,
-            pool_size=settings.DATABASE_POOL_SIZE,
-            max_overflow=settings.DATABASE_MAX_OVERFLOW,
-            pool_pre_ping=settings.DATABASE_POOL_PRE_PING,
-            future=True,
-        )
+        # Create async engine -- pool_size/max_overflow are only valid for
+        # connection-pool-capable backends (e.g. PostgreSQL).  SQLite uses
+        # StaticPool internally and rejects these kwargs.
+        engine_kwargs: dict = {
+            "echo": settings.DATABASE_ECHO,
+            "future": True,
+        }
+        if "sqlite" not in settings.DATABASE_URL:
+            engine_kwargs.update(
+                pool_size=settings.DATABASE_POOL_SIZE,
+                max_overflow=settings.DATABASE_MAX_OVERFLOW,
+                pool_pre_ping=settings.DATABASE_POOL_PRE_PING,
+            )
+
+        engine = create_async_engine(settings.DATABASE_URL, **engine_kwargs)
 
         # Create session factory
         async_session_maker = async_sessionmaker(

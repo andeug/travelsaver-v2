@@ -45,10 +45,13 @@ export class AuthService {
    */
   static async login(credentials: LoginRequest): Promise<AuthResponse | null> {
     try {
+      console.log('[AuthService] Logging in with:', credentials.email);
       const response = await ApiClient.post<AuthResponse>('/auth/login', credentials);
+      console.log('[AuthService] Login response:', JSON.stringify(response, null, 2));
 
       if (!response.success || !response.data) {
-        throw new Error(response.error || 'Login failed');
+        const errMsg = typeof response.error === 'string' ? response.error : JSON.stringify(response.error);
+        throw new Error(errMsg || 'Login failed');
       }
 
       const data = response.data;

@@ -7,7 +7,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_
+from sqlalchemy import select, and_
+
+from app.core.database import get_db
+from app.models.booking import (
+    Booking,
+    BookingType,
+)
+from app.models.user import User
+from app.api.deps import get_current_user
+from app.services.booking_service import (
+    BookingService,
+    CreateBookingRequest,
+    HotelBookingData,
+    FlightBookingData,
+    CarBookingData,
+    InsuranceData,
+)
 
 
 def to_dict(obj):
@@ -25,19 +41,6 @@ def to_dict(obj):
             val = str(val)
         d[c.name] = val
     return d
-
-from app.core.database import get_db
-from app.models.booking import (
-    Booking,
-    BookingStatus,
-    BookingType,
-    HotelBooking,
-    FlightBooking,
-    CarBooking,
-    TravelInsurance,
-)
-from app.models.user import User
-from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 
@@ -153,60 +156,35 @@ async def create_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Create new booking."""
-    # Create booking reference
-    booking_ref = f"BK{datetime.now().strftime('%Y%m%d%H%M%S')}{current_user.id.hex[:8].upper()}"
+    service = BookingService(db)
 
-    booking = Booking(
-        user_id=current_user.id,
+    # Map route-level schemas to service-level DTOs
+    request = CreateBookingRequest(
         destination_id=booking_data.destination_id,
         booking_type=booking_data.booking_type,
         total_amount=booking_data.total_amount,
+        currency="USD",
         start_date=booking_data.start_date,
         end_date=booking_data.end_date,
         travelers_count=booking_data.travelers_count,
         special_requests=booking_data.special_requests,
         payment_method=booking_data.payment_method,
-        booking_reference=booking_ref,
-        currency="USD",
+        hotel_booking=HotelBookingData(**booking_data.hotel_booking.model_dump()) if booking_data.hotel_booking else None,
+        flight_booking=FlightBookingData(**booking_data.flight_booking.model_dump()) if booking_data.flight_booking else None,
+        car_booking=CarBookingData(**booking_data.car_booking.model_dump()) if booking_data.car_booking else None,
+        insurance=InsuranceData(**booking_data.insurance.model_dump()) if booking_data.insurance else None,
     )
-    db.add(booking)
-    await db.flush()
 
-    # Add hotel booking if provided
-    if booking_data.hotel_booking:
-        hotel = HotelBooking(
-            booking_id=booking.id,
-            **booking_data.hotel_booking.model_dump(),
-        )
-        db.add(hotel)
-
-    # Add flight booking if provided
-    if booking_data.flight_booking:
-        flight = FlightBooking(
-            booking_id=booking.id,
-            **booking_data.flight_booking.model_dump(),
-        )
-        db.add(flight)
-
-    # Add car booking if provided
-    if booking_data.car_booking:
-        car = CarBooking(
-            booking_id=booking.id,
-            **booking_data.car_booking.model_dump(),
-        )
-        db.add(car)
-
-    # Add insurance if provided
-    if booking_data.insurance:
-        insurance = TravelInsurance(
-            booking_id=booking.id,
-            **booking_data.insurance.model_dump(),
-        )
-        db.add(insurance)
+    try:
+        result = await service.create_booking(current_user, request)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     await db.commit()
-    await db.refresh(booking)
 
+    # Fetch and return the full booking object for response model compatibility
+    booking = await service.get_booking(current_user.id, result.booking_id)
+    await db.refresh(booking)
     return booking
 
 
@@ -220,23 +198,14 @@ async def list_bookings(
     current_user: User = Depends(get_current_user),
 ):
     """List user's bookings."""
-    stmt = select(Booking).where(Booking.user_id == current_user.id)
-
-    if status:
-        stmt = stmt.where(Booking.status == status)
-
-    if booking_type:
-        stmt = stmt.where(Booking.booking_type == booking_type)
-
-    # Count total
-    count_result = await db.execute(
-        select(func.count(Booking.id)).where(Booking.user_id == current_user.id)
+    service = BookingService(db)
+    bookings, total = await service.list_bookings(
+        current_user.id,
+        status=status,
+        booking_type=booking_type,
+        skip=skip,
+        limit=limit,
     )
-    total = count_result.scalar()
-
-    stmt = stmt.order_by(desc(Booking.created_at)).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    bookings = result.scalars().all()
 
     return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(b) for b in bookings]}
 
@@ -248,16 +217,10 @@ async def get_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Get booking details."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
-
-    if not booking:
+    service = BookingService(db)
+    try:
+        booking = await service.get_booking(current_user.id, booking_id)
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Booking not found",
@@ -273,31 +236,16 @@ async def confirm_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Confirm a booking."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
+    service = BookingService(db)
+    try:
+        result = await service.confirm_booking(current_user, booking_id)
+    except ValueError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
-    if not booking:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Booking not found",
-        )
-
-    if booking.status != BookingStatus.PENDING:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only pending bookings can be confirmed",
-        )
-
-    booking.status = BookingStatus.CONFIRMED
-    booking.confirmed_at = datetime.now()
     await db.commit()
-
     return {"message": "Booking confirmed successfully"}
 
 
@@ -309,33 +257,16 @@ async def cancel_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Cancel a booking."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
-        )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
-
-    if not booking:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Booking not found",
-        )
-
-    if booking.status in (BookingStatus.CANCELLED, BookingStatus.COMPLETED):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot cancel completed or already cancelled bookings",
-        )
-
-    booking.status = BookingStatus.CANCELLED
-    booking.cancelled_at = datetime.now()
-    booking.cancellation_reason = reason
+    service = BookingService(db)
+    try:
+        result = await service.cancel_booking(current_user, booking_id, reason=reason)
+    except ValueError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
-
     return {"message": "Booking cancelled successfully"}
 
 
@@ -348,37 +279,19 @@ async def process_payment(
     current_user: User = Depends(get_current_user),
 ):
     """Process payment for booking."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
+    service = BookingService(db)
+    try:
+        result = await service.process_payment(
+            current_user, booking_id, amount, payment_method=payment_method,
         )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
-
-    if not booking:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Booking not found",
-        )
-
-    if booking.paid_amount + amount > booking.total_amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Payment amount exceeds booking total",
-        )
-
-    booking.paid_amount += amount
-    booking.payment_method = payment_method
-
-    if booking.paid_amount >= booking.total_amount:
-        booking.status = BookingStatus.CONFIRMED
-        booking.confirmed_at = datetime.now()
+    except ValueError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
     await db.commit()
-
-    return {"message": "Payment processed successfully", "paid_amount": booking.paid_amount}
+    return {"message": "Payment processed successfully", "paid_amount": result.paid_amount}
 
 
 @router.get("/{booking_id}/hotel", response_model=dict)
@@ -388,16 +301,16 @@ async def get_hotel_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Get hotel booking details."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
+    service = BookingService(db)
+    try:
+        booking = await service.get_booking(current_user.id, booking_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel booking not found",
         )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
 
-    if not booking or not booking.hotel_booking:
+    if not booking.hotel_booking:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Hotel booking not found",
@@ -413,16 +326,16 @@ async def get_flight_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Get flight booking details."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
+    service = BookingService(db)
+    try:
+        booking = await service.get_booking(current_user.id, booking_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Flight booking not found",
         )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
 
-    if not booking or not booking.flight_booking:
+    if not booking.flight_booking:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Flight booking not found",
@@ -438,16 +351,16 @@ async def get_car_booking(
     current_user: User = Depends(get_current_user),
 ):
     """Get car booking details."""
-    stmt = select(Booking).where(
-        and_(
-            Booking.id == booking_id,
-            Booking.user_id == current_user.id,
+    service = BookingService(db)
+    try:
+        booking = await service.get_booking(current_user.id, booking_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Car booking not found",
         )
-    )
-    result = await db.execute(stmt)
-    booking = result.scalars().first()
 
-    if not booking or not booking.car_booking:
+    if not booking.car_booking:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Car booking not found",

@@ -14,7 +14,7 @@
       "**/*"
     ],
     "ios": {
-      "supportsTabletMode": true,
+      "supportsTablet": true,
       "bundleIdentifier": "com.domventures.travelsaver"
     },
     "android": {

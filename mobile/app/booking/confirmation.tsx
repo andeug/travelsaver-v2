@@ -1,0 +1,347 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Animated,
+  Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { COLORS, SHADOWS } from '../../constants/colors';
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  mpesa: 'M-Pesa',
+  card: 'Credit/Debit Card',
+  wallet: 'TravelSaver Wallet',
+  paypal: 'PayPal',
+};
+
+export default function ConfirmationScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{
+    booking_id: string;
+    booking_reference: string;
+    destination_name: string;
+    hotel_name: string;
+    room_type_name: string;
+    check_in: string;
+    check_out: string;
+    guests: string;
+    nights: string;
+    total_amount: string;
+    payment_method: string;
+    status: string;
+  }>();
+
+  // Animations
+  const checkScale = useRef(new Animated.Value(0)).current;
+  const fadeIn = useRef(new Animated.Value(0)).current;
+  const slideUp = useRef(new Animated.Value(30)).current;
+
+  useEffect(() => {
+    // Success animation sequence
+    Animated.sequence([
+      Animated.spring(checkScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 100,
+        useNativeDriver: true,
+      }),
+      Animated.parallel([
+        Animated.timing(fadeIn, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideUp, {
+          toValue: 0,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, []);
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Success Animation */}
+        <Animated.View
+          style={[
+            styles.successCircle,
+            { transform: [{ scale: checkScale }] },
+          ]}
+        >
+          <View style={styles.successCircleInner}>
+            <MaterialCommunityIcons name="check" size={48} color={COLORS.white} />
+          </View>
+        </Animated.View>
+
+        <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideUp }] }}>
+          <Text style={styles.successTitle}>Booking Confirmed!</Text>
+          <Text style={styles.successSubtitle}>
+            Your booking has been successfully created and confirmed.
+          </Text>
+
+          {/* Booking Reference */}
+          <View style={styles.referenceCard}>
+            <Text style={styles.referenceLabel}>Booking Reference</Text>
+            <Text style={styles.referenceValue}>{params.booking_reference || 'N/A'}</Text>
+            <TouchableOpacity style={styles.copyBtn}>
+              <MaterialCommunityIcons name="content-copy" size={16} color={COLORS.primary} />
+              <Text style={styles.copyText}>Copy</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Booking Details */}
+          <View style={styles.detailsCard}>
+            <Text style={styles.detailsTitle}>Booking Details</Text>
+
+            <View style={styles.detailRow}>
+              <View style={styles.detailIconCol}>
+                <MaterialCommunityIcons name="map-marker" size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.detailInfoCol}>
+                <Text style={styles.detailLabel}>Destination</Text>
+                <Text style={styles.detailValue}>{params.destination_name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.detailRow}>
+              <View style={styles.detailIconCol}>
+                <MaterialCommunityIcons name="bed" size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.detailInfoCol}>
+                <Text style={styles.detailLabel}>Accommodation</Text>
+                <Text style={styles.detailValue}>{params.hotel_name}</Text>
+                <Text style={styles.detailMeta}>{params.room_type_name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.detailRow}>
+              <View style={styles.detailIconCol}>
+                <MaterialCommunityIcons name="calendar-range" size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.detailInfoCol}>
+                <Text style={styles.detailLabel}>Dates</Text>
+                <Text style={styles.detailValue}>
+                  {formatDate(params.check_in)} - {formatDate(params.check_out)}
+                </Text>
+                <Text style={styles.detailMeta}>{params.nights} night{parseInt(params.nights || '1') > 1 ? 's' : ''}</Text>
+              </View>
+            </View>
+
+            <View style={styles.detailRow}>
+              <View style={styles.detailIconCol}>
+                <MaterialCommunityIcons name="account-group" size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.detailInfoCol}>
+                <Text style={styles.detailLabel}>Travelers</Text>
+                <Text style={styles.detailValue}>{params.guests} traveler{parseInt(params.guests || '1') > 1 ? 's' : ''}</Text>
+              </View>
+            </View>
+
+            <View style={styles.detailDivider} />
+
+            <View style={styles.detailRow}>
+              <View style={styles.detailIconCol}>
+                <MaterialCommunityIcons name="credit-card-check" size={18} color={COLORS.success} />
+              </View>
+              <View style={styles.detailInfoCol}>
+                <Text style={styles.detailLabel}>Payment</Text>
+                <Text style={styles.detailValue}>
+                  KES {parseFloat(params.total_amount || '0').toLocaleString()}
+                </Text>
+                <Text style={styles.detailMeta}>
+                  via {PAYMENT_METHOD_LABELS[params.payment_method] || params.payment_method}
+                </Text>
+              </View>
+              <View style={styles.statusBadge}>
+                <Text style={styles.statusText}>Paid</Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Info Note */}
+          <View style={styles.infoNote}>
+            <MaterialCommunityIcons name="email-outline" size={18} color={COLORS.info} />
+            <Text style={styles.infoNoteText}>
+              A confirmation email has been sent with your booking details and e-ticket.
+            </Text>
+          </View>
+        </Animated.View>
+      </ScrollView>
+
+      {/* Footer Buttons */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.viewBookingsButton}
+          onPress={() => {
+            router.dismissAll();
+            router.push('/profile/bookings');
+          }}
+        >
+          <MaterialCommunityIcons name="clipboard-list" size={18} color={COLORS.primary} />
+          <Text style={styles.viewBookingsText}>View My Bookings</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.homeButton}
+          onPress={() => {
+            router.dismissAll();
+            router.push('/(tabs)');
+          }}
+        >
+          <Text style={styles.homeButtonText}>Back to Home</Text>
+          <MaterialCommunityIcons name="home" size={18} color={COLORS.white} />
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.gray50 },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 160,
+    alignItems: 'center',
+  },
+
+  successCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: `${COLORS.success}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  successCircleInner: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: COLORS.success,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  successTitle: { fontSize: 24, fontWeight: '700', color: COLORS.gray900, textAlign: 'center', marginBottom: 8 },
+  successSubtitle: { fontSize: 14, color: COLORS.gray500, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+
+  referenceCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 16,
+    width: '100%',
+    borderWidth: 2,
+    borderColor: COLORS.gray100,
+    borderStyle: 'dashed',
+  },
+  referenceLabel: { fontSize: 12, fontWeight: '600', color: COLORS.gray400, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+  referenceValue: { fontSize: 24, fontWeight: '700', color: COLORS.primary, letterSpacing: 2, marginBottom: 12 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: `${COLORS.primary}10` },
+  copyText: { fontSize: 12, fontWeight: '600', color: COLORS.primary },
+
+  detailsCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    width: '100%',
+    marginBottom: 16,
+    ...SHADOWS.medium,
+  },
+  detailsTitle: { fontSize: 16, fontWeight: '700', color: COLORS.gray900, marginBottom: 16 },
+
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 10,
+    gap: 12,
+  },
+  detailIconCol: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: `${COLORS.primary}10`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  detailInfoCol: { flex: 1 },
+  detailLabel: { fontSize: 11, fontWeight: '600', color: COLORS.gray400, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
+  detailValue: { fontSize: 14, fontWeight: '700', color: COLORS.gray900 },
+  detailMeta: { fontSize: 12, color: COLORS.gray500, marginTop: 2 },
+  detailDivider: { height: 1, backgroundColor: COLORS.gray100, marginVertical: 8 },
+
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: `${COLORS.success}15`,
+    alignSelf: 'center',
+  },
+  statusText: { fontSize: 12, fontWeight: '700', color: COLORS.success },
+
+  infoNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: `${COLORS.info}08`,
+    width: '100%',
+  },
+  infoNoteText: { flex: 1, fontSize: 13, color: COLORS.gray600, lineHeight: 18 },
+
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 12,
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.gray100,
+    gap: 10,
+    ...SHADOWS.medium,
+  },
+  viewBookingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    paddingVertical: 14,
+  },
+  viewBookingsText: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
+  homeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+  },
+  homeButtonText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
+});

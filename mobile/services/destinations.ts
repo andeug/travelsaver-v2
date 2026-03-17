@@ -2,21 +2,49 @@ import { ApiClient } from './api';
 
 // ── Interfaces ──────────────────────────────────────────────────────────────
 
+export interface DestinationImage {
+  id: string;
+  url: string;
+  alt_text: string | null;
+  is_primary: boolean;
+}
+
 export interface Destination {
   id: string;
   name: string;
+  slug: string;
   country: string;
   continent: string;
   description: string;
+  short_description?: string;
   image_url: string;
+  images?: DestinationImage[];
   gallery?: string[];
+  price_from: number;
   average_cost: number;
   currency: string;
+  min_tier: string;
   best_season: string;
   rating: number;
   review_count: number;
+  safety_score: number;
+  climate?: string;
+  visa_required: boolean;
+  visa_info?: string;
+  activities?: string;
+  tags: string[] | string;
   featured: boolean;
-  tags: string[];
+  is_featured: boolean;
+  is_active: boolean;
+  latitude?: number;
+  longitude?: number;
+  timezone_name?: string;
+  local_currency?: string;
+  language?: string;
+  avg_daily_cost?: number;
+  health_advisory?: string;
+  local_emergency_number?: string;
+  airport_code?: string;
   coordinates?: {
     latitude: number;
     longitude: number;
@@ -29,13 +57,23 @@ export interface Review {
   id: string;
   destination_id: string;
   user_id: string;
-  user_name: string;
+  user_name?: string;
   user_avatar?: string;
   rating: number;
-  title: string;
-  content: string;
+  title: string | null;
+  content: string | null;
+  is_approved?: boolean;
+  helpful_count?: number;
   photos?: string[];
   created_at: string;
+}
+
+export interface WishlistItem {
+  id: string;
+  destination_id: string;
+  destination_name: string;
+  country: string;
+  added_at: string | null;
 }
 
 export interface DestinationListParams {
@@ -106,13 +144,73 @@ export class DestinationsService {
   /**
    * Get reviews for a destination
    */
-  static async getReviews(id: string): Promise<ReviewListResponse> {
-    const response = await ApiClient.get<ReviewListResponse>(`/destinations/${id}/reviews`);
+  static async getReviews(id: string): Promise<Review[]> {
+    const response = await ApiClient.get<Review[]>(`/destinations/${id}/reviews`);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch reviews');
     }
 
     return response.data;
+  }
+
+  /**
+   * Submit a review for a destination
+   */
+  static async submitReview(
+    destinationId: string,
+    rating: number,
+    title?: string,
+    content?: string
+  ): Promise<Review> {
+    const params = new URLSearchParams();
+    params.append('rating', String(rating));
+    if (title) params.append('title', title);
+    if (content) params.append('content', content);
+
+    const response = await ApiClient.post<Review>(
+      `/destinations/${destinationId}/reviews?${params.toString()}`
+    );
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to submit review');
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Get user's wishlist
+   */
+  static async getWishlist(): Promise<WishlistItem[]> {
+    const response = await ApiClient.get<{ items: WishlistItem[] }>('/wishlist');
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to fetch wishlist');
+    }
+
+    return response.data.items;
+  }
+
+  /**
+   * Add destination to wishlist
+   */
+  static async addToWishlist(destinationId: string): Promise<void> {
+    const response = await ApiClient.post(`/wishlist/${destinationId}`);
+
+    if (!response.success) {
+      throw new Error(response.error || 'Failed to add to wishlist');
+    }
+  }
+
+  /**
+   * Remove destination from wishlist
+   */
+  static async removeFromWishlist(destinationId: string): Promise<void> {
+    const response = await ApiClient.delete(`/wishlist/${destinationId}`);
+
+    if (!response.success) {
+      throw new Error(response.error || 'Failed to remove from wishlist');
+    }
   }
 }

@@ -1,423 +1,455 @@
+"""Analytics and reporting service.
+
+Manages event tracking, dashboard statistics, AI insight generation,
+report CRUD, trend analysis, and data export.
+"""
+
+import json
 import logging
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timedelta
-from collections import defaultdict
-import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+from uuid import UUID
+
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, desc, and_
+
+from app.models.analytics import (
+    AnalyticsEvent,
+    AIInsight,
+    DataReport,
+    EventType,
+    InsightType,
+)
 
 logger = logging.getLogger(__name__)
 
 
-class AIInsight:
-    def __init__(self, title: str, description: str, impact: str, confidence: float,
-                 recommendation: Optional[str] = None):
-        self.title = title
-        self.description = description
-        self.impact = impact
-        self.confidence = confidence
-        self.recommendation = recommendation
+# ---------------------------------------------------------------------------
+# DTOs
+# ---------------------------------------------------------------------------
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "title": self.title,
-            "description": self.description,
-            "impact": self.impact,
-            "confidence": round(self.confidence, 2),
-            "recommendation": self.recommendation
-        }
+class TrackEventRequest(BaseModel):
+    event_type: str
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
+    page_url: Optional[str] = None
+    referrer: Optional[str] = None
+    device_type: Optional[str] = None
+    browser: Optional[str] = None
+    country: Optional[str] = None
+    city: Optional[str] = None
+    metadata_json: Optional[str] = None
 
 
-# Mock analytics storage
-_events: List[Dict[str, Any]] = []
-_revenue_data: Dict[str, float] = defaultdict(float)
-_user_data: Dict[str, Any] = {}
-_booking_data: Dict[str, Dict[str, Any]] = {}
+class DashboardStats(BaseModel):
+    total_users: int
+    total_events: int
+    total_bookings: int
+    total_revenue: float
+    active_users_today: int
+    new_users_today: int
+    average_session_duration: float
 
 
-async def track_event(
-    event_type: str,
-    user_id: str,
-    metadata: Optional[Dict[str, Any]] = None
-) -> Dict[str, Any]:
-    """
-    Track an event for analytics purposes.
-    Event types: page_view, button_click, booking_created, payment_processed,
-                 user_signup, destination_viewed, filter_applied, search_performed
-    """
-    try:
-        event_id = f"evt_{uuid.uuid4().hex[:12]}"
-
-        event = {
-            "event_id": event_id,
-            "type": event_type,
-            "user_id": user_id,
-            "timestamp": datetime.utcnow(),
-            "metadata": metadata or {}
-        }
-
-        _events.append(event)
-
-        # Track specific event types
-        if event_type == "payment_processed" and metadata:
-            amount = metadata.get("amount", 0)
-            period = datetime.utcnow().strftime("%Y-%m")
-            _revenue_data[period] += amount
-
-        logger.info(f"Event tracked: {event_type} for user {user_id}")
-
-        return {
-            "event_id": event_id,
-            "status": "tracked",
-            "timestamp": event["timestamp"].isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error tracking event: {e}")
-        raise
+class TrendData(BaseModel):
+    period_days: int
+    total_events: int
+    event_types: list[str]
+    daily_counts: list[dict[str, Any]]
+    start_date: datetime
+    end_date: datetime
 
 
-async def get_dashboard_stats() -> Dict[str, Any]:
-    """
-    Get comprehensive dashboard statistics.
-    """
-    try:
-        total_events = len(_events)
-        total_revenue = sum(_revenue_data.values())
-
-        # Calculate active users (users with events in last 30 days)
-        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-        active_users = set(
-            event["user_id"] for event in _events
-            if event["timestamp"] > thirty_days_ago
-        )
-
-        # Count bookings
-        total_bookings = len(_booking_data)
-        completed_bookings = sum(
-            1 for b in _booking_data.values()
-            if b.get("status") == "completed"
-        )
-
-        # Calculate conversion rate
-        conversion_rate = (completed_bookings / max(total_events, 1)) * 100
-
-        # Prepare chart data
-        chart_data = {
-            "daily_revenue": [],
-            "daily_bookings": [],
-            "user_growth": []
-        }
-
-        # Generate mock chart data for last 7 days
-        for i in range(7):
-            date = (datetime.utcnow() - timedelta(days=6-i)).strftime("%Y-%m-%d")
-            chart_data["daily_revenue"].append({
-                "date": date,
-                "amount": round(total_revenue / 7 + (i * 50), 2)
-            })
-            chart_data["daily_bookings"].append({
-                "date": date,
-                "count": max(0, (completed_bookings // 7) + (i % 3))
-            })
-            chart_data["user_growth"].append({
-                "date": date,
-                "count": max(10, len(active_users) + (i * 2))
-            })
-
-        return {
-            "summary": {
-                "total_events": total_events,
-                "total_revenue": round(total_revenue, 2),
-                "active_users": len(active_users),
-                "total_bookings": total_bookings,
-                "completed_bookings": completed_bookings,
-                "conversion_rate": round(conversion_rate, 2),
-                "average_booking_value": round(
-                    total_revenue / max(total_bookings, 1), 2
-                )
-            },
-            "charts": chart_data,
-            "timestamp": datetime.utcnow().isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error retrieving dashboard stats: {e}")
-        raise
+class RevenueAnalytics(BaseModel):
+    period: str
+    total_revenue: float
+    transaction_count: int
+    average_transaction: float
+    growth_rate: float
+    by_status: dict[str, float]
 
 
-async def get_revenue_analytics(period: str = "month") -> Dict[str, Any]:
-    """
-    Get revenue analytics for a specified period.
-    Periods: day, week, month, quarter, year
-    """
-    try:
-        period_map = {
-            "day": 1,
-            "week": 7,
-            "month": 30,
-            "quarter": 90,
-            "year": 365
-        }
-
-        days = period_map.get(period, 30)
-        cutoff_date = datetime.utcnow() - timedelta(days=days)
-
-        # Filter events and sum revenue
-        revenue_events = [
-            e for e in _events
-            if e["type"] == "payment_processed" and e["timestamp"] > cutoff_date
-        ]
-
-        total_revenue = sum(
-            e.get("metadata", {}).get("amount", 0) for e in revenue_events
-        )
-
-        avg_transaction = (
-            total_revenue / len(revenue_events)
-            if revenue_events else 0
-        )
-
-        # Calculate growth compared to previous period
-        previous_cutoff = cutoff_date - timedelta(days=days)
-        previous_revenue_events = [
-            e for e in _events
-            if e["type"] == "payment_processed" and
-            previous_cutoff < e["timestamp"] <= cutoff_date
-        ]
-        previous_revenue = sum(
-            e.get("metadata", {}).get("amount", 0) for e in previous_revenue_events
-        )
-
-        growth_rate = (
-            ((total_revenue - previous_revenue) / max(previous_revenue, 1)) * 100
-            if previous_revenue > 0 else 0
-        )
-
-        return {
-            "period": period,
-            "total_revenue": round(total_revenue, 2),
-            "transaction_count": len(revenue_events),
-            "average_transaction": round(avg_transaction, 2),
-            "growth_rate": round(growth_rate, 2),
-            "top_payment_methods": ["credit_card", "paypal", "debit_card"],
-            "timestamp": datetime.utcnow().isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error retrieving revenue analytics: {e}")
-        raise
+class CreateInsightRequest(BaseModel):
+    insight_type: str
+    title: str
+    description: str
+    data_json: Optional[str] = None
+    confidence: float = 0.0
+    impact_score: float = 0.0
+    category: str
+    is_actionable: bool = True
 
 
-async def get_user_analytics(period: str = "month") -> Dict[str, Any]:
-    """
-    Get user growth and retention analytics.
-    """
-    try:
-        period_map = {
-            "day": 1,
-            "week": 7,
-            "month": 30,
-            "quarter": 90,
-            "year": 365
-        }
-
-        days = period_map.get(period, 30)
-        cutoff_date = datetime.utcnow() - timedelta(days=days)
-
-        # Active users in period
-        current_period_users = set(
-            event["user_id"] for event in _events
-            if event["timestamp"] > cutoff_date
-        )
-
-        # Active users in previous period
-        previous_cutoff = cutoff_date - timedelta(days=days)
-        previous_period_users = set(
-            event["user_id"] for event in _events
-            if previous_cutoff < event["timestamp"] <= cutoff_date
-        )
-
-        # Returning users (in both periods)
-        returning_users = len(current_period_users & previous_period_users)
-        retention_rate = (
-            (returning_users / len(previous_period_users) * 100)
-            if previous_period_users else 0
-        )
-
-        # New users
-        new_users = len(current_period_users - previous_period_users)
-
-        return {
-            "period": period,
-            "total_active_users": len(current_period_users),
-            "new_users": new_users,
-            "returning_users": returning_users,
-            "retention_rate": round(retention_rate, 2),
-            "churn_rate": round(100 - retention_rate, 2),
-            "average_session_duration": "12 minutes",
-            "timestamp": datetime.utcnow().isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error retrieving user analytics: {e}")
-        raise
+class CreateReportRequest(BaseModel):
+    title: str
+    report_type: str
+    description: Optional[str] = None
+    data_json: str
+    generated_by: Optional[str] = None
+    date_range_start: datetime
+    date_range_end: datetime
+    is_scheduled: bool = False
+    schedule_cron: Optional[str] = None
 
 
-async def get_booking_analytics(period: str = "month") -> Dict[str, Any]:
-    """
-    Get booking trends and analytics.
-    """
-    try:
-        period_map = {
-            "day": 1,
-            "week": 7,
-            "month": 30,
-            "quarter": 90,
-            "year": 365
-        }
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
 
-        days = period_map.get(period, 30)
-        cutoff_date = datetime.utcnow() - timedelta(days=days)
+class AnalyticsService:
+    """Analytics engine for event tracking, dashboards, insights, and reporting."""
 
-        # Get booking events
-        booking_events = [
-            e for e in _events
-            if e["type"] in ["booking_created", "booking_completed"] and
-            e["timestamp"] > cutoff_date
-        ]
+    def __init__(self, db: AsyncSession):
+        self.db = db
 
-        created_bookings = len([e for e in booking_events if e["type"] == "booking_created"])
-        completed_bookings = len([e for e in booking_events if e["type"] == "booking_completed"])
+    # ------------------------------------------------------------------
+    # Event Tracking
+    # ------------------------------------------------------------------
 
-        completion_rate = (
-            (completed_bookings / max(created_bookings, 1)) * 100
-        )
+    async def track_event(self, request: TrackEventRequest) -> AnalyticsEvent:
+        """Record an analytics event."""
+        event = AnalyticsEvent(**request.model_dump())
+        self.db.add(event)
+        await self.db.flush()
+        logger.debug("Event tracked: type=%s user=%s", request.event_type, request.user_id)
+        return event
 
-        # Top destinations
-        destination_counts = defaultdict(int)
-        for event in booking_events:
-            destination = event.get("metadata", {}).get("destination", "Unknown")
-            destination_counts[destination] += 1
-
-        top_destinations = sorted(
-            destination_counts.items(),
-            key=lambda x: x[1],
-            reverse=True
-        )[:5]
-
-        return {
-            "period": period,
-            "total_bookings": created_bookings,
-            "completed_bookings": completed_bookings,
-            "pending_bookings": created_bookings - completed_bookings,
-            "completion_rate": round(completion_rate, 2),
-            "average_booking_lead_time": "14 days",
-            "top_destinations": [
-                {"destination": dest, "count": count}
-                for dest, count in top_destinations
-            ],
-            "timestamp": datetime.utcnow().isoformat()
-        }
-
-    except Exception as e:
-        logger.error(f"Error retrieving booking analytics: {e}")
-        raise
-
-
-async def generate_ai_insights() -> List[Dict[str, Any]]:
-    """
-    Generate AI-driven insights from analytics data.
-    """
-    try:
-        insights = []
-
-        # Get current data
-        total_events = len(_events)
-        total_revenue = sum(_revenue_data.values())
-
-        # Insight 1: Revenue trend
-        if total_revenue > 10000:
-            insights.append(
-                AIInsight(
-                    title="Strong Revenue Growth",
-                    description="Your platform is generating consistent revenue with positive growth trajectory.",
-                    impact="high",
-                    confidence=0.92,
-                    recommendation="Consider investing in marketing to accelerate user acquisition."
-                ).to_dict()
-            )
-
-        # Insight 2: User engagement
-        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-        active_users = len(set(
-            event["user_id"] for event in _events
-            if event["timestamp"] > thirty_days_ago
+    async def track_simple(
+        self,
+        event_type: str,
+        user_id: Optional[str] = None,
+        metadata: Optional[dict] = None,
+    ) -> AnalyticsEvent:
+        """Convenience: track an event with minimal arguments."""
+        return await self.track_event(TrackEventRequest(
+            event_type=event_type,
+            user_id=user_id,
+            metadata_json=json.dumps(metadata) if metadata else None,
         ))
 
-        if active_users > 100:
-            insights.append(
-                AIInsight(
-                    title="High User Engagement",
-                    description=f"You have {active_users} active users in the last 30 days.",
-                    impact="high",
-                    confidence=0.95,
-                    recommendation="Focus on retention strategies to maintain engagement."
-                ).to_dict()
-            )
+    async def list_events(
+        self,
+        *,
+        event_type: Optional[str] = None,
+        user_id: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[AnalyticsEvent], int]:
+        """Return paginated analytics events with optional filters."""
+        base = select(AnalyticsEvent)
 
-        # Insight 3: Booking patterns
-        booking_created_count = len([e for e in _events if e["type"] == "booking_created"])
-        if booking_created_count > 50:
-            insights.append(
-                AIInsight(
-                    title="Strong Booking Momentum",
-                    description=f"Your platform has processed {booking_created_count} booking requests.",
-                    impact="high",
-                    confidence=0.88,
-                    recommendation="Optimize the booking experience to increase conversion rate."
-                ).to_dict()
-            )
+        if event_type:
+            base = base.where(AnalyticsEvent.event_type == event_type)
+        if user_id:
+            base = base.where(AnalyticsEvent.user_id == user_id)
 
-        # Insight 4: Opportunity - Mobile optimization
-        if total_events > 100:
-            insights.append(
-                AIInsight(
-                    title="Mobile Optimization Opportunity",
-                    description="Based on user behavior patterns, mobile users are experiencing friction.",
-                    impact="medium",
-                    confidence=0.75,
-                    recommendation="Implement mobile-specific features and improve responsive design."
-                ).to_dict()
-            )
+        total = (await self.db.execute(
+            select(func.count()).select_from(base.subquery())
+        )).scalar() or 0
 
-        # Insight 5: Payment trends
-        successful_payments = len([e for e in _events if e["type"] == "payment_processed"])
-        if successful_payments > 10:
-            insights.append(
-                AIInsight(
-                    title="Diverse Payment Methods Adoption",
-                    description="Users are successfully using multiple payment methods.",
-                    impact="medium",
-                    confidence=0.82,
-                    recommendation="Continue supporting diverse payment options and add new methods based on demand."
-                ).to_dict()
-            )
+        rows = (await self.db.execute(
+            base.order_by(desc(AnalyticsEvent.created_at)).offset(skip).limit(limit)
+        )).scalars().all()
 
-        logger.info(f"Generated {len(insights)} AI insights")
+        return list(rows), total
+
+    # ------------------------------------------------------------------
+    # Dashboard
+    # ------------------------------------------------------------------
+
+    async def get_dashboard_stats(self) -> DashboardStats:
+        """Compute aggregated dashboard statistics."""
+        from app.models.user import User
+        from app.models.booking import Booking
+
+        today_start = datetime.now(timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0,
+        )
+
+        total_users = (await self.db.execute(
+            select(func.count(User.id))
+        )).scalar() or 0
+
+        total_events = (await self.db.execute(
+            select(func.count(AnalyticsEvent.id))
+        )).scalar() or 0
+
+        total_bookings = (await self.db.execute(
+            select(func.count(Booking.id))
+        )).scalar() or 0
+
+        total_revenue = float((await self.db.execute(
+            select(func.coalesce(func.sum(Booking.paid_amount), 0.0))
+        )).scalar() or 0.0)
+
+        active_users_today = (await self.db.execute(
+            select(func.count(User.id)).where(User.last_login >= today_start)
+        )).scalar() or 0
+
+        new_users_today = (await self.db.execute(
+            select(func.count(User.id)).where(User.created_at >= today_start)
+        )).scalar() or 0
+
+        return DashboardStats(
+            total_users=total_users,
+            total_events=total_events,
+            total_bookings=total_bookings,
+            total_revenue=total_revenue,
+            active_users_today=active_users_today,
+            new_users_today=new_users_today,
+            average_session_duration=0.0,  # requires session tracking
+        )
+
+    async def get_revenue_analytics(self, days: int = 30) -> RevenueAnalytics:
+        """Revenue breakdown for the last *days* period."""
+        from app.models.booking import Booking, BookingStatus
+
+        start = datetime.now(timezone.utc) - timedelta(days=days)
+
+        current_revenue = float((await self.db.execute(
+            select(func.coalesce(func.sum(Booking.paid_amount), 0.0))
+            .where(Booking.created_at >= start)
+        )).scalar() or 0.0)
+
+        txn_count = (await self.db.execute(
+            select(func.count(Booking.id)).where(Booking.created_at >= start)
+        )).scalar() or 0
+
+        avg_txn = current_revenue / txn_count if txn_count > 0 else 0.0
+
+        # Previous period for growth rate
+        prev_start = start - timedelta(days=days)
+        prev_revenue = float((await self.db.execute(
+            select(func.coalesce(func.sum(Booking.paid_amount), 0.0))
+            .where(and_(Booking.created_at >= prev_start, Booking.created_at < start))
+        )).scalar() or 0.0)
+
+        growth = ((current_revenue - prev_revenue) / prev_revenue * 100) if prev_revenue > 0 else 0.0
+
+        # Revenue by status
+        by_status: dict[str, float] = {}
+        for status_val in BookingStatus:
+            s = float((await self.db.execute(
+                select(func.coalesce(func.sum(Booking.paid_amount), 0.0))
+                .where(and_(Booking.created_at >= start, Booking.status == status_val))
+            )).scalar() or 0.0)
+            if s > 0:
+                by_status[status_val.value] = s
+
+        return RevenueAnalytics(
+            period=f"last_{days}_days",
+            total_revenue=current_revenue,
+            transaction_count=txn_count,
+            average_transaction=round(avg_txn, 2),
+            growth_rate=round(growth, 2),
+            by_status=by_status,
+        )
+
+    # ------------------------------------------------------------------
+    # Trends
+    # ------------------------------------------------------------------
+
+    async def get_trends(self, days: int = 30) -> TrendData:
+        """Event trend analysis for the given period."""
+        start_date = datetime.now(timezone.utc) - timedelta(days=days)
+        end_date = datetime.now(timezone.utc)
+
+        stmt = select(AnalyticsEvent).where(AnalyticsEvent.created_at >= start_date)
+        events = (await self.db.execute(stmt)).scalars().all()
+
+        # Unique event types
+        event_types = list({
+            (e.event_type.value if hasattr(e.event_type, "value") else str(e.event_type))
+            for e in events
+        })
+
+        # Daily counts
+        day_counts: dict[str, int] = {}
+        for e in events:
+            day_key = e.created_at.strftime("%Y-%m-%d") if e.created_at else "unknown"
+            day_counts[day_key] = day_counts.get(day_key, 0) + 1
+
+        daily_counts = [{"date": k, "count": v} for k, v in sorted(day_counts.items())]
+
+        return TrendData(
+            period_days=days,
+            total_events=len(events),
+            event_types=event_types,
+            daily_counts=daily_counts,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+    # ------------------------------------------------------------------
+    # AI Insights
+    # ------------------------------------------------------------------
+
+    async def create_insight(self, request: CreateInsightRequest) -> AIInsight:
+        """Persist a new AI insight."""
+        insight = AIInsight(**request.model_dump())
+        self.db.add(insight)
+        await self.db.flush()
+        return insight
+
+    async def list_insights(
+        self,
+        *,
+        insight_type: Optional[str] = None,
+        category: Optional[str] = None,
+        unread_only: bool = False,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[AIInsight], int]:
+        base = select(AIInsight)
+
+        if insight_type:
+            base = base.where(AIInsight.insight_type == insight_type)
+        if category:
+            base = base.where(AIInsight.category == category)
+        if unread_only:
+            base = base.where(AIInsight.is_read == False)  # noqa: E712
+
+        total = (await self.db.execute(
+            select(func.count()).select_from(base.subquery())
+        )).scalar() or 0
+
+        rows = (await self.db.execute(
+            base.order_by(desc(AIInsight.created_at)).offset(skip).limit(limit)
+        )).scalars().all()
+
+        return list(rows), total
+
+    async def get_insight(self, insight_id: UUID) -> AIInsight:
+        stmt = select(AIInsight).where(AIInsight.id == insight_id)
+        insight = (await self.db.execute(stmt)).scalars().first()
+        if not insight:
+            raise ValueError("Insight not found")
+        insight.is_read = True
+        return insight
+
+    async def generate_ai_insights(self) -> list[AIInsight]:
+        """Auto-generate insights from current analytics data.
+
+        Meant to be called periodically by a scheduler.
+        """
+        stats = await self.get_dashboard_stats()
+        insights: list[AIInsight] = []
+
+        if stats.total_revenue > 10000:
+            insights.append(await self.create_insight(CreateInsightRequest(
+                insight_type="trend",
+                title="Strong Revenue Growth",
+                description=f"Platform revenue at {stats.total_revenue:,.0f}. Positive trajectory.",
+                confidence=0.92,
+                impact_score=8.5,
+                category="revenue",
+            )))
+
+        if stats.active_users_today > 100:
+            insights.append(await self.create_insight(CreateInsightRequest(
+                insight_type="segment",
+                title="High User Engagement",
+                description=f"{stats.active_users_today} active users today.",
+                confidence=0.95,
+                impact_score=7.0,
+                category="users",
+            )))
+
+        if stats.total_bookings > 50:
+            insights.append(await self.create_insight(CreateInsightRequest(
+                insight_type="recommendation",
+                title="Booking Momentum",
+                description=f"{stats.total_bookings} bookings processed. Optimize conversion flow.",
+                confidence=0.88,
+                impact_score=8.0,
+                category="bookings",
+            )))
+
+        logger.info("Generated %d AI insights", len(insights))
         return insights
 
-    except Exception as e:
-        logger.error(f"Error generating AI insights: {e}")
-        raise
+    # ------------------------------------------------------------------
+    # Reports
+    # ------------------------------------------------------------------
 
+    async def create_report(self, request: CreateReportRequest) -> DataReport:
+        report = DataReport(**request.model_dump())
+        self.db.add(report)
+        await self.db.flush()
+        return report
 
-async def record_booking(booking_data: Dict[str, Any]) -> str:
-    """
-    Record a booking in analytics (internal method).
-    """
-    try:
-        booking_id = booking_data.get("id", str(uuid.uuid4()))
-        _booking_data[booking_id] = booking_data
-        return booking_id
-    except Exception as e:
-        logger.error(f"Error recording booking: {e}")
-        raise
+    async def list_reports(
+        self,
+        *,
+        report_type: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[DataReport], int]:
+        base = select(DataReport)
+
+        if report_type:
+            base = base.where(DataReport.report_type == report_type)
+
+        total = (await self.db.execute(
+            select(func.count()).select_from(base.subquery())
+        )).scalar() or 0
+
+        rows = (await self.db.execute(
+            base.order_by(desc(DataReport.created_at)).offset(skip).limit(limit)
+        )).scalars().all()
+
+        return list(rows), total
+
+    async def get_report(self, report_id: UUID) -> DataReport:
+        stmt = select(DataReport).where(DataReport.id == report_id)
+        report = (await self.db.execute(stmt)).scalars().first()
+        if not report:
+            raise ValueError("Report not found")
+        return report
+
+    async def delete_report(self, report_id: UUID) -> None:
+        report = await self.get_report(report_id)
+        await self.db.delete(report)
+        await self.db.flush()
+
+    # ------------------------------------------------------------------
+    # Export
+    # ------------------------------------------------------------------
+
+    async def export_events(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+        format: str = "json",
+    ) -> dict[str, Any]:
+        """Export analytics events for a date range.
+
+        Returns metadata and data payload; the caller serializes to the
+        requested format (CSV, JSON, etc.).
+        """
+        stmt = select(AnalyticsEvent).where(
+            AnalyticsEvent.created_at.between(start_date, end_date)
+        ).order_by(AnalyticsEvent.created_at)
+        events = (await self.db.execute(stmt)).scalars().all()
+
+        records = []
+        for e in events:
+            records.append({
+                "id": str(e.id),
+                "event_type": e.event_type.value if hasattr(e.event_type, "value") else str(e.event_type),
+                "user_id": e.user_id,
+                "session_id": e.session_id,
+                "page_url": e.page_url,
+                "device_type": e.device_type,
+                "country": e.country,
+                "created_at": e.created_at.isoformat() if e.created_at else None,
+            })
+
+        return {
+            "format": format,
+            "total_records": len(records),
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+            "data": records,
+        }

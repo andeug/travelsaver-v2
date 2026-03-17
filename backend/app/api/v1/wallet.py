@@ -7,12 +7,18 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc
 
 from app.core.database import get_db
-from app.models.savings import Wallet, WalletTransaction, WalletTransactionType
 from app.models.user import User
 from app.api.deps import get_current_user
+from app.services.wallet_service import (
+    WalletService,
+    WalletError,
+    InsufficientBalanceError,
+    WalletInactiveError,
+    DailyLimitExceededError,
+    MonthlyLimitExceededError,
+)
 
 router = APIRouter(prefix="/wallet", tags=["wallet"])
 
@@ -32,6 +38,17 @@ def to_dict(obj):
             val = str(val)
         d[c.name] = val
     return d
+
+
+def _wallet_error_to_http(e: WalletError) -> HTTPException:
+    """Convert a WalletError subclass to the appropriate HTTPException."""
+    if isinstance(e, InsufficientBalanceError):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if isinstance(e, WalletInactiveError):
+        return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    if isinstance(e, (DailyLimitExceededError, MonthlyLimitExceededError)):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 # Request/Response Schemas
@@ -108,17 +125,9 @@ async def get_wallet(
     current_user: User = Depends(get_current_user),
 ):
     """Get user's wallet details."""
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    result = await db.execute(stmt)
-    wallet = result.scalars().first()
-
-    if not wallet:
-        # Create wallet if it doesn't exist
-        wallet = Wallet(user_id=current_user.id)
-        db.add(wallet)
-        await db.commit()
-        await db.refresh(wallet)
-
+    service = WalletService(db)
+    wallet = await service.get_or_create_wallet(current_user.id)
+    await db.commit()
     return wallet
 
 
@@ -129,45 +138,18 @@ async def top_up_wallet(
     current_user: User = Depends(get_current_user),
 ):
     """Top-up wallet balance."""
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    result = await db.execute(stmt)
-    wallet = result.scalars().first()
-
-    if not wallet:
-        wallet = Wallet(user_id=current_user.id)
-        db.add(wallet)
-        await db.flush()
-
-    if not wallet.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Wallet is inactive",
+    service = WalletService(db)
+    try:
+        wallet, txn = await service.top_up(
+            current_user.id,
+            amount=request.amount,
+            payment_method=request.payment_method,
         )
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
 
-    if wallet.is_frozen:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Wallet is frozen",
-        )
-
-    # Create transaction
-    old_balance = wallet.balance
-    wallet.balance += request.amount
-    wallet.total_deposited += request.amount
-
-    transaction = WalletTransaction(
-        wallet_id=wallet.id,
-        type=WalletTransactionType.TOP_UP,
-        amount=request.amount,
-        balance_after=wallet.balance,
-        currency=wallet.currency,
-        description=f"Top-up via {request.payment_method}",
-        reference=f"TU{datetime.now().strftime('%Y%m%d%H%M%S')}",
-    )
-    db.add(transaction)
     await db.commit()
     await db.refresh(wallet)
-
     return wallet
 
 
@@ -178,51 +160,20 @@ async def pay_from_wallet(
     current_user: User = Depends(get_current_user),
 ):
     """Make a payment from wallet."""
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    result = await db.execute(stmt)
-    wallet = result.scalars().first()
-
-    if not wallet:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Wallet not found",
+    service = WalletService(db)
+    try:
+        wallet, txn = await service.pay(
+            current_user.id,
+            amount=request.amount,
+            description=request.description,
+            reference=request.reference,
         )
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
 
-    if not wallet.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Wallet is inactive",
-        )
-
-    if wallet.is_frozen:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Wallet is frozen",
-        )
-
-    if wallet.balance < request.amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Insufficient balance",
-        )
-
-    wallet.balance -= request.amount
-    wallet.total_spent += request.amount
-
-    transaction = WalletTransaction(
-        wallet_id=wallet.id,
-        type=WalletTransactionType.PAYMENT,
-        amount=request.amount,
-        balance_after=wallet.balance,
-        currency=wallet.currency,
-        description=request.description or "Payment",
-        reference=request.reference or f"PAY{datetime.now().strftime('%Y%m%d%H%M%S')}",
-    )
-    db.add(transaction)
     await db.commit()
-    await db.refresh(transaction)
-
-    return transaction
+    await db.refresh(txn)
+    return txn
 
 
 @router.post("/transfer", response_model=WalletTransactionResponse, status_code=status.HTTP_201_CREATED)
@@ -232,98 +183,21 @@ async def transfer_funds(
     current_user: User = Depends(get_current_user),
 ):
     """Transfer funds to another user (by user ID or email)."""
-    # Resolve recipient
-    recipient_id = request.recipient_user_id
-    if not recipient_id and request.recipient_email:
-        recipient_stmt = select(User).where(User.email == request.recipient_email)
-        recipient_result = await db.execute(recipient_stmt)
-        recipient_user = recipient_result.scalars().first()
-        if not recipient_user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"No user found with email {request.recipient_email}",
-            )
-        recipient_id = recipient_user.id
-
-    if not recipient_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Provide recipient_user_id or recipient_email",
+    service = WalletService(db)
+    try:
+        sender_txn, recipient_txn = await service.transfer(
+            current_user.id,
+            recipient_id=request.recipient_user_id,
+            recipient_email=request.recipient_email,
+            amount=request.amount,
+            description=request.description,
         )
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
 
-    if recipient_id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot transfer to yourself",
-        )
-
-    # Get sender wallet
-    sender_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    sender_result = await db.execute(sender_stmt)
-    sender_wallet = sender_result.scalars().first()
-
-    if not sender_wallet:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Sender wallet not found",
-        )
-
-    if not sender_wallet.is_active or sender_wallet.is_frozen:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Sender wallet is inactive or frozen",
-        )
-
-    if sender_wallet.balance < request.amount:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Insufficient balance",
-        )
-
-    # Get recipient wallet
-    recipient_stmt = select(Wallet).where(Wallet.user_id == recipient_id)
-    recipient_result = await db.execute(recipient_stmt)
-    recipient_wallet = recipient_result.scalars().first()
-
-    if not recipient_wallet:
-        # Create wallet for recipient if not exists
-        recipient_wallet = Wallet(user_id=recipient_id)
-        db.add(recipient_wallet)
-        await db.flush()
-
-    # Process transfer
-    sender_wallet.balance -= request.amount
-    sender_wallet.total_spent += request.amount
-    recipient_wallet.balance += request.amount
-    recipient_wallet.total_deposited += request.amount
-
-    # Create transaction record for sender
-    transaction = WalletTransaction(
-        wallet_id=sender_wallet.id,
-        type=WalletTransactionType.TRANSFER_OUT,
-        amount=request.amount,
-        balance_after=sender_wallet.balance,
-        currency=sender_wallet.currency,
-        description=request.description or "Transfer",
-        reference=f"TRF{datetime.now().strftime('%Y%m%d%H%M%S')}",
-    )
-    db.add(transaction)
-
-    # Create transaction record for recipient
-    recipient_transaction = WalletTransaction(
-        wallet_id=recipient_wallet.id,
-        type=WalletTransactionType.TRANSFER_IN,
-        amount=request.amount,
-        balance_after=recipient_wallet.balance,
-        currency=recipient_wallet.currency,
-        description=request.description or "Received transfer",
-        reference=transaction.reference,
-    )
-    db.add(recipient_transaction)
     await db.commit()
-    await db.refresh(transaction)
-
-    return transaction
+    await db.refresh(sender_txn)
+    return sender_txn
 
 
 @router.get("/history", response_model=PaginatedResponse)
@@ -335,41 +209,16 @@ async def get_transaction_history(
     current_user: User = Depends(get_current_user),
 ):
     """Get wallet transaction history."""
-    # Get wallet
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    result = await db.execute(stmt)
-    wallet = result.scalars().first()
-
-    if not wallet:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Wallet not found",
+    service = WalletService(db)
+    try:
+        transactions, total = await service.get_transaction_history(
+            current_user.id,
+            transaction_type=transaction_type,
+            skip=skip,
+            limit=limit,
         )
-
-    # Build query
-    trans_stmt = select(WalletTransaction).where(
-        WalletTransaction.wallet_id == wallet.id
-    )
-
-    if transaction_type:
-        trans_stmt = trans_stmt.where(WalletTransaction.type == transaction_type)
-
-    # Count total
-    count_result = await db.execute(
-        select(func.count(WalletTransaction.id)).where(
-            WalletTransaction.wallet_id == wallet.id
-        )
-    )
-    total = count_result.scalar()
-
-    trans_stmt = (
-        trans_stmt
-        .order_by(desc(WalletTransaction.created_at))
-        .offset(skip)
-        .limit(limit)
-    )
-    trans_result = await db.execute(trans_stmt)
-    transactions = trans_result.scalars().all()
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
 
     return {
         "total": total,
@@ -385,39 +234,39 @@ async def get_wallet_balance(
     current_user: User = Depends(get_current_user),
 ):
     """Get current wallet balance."""
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    result = await db.execute(stmt)
-    wallet = result.scalars().first()
-
-    if not wallet:
-        wallet = Wallet(user_id=current_user.id)
-        db.add(wallet)
-        await db.commit()
-        await db.refresh(wallet)
-
-    return {
-        "balance": wallet.balance,
-        "currency": wallet.currency,
-        "is_active": wallet.is_active,
-        "is_frozen": wallet.is_frozen,
-    }
+    service = WalletService(db)
+    balance_info = await service.get_balance(current_user.id)
+    await db.commit()
+    return balance_info
 
 
 @router.put("/freeze", status_code=status.HTTP_200_OK)
 async def freeze_wallet(
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Freeze wallet (admin action)."""
-    # This would typically require admin role
-    # Implementation depends on your security model
-    return {"message": "Wallet freeze functionality"}
+    service = WalletService(db)
+    try:
+        wallet = await service.freeze_wallet(current_user.id, admin_id=current_user.id)
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
+
+    await db.commit()
+    return {"message": "Wallet frozen successfully"}
 
 
 @router.put("/unfreeze", status_code=status.HTTP_200_OK)
 async def unfreeze_wallet(
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Unfreeze wallet (admin action)."""
-    return {"message": "Wallet unfreeze functionality"}
+    service = WalletService(db)
+    try:
+        wallet = await service.unfreeze_wallet(current_user.id, admin_id=current_user.id)
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
+
+    await db.commit()
+    return {"message": "Wallet unfrozen successfully"}

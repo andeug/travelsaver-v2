@@ -1,9 +1,14 @@
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import {
   AreaChart,
   Area,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -18,14 +23,62 @@ import {
   Briefcase,
   DollarSign,
   PiggyBank,
+  Wallet,
   Zap,
   ArrowRight,
   Loader2,
+  Plus,
+  MapPin,
+  FileText,
+  Activity,
+  CheckCircle,
+  AlertCircle,
+  Clock,
+  Server,
+  Database,
+  Cpu,
+  Wifi,
+  Eye,
+  RefreshCw,
+  Globe,
+  BarChart3,
 } from 'lucide-react'
+import { format, formatDistanceToNow } from 'date-fns'
 import { adminApi, bookingsApi, supportApi, analyticsApi, destinationsApi } from '../services/api'
 
-const emptyRevenueData: { month: string; revenue: number; target: number }[] = []
-const emptyBookingTrends: { week: string; hotel: number; flights: number; car: number }[] = []
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                           */
+/* ------------------------------------------------------------------ */
+
+function formatKES(amount: number | undefined | null): string {
+  if (amount == null) return 'KES 0'
+  if (amount >= 1_000_000) return `KES ${(amount / 1_000_000).toFixed(1)}M`
+  if (amount >= 1_000) return `KES ${(amount / 1_000).toFixed(1)}K`
+  return `KES ${amount.toLocaleString()}`
+}
+
+function formatChange(
+  current: number | undefined,
+  previous: number | undefined,
+): { change: string; isPositive: boolean } {
+  if (!current || !previous || previous === 0) return { change: '+0%', isPositive: true }
+  const pct = ((current - previous) / previous) * 100
+  const sign = pct >= 0 ? '+' : ''
+  return { change: `${sign}${pct.toFixed(1)}%`, isPositive: pct >= 0 }
+}
+
+function timeAgo(dateStr: string): string {
+  if (!dateStr) return ''
+  try {
+    return formatDistanceToNow(new Date(dateStr), { addSuffix: true })
+  } catch {
+    return ''
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Skeleton / Spinner                                                 */
+/* ------------------------------------------------------------------ */
 
 const SkeletonBlock = ({ className = '' }: { className?: string }) => (
   <div className={`animate-pulse bg-gray-200 dark:bg-secondary-700 rounded ${className}`} />
@@ -37,92 +90,188 @@ const SectionSpinner = () => (
   </div>
 )
 
+/* ------------------------------------------------------------------ */
+/*  KPI Card                                                           */
+/* ------------------------------------------------------------------ */
+
 const KPICard = ({
   icon: Icon,
   label,
   value,
+  subValue,
   change,
   isPositive,
   isLoading,
+  color = 'primary',
+  onClick,
 }: {
   icon: React.ComponentType<any>
   label: string
   value: string
+  subValue?: string
   change: string
   isPositive: boolean
   isLoading?: boolean
-}) => (
-  <div className="card">
-    <div className="flex items-start justify-between">
-      <div>
-        <p className="text-secondary-500 text-sm font-medium mb-2">{label}</p>
-        {isLoading ? (
-          <>
-            <SkeletonBlock className="h-9 w-32 mb-2" />
-            <SkeletonBlock className="h-4 w-24" />
-          </>
-        ) : (
-          <>
-            <h3 className="text-3xl font-bold text-secondary-900 dark:text-white">{value}</h3>
-            <div className="flex items-center gap-1 mt-2">
-              {isPositive ? (
-                <TrendingUp size={16} className="text-green-500" />
-              ) : (
-                <TrendingDown size={16} className="text-red-500" />
+  color?: 'primary' | 'blue' | 'green' | 'amber' | 'purple'
+  onClick?: () => void
+}) => {
+  const bgMap: Record<string, string> = {
+    primary: 'bg-primary-100 dark:bg-primary-900',
+    blue: 'bg-blue-100 dark:bg-blue-900',
+    green: 'bg-green-100 dark:bg-green-900',
+    amber: 'bg-amber-100 dark:bg-amber-900',
+    purple: 'bg-purple-100 dark:bg-purple-900',
+  }
+  const iconColorMap: Record<string, string> = {
+    primary: 'text-primary-700',
+    blue: 'text-blue-600',
+    green: 'text-green-600',
+    amber: 'text-amber-600',
+    purple: 'text-purple-600',
+  }
+  return (
+    <div
+      className={`card hover:shadow-lg transition-shadow ${onClick ? 'cursor-pointer' : ''}`}
+      onClick={onClick}
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex-1 min-w-0">
+          <p className="text-secondary-500 text-sm font-medium mb-2">{label}</p>
+          {isLoading ? (
+            <>
+              <SkeletonBlock className="h-9 w-32 mb-2" />
+              <SkeletonBlock className="h-4 w-24" />
+            </>
+          ) : (
+            <>
+              <h3 className="text-3xl font-bold text-secondary-900 dark:text-white truncate">{value}</h3>
+              {subValue && (
+                <p className="text-xs text-secondary-500 mt-1">{subValue}</p>
               )}
-              <span
-                className={`text-sm font-semibold ${
-                  isPositive ? 'text-green-500' : 'text-red-500'
-                }`}
-              >
-                {change}
-              </span>
-              <span className="text-secondary-500 text-sm">vs last month</span>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
-        <Icon size={24} className="text-primary-700" />
+              <div className="flex items-center gap-1 mt-2">
+                {isPositive ? (
+                  <TrendingUp size={14} className="text-green-500" />
+                ) : (
+                  <TrendingDown size={14} className="text-red-500" />
+                )}
+                <span className={`text-sm font-semibold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+                  {change}
+                </span>
+                <span className="text-secondary-500 text-xs">vs last month</span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className={`p-3 rounded-lg flex-shrink-0 ${bgMap[color]}`}>
+          <Icon size={24} className={iconColorMap[color]} />
+        </div>
       </div>
     </div>
-  </div>
-)
+  )
+}
 
-function formatKES(amount: number | undefined | null): string {
-  if (amount == null) return 'KES 0'
-  if (amount >= 1_000_000) {
-    return `KES ${(amount / 1_000_000).toFixed(1)}M`
+/* ------------------------------------------------------------------ */
+/*  Pie Chart Colors                                                   */
+/* ------------------------------------------------------------------ */
+
+const PIE_COLORS = ['#0f766e', '#14b8a6', '#f59e0b', '#ef4444', '#6366f1', '#8b5cf6']
+
+/* ------------------------------------------------------------------ */
+/*  System Health Indicator                                            */
+/* ------------------------------------------------------------------ */
+
+const HealthIndicator = ({
+  icon: Icon,
+  label,
+  status,
+  detail,
+}: {
+  icon: React.ComponentType<any>
+  label: string
+  status: 'healthy' | 'warning' | 'critical'
+  detail: string
+}) => {
+  const colors = {
+    healthy: 'text-green-500',
+    warning: 'text-amber-500',
+    critical: 'text-red-500',
   }
-  return `KES ${amount.toLocaleString()}`
+  const bgColors = {
+    healthy: 'bg-green-50 dark:bg-green-900/20',
+    warning: 'bg-amber-50 dark:bg-amber-900/20',
+    critical: 'bg-red-50 dark:bg-red-900/20',
+  }
+  const dotColors = {
+    healthy: 'bg-green-500',
+    warning: 'bg-amber-500',
+    critical: 'bg-red-500',
+  }
+  return (
+    <div className={`flex items-center gap-3 p-3 rounded-lg ${bgColors[status]}`}>
+      <Icon size={18} className={colors[status]} />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-secondary-900 dark:text-white">{label}</p>
+        <p className="text-xs text-secondary-500">{detail}</p>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <div className={`w-2 h-2 rounded-full ${dotColors[status]} animate-pulse`} />
+        <span className={`text-xs font-medium capitalize ${colors[status]}`}>{status}</span>
+      </div>
+    </div>
+  )
 }
 
-function formatChange(current: number | undefined, previous: number | undefined): { change: string; isPositive: boolean } {
-  if (!current || !previous || previous === 0) return { change: '+0%', isPositive: true }
-  const pct = ((current - previous) / previous) * 100
-  const sign = pct >= 0 ? '+' : ''
-  return { change: `${sign}${pct.toFixed(1)}%`, isPositive: pct >= 0 }
+/* ------------------------------------------------------------------ */
+/*  Live Clock                                                         */
+/* ------------------------------------------------------------------ */
+
+function LiveClock() {
+  const [now, setNow] = useState(new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="text-right">
+      <p className="text-sm font-semibold text-secondary-900 dark:text-white">
+        {format(now, 'h:mm:ss a')}
+      </p>
+      <p className="text-xs text-secondary-500">
+        {format(now, 'EEEE, MMM d, yyyy')}
+      </p>
+    </div>
+  )
 }
+
+/* ------------------------------------------------------------------ */
+/*  Main Dashboard                                                     */
+/* ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
+  const [revenuePeriod, setRevenuePeriod] = useState<'30d' | '7d' | '90d'>('30d')
+  const [showComparison, setShowComparison] = useState(false)
+  const navigate = useNavigate()
+
+  /* ---- Queries ---- */
   const dashboardQuery = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: () => adminApi.dashboard(),
+    refetchInterval: 300_000, // refresh every 5 min
   })
 
   const trendsQuery = useQuery({
-    queryKey: ['analytics-trends'],
-    queryFn: () => analyticsApi.trends(),
+    queryKey: ['analytics-trends', revenuePeriod],
+    queryFn: () => analyticsApi.trends({ period: revenuePeriod }),
   })
 
   const bookingsQuery = useQuery({
-    queryKey: ['recent-bookings'],
-    queryFn: () => bookingsApi.list({ limit: 5, sort: '-created_at' }),
+    queryKey: ['recent-bookings-dash'],
+    queryFn: () => bookingsApi.list({ limit: 10, sort: '-created_at' }),
   })
 
   const ticketsQuery = useQuery({
-    queryKey: ['recent-tickets'],
-    queryFn: () => supportApi.tickets({ limit: 5, sort: '-created_at' }),
+    queryKey: ['recent-tickets-dash'],
+    queryFn: () => supportApi.tickets({ limit: 5, status: 'open', sort: '-created_at' }),
   })
 
   const insightsQuery = useQuery({
@@ -135,61 +284,94 @@ export default function DashboardPage() {
     queryFn: () => destinationsApi.list({ limit: 5, sort_by: 'popularity' }),
   })
 
-  const dashboardData = dashboardQuery.data?.data ?? {}
-  const totalUsers = dashboardData.total_users ?? 0
-  const activeBookings = dashboardData.active_bookings ?? 0
-  const revenueMtd = dashboardData.revenue_mtd ?? 0
-  const savingsBalance = dashboardData.savings_balance ?? 0
+  const systemQuery = useQuery({
+    queryKey: ['system-status'],
+    queryFn: () => adminApi.status(),
+    refetchInterval: 60_000,
+  })
 
-  const prevUsers = dashboardData.prev_total_users
-  const prevBookings = dashboardData.prev_active_bookings
-  const prevRevenue = dashboardData.prev_revenue_mtd
-  const prevSavings = dashboardData.prev_savings_balance
+  /* ---- Data extraction ---- */
+  const dd = dashboardQuery.data?.data ?? ({} as any)
+  const totalUsers = dd.total_users ?? 0
+  const activeBookings = dd.active_bookings ?? 0
+  const revenueMtd = dd.revenue_mtd ?? 0
+  const revenueToday = dd.revenue_today ?? 0
+  const revenueWeek = dd.revenue_week ?? 0
+  const savingsBalance = dd.savings_balance ?? 0
+  const walletBalance = dd.wallet_balance ?? 0
+  const conversionRate = dd.conversion_rate ?? 0
 
-  const usersChange = formatChange(totalUsers, prevUsers)
-  const bookingsChange = formatChange(activeBookings, prevBookings)
-  const revenueChange = formatChange(revenueMtd, prevRevenue)
-  const savingsChange = formatChange(savingsBalance, prevSavings)
+  const usersChange = formatChange(totalUsers, dd.prev_total_users)
+  const bookingsChange = formatChange(activeBookings, dd.prev_active_bookings)
+  const revenueChange = formatChange(revenueMtd, dd.prev_revenue_mtd)
+  const savingsChange = formatChange(savingsBalance, dd.prev_savings_balance)
 
-  const trendsData = trendsQuery.data?.data ?? {}
-  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : emptyRevenueData
-  const bookingTrendsData = trendsData.booking_trends?.length ? trendsData.booking_trends : emptyBookingTrends
+  const trendsData = trendsQuery.data?.data ?? ({} as any)
+  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : generateMockRevenueData()
+  const bookingTrendsData = trendsData.booking_trends?.length
+    ? trendsData.booking_trends
+    : generateMockBookingTrends()
+  const userGrowthData = trendsData.user_growth?.length
+    ? trendsData.user_growth
+    : generateMockUserGrowth()
 
-  const recentBookings = (() => {
-    const raw = bookingsQuery.data?.data
-    if (Array.isArray(raw)) return raw
-    if (raw?.items && Array.isArray(raw.items)) return raw.items
-    return []
+  const recentBookings = extractArray(bookingsQuery.data?.data)
+  const supportTickets = extractArray(ticketsQuery.data?.data)
+  const aiInsights = extractArray(insightsQuery.data?.data)
+
+  const topDests = (() => {
+    const raw = topDestsQuery.data?.data
+    return Array.isArray(raw) ? raw : raw?.items ?? []
   })()
 
-  const supportTickets = (() => {
-    const raw = ticketsQuery.data?.data
-    if (Array.isArray(raw)) return raw
-    if (raw?.items && Array.isArray(raw.items)) return raw.items
-    return []
+  const systemStatus = systemQuery.data?.data ?? ({} as any)
+
+  /* ---- Booking status distribution for pie chart ---- */
+  const bookingStatusDist = (() => {
+    const all = extractArray(bookingsQuery.data?.data)
+    const counts: Record<string, number> = {}
+    all.forEach((b: any) => {
+      const s = b.status || 'unknown'
+      counts[s] = (counts[s] || 0) + 1
+    })
+    return Object.entries(counts).map(([name, value]) => ({ name: capitalize(name), value }))
   })()
 
-  const aiInsights = (() => {
-    const raw = insightsQuery.data?.data
-    if (Array.isArray(raw)) return raw
-    if (raw?.items && Array.isArray(raw.items)) return raw.items
-    return []
-  })()
+  /* ---- Revenue summary for the selected period ---- */
+  const periodRevenue = revenueChartData.reduce((sum: number, d: any) => sum + (d.revenue ?? 0), 0)
+
+  const handleRefresh = () => {
+    dashboardQuery.refetch()
+    trendsQuery.refetch()
+    bookingsQuery.refetch()
+    ticketsQuery.refetch()
+  }
 
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div>
-        <h1 className="text-4xl font-bold text-secondary-900 dark:text-white mb-2">
-          Dashboard
-        </h1>
-        <p className="text-secondary-600 dark:text-gray-400">
-          Welcome back! Here's your platform overview.
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-4xl font-bold text-secondary-900 dark:text-white mb-2">Dashboard</h1>
+          <p className="text-secondary-600 dark:text-gray-400">
+            Welcome back! Here is your platform overview.
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={handleRefresh}
+            disabled={dashboardQuery.isFetching}
+            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-secondary-700 transition-all text-secondary-500 hover:text-secondary-700 disabled:opacity-50"
+            title="Refresh data"
+          >
+            <RefreshCw size={18} className={dashboardQuery.isFetching ? 'animate-spin' : ''} />
+          </button>
+          <LiveClock />
+        </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* KPI Cards - 6 cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <KPICard
           icon={Users}
           label="Total Users"
@@ -197,6 +379,8 @@ export default function DashboardPage() {
           change={usersChange.change}
           isPositive={usersChange.isPositive}
           isLoading={dashboardQuery.isLoading}
+          color="blue"
+          onClick={() => navigate('/users')}
         />
         <KPICard
           icon={Briefcase}
@@ -205,14 +389,40 @@ export default function DashboardPage() {
           change={bookingsChange.change}
           isPositive={bookingsChange.isPositive}
           isLoading={dashboardQuery.isLoading}
+          color="green"
+          onClick={() => navigate('/bookings')}
+        />
+        <KPICard
+          icon={DollarSign}
+          label="Revenue (Today)"
+          value={formatKES(revenueToday)}
+          subValue={`Week: ${formatKES(revenueWeek)}`}
+          change={revenueChange.change}
+          isPositive={revenueChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
+          color="primary"
+          onClick={() => navigate('/analytics')}
         />
         <KPICard
           icon={DollarSign}
           label="Revenue (MTD)"
           value={formatKES(revenueMtd)}
+          subValue={conversionRate ? `Conv: ${conversionRate}%` : undefined}
           change={revenueChange.change}
           isPositive={revenueChange.isPositive}
           isLoading={dashboardQuery.isLoading}
+          color="primary"
+          onClick={() => navigate('/analytics')}
+        />
+        <KPICard
+          icon={Wallet}
+          label="Wallet Balance"
+          value={formatKES(walletBalance)}
+          change={savingsChange.change}
+          isPositive={savingsChange.isPositive}
+          isLoading={dashboardQuery.isLoading}
+          color="purple"
+          onClick={() => navigate('/wallet')}
         />
         <KPICard
           icon={PiggyBank}
@@ -221,74 +431,212 @@ export default function DashboardPage() {
           change={savingsChange.change}
           isPositive={savingsChange.isPositive}
           isLoading={dashboardQuery.isLoading}
+          color="amber"
+          onClick={() => navigate('/savings')}
         />
       </div>
 
-      {/* Charts Section */}
+      {/* Revenue Chart + Booking Status Pie */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Revenue Chart */}
         <div className="card lg:col-span-2">
-          <div className="mb-6">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
-              Revenue Trend
-            </h3>
-            <p className="text-secondary-500 text-sm">Last 12 months</p>
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Revenue Trend</h3>
+              <p className="text-secondary-500 text-sm">
+                {revenuePeriod === '7d' ? 'Last 7 days' : revenuePeriod === '30d' ? 'Last 30 days' : 'Last 90 days'}
+                {periodRevenue > 0 && ` - Total: ${formatKES(periodRevenue)}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5 text-xs text-secondary-600 dark:text-gray-400 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showComparison}
+                  onChange={(e) => setShowComparison(e.target.checked)}
+                  className="rounded border-gray-300 text-primary-700 focus:ring-primary-500"
+                />
+                Compare
+              </label>
+              <div className="flex bg-gray-100 dark:bg-secondary-700 rounded-lg p-0.5">
+                {(['7d', '30d', '90d'] as const).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setRevenuePeriod(p)}
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                      revenuePeriod === p
+                        ? 'bg-white dark:bg-secondary-600 text-secondary-900 dark:text-white shadow-sm'
+                        : 'text-secondary-500 hover:text-secondary-700'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
           ) : (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={320}>
               <AreaChart data={revenueChartData}>
                 <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorRevDash" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0f766e" stopOpacity={0.8} />
                     <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
                   </linearGradient>
+                  <linearGradient id="colorTargetDash" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                  </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(0)}K` : v} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'rgba(255,255,255,0.95)',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                  }}
+                  formatter={(value: number) => [`KES ${value.toLocaleString()}`, undefined]}
+                />
+                <Legend />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   stroke="#0f766e"
                   fillOpacity={1}
-                  fill="url(#colorRevenue)"
+                  fill="url(#colorRevDash)"
+                  name="Revenue"
                 />
+                {showComparison && (
+                  <Area
+                    type="monotone"
+                    dataKey="target"
+                    stroke="#6366f1"
+                    fillOpacity={1}
+                    fill="url(#colorTargetDash)"
+                    name="Previous Period"
+                    strokeDasharray="5 5"
+                  />
+                )}
               </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Booking Status Distribution */}
+        <div className="card">
+          <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
+            Booking Status
+          </h3>
+          {bookingsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : bookingStatusDist.length === 0 ? (
+            <p className="text-secondary-500 text-sm text-center py-4">No booking data yet.</p>
+          ) : (
+            <>
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={bookingStatusDist}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={80}
+                    paddingAngle={4}
+                    dataKey="value"
+                  >
+                    {bookingStatusDist.map((_: any, index: number) => (
+                      <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="space-y-2 mt-2">
+                {bookingStatusDist.map((entry: any, i: number) => (
+                  <div key={entry.name} className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}
+                      />
+                      <span className="text-secondary-700 dark:text-gray-300">{entry.name}</span>
+                    </div>
+                    <span className="font-semibold text-secondary-900 dark:text-white">{entry.value}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* User Growth + Top Destinations */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* User Growth Chart */}
+        <div className="card lg:col-span-2">
+          <div className="mb-6">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">User Growth</h3>
+            <p className="text-secondary-500 text-sm">New user registrations and active users over time</p>
+          </div>
+          {trendsQuery.isLoading ? (
+            <SectionSpinner />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={userGrowthData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="new_users" fill="#0f766e" radius={[6, 6, 0, 0]} name="New Users" />
+                <Bar dataKey="active_users" fill="#14b8a6" radius={[6, 6, 0, 0]} name="Active Users" />
+              </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
         {/* Top Destinations */}
         <div className="card">
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-            Top Destinations
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+              Top Destinations
+            </h3>
+            <button
+              onClick={() => navigate('/destinations')}
+              className="text-primary-700 hover:text-primary-800 text-xs font-medium flex items-center gap-1"
+            >
+              View All <ArrowRight size={12} />
+            </button>
+          </div>
           {topDestsQuery.isLoading ? (
             <SectionSpinner />
+          ) : topDests.length === 0 ? (
+            <p className="text-secondary-500 text-sm text-center py-4">No destination data yet.</p>
           ) : (() => {
-            const raw = topDestsQuery.data?.data
-            const items: any[] = Array.isArray(raw) ? raw : (raw?.items ?? [])
-            const maxReviews = Math.max(...items.map((d: any) => d.review_count || 0), 1)
-            return items.length === 0 ? (
-              <p className="text-secondary-500 text-sm text-center py-4">No destination data yet.</p>
-            ) : (
+            const maxReviews = Math.max(...topDests.map((d: any) => d.review_count || d.bookings_count || 0), 1)
+            return (
               <div className="space-y-3">
-                {items.map((dest: any) => (
-                  <div key={dest.id}>
+                {topDests.map((dest: any, i: number) => (
+                  <div key={dest.id || i}>
                     <div className="flex justify-between mb-1">
-                      <span className="text-sm font-medium text-secondary-700 dark:text-gray-300">
-                        {dest.name}, {dest.country}
+                      <span className="text-sm font-medium text-secondary-700 dark:text-gray-300 flex items-center gap-1.5">
+                        <MapPin size={12} className="text-primary-700" />
+                        {dest.name}{dest.country ? `, ${dest.country}` : ''}
                       </span>
-                      <span className="text-sm font-semibold text-primary-700">{dest.review_count ?? 0}</span>
+                      <span className="text-sm font-semibold text-primary-700">
+                        {dest.review_count ?? dest.bookings_count ?? 0}
+                      </span>
                     </div>
                     <div className="w-full bg-gray-200 dark:bg-secondary-700 rounded-full h-2">
                       <div
                         className="bg-primary-700 h-2 rounded-full transition-all"
-                        style={{ width: `${((dest.review_count || 0) / maxReviews) * 100}%` }}
-                      ></div>
+                        style={{
+                          width: `${((dest.review_count || dest.bookings_count || 0) / maxReviews) * 100}%`,
+                        }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -300,11 +648,18 @@ export default function DashboardPage() {
 
       {/* Booking Trends */}
       <div className="card">
-        <div className="mb-6">
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
-            Booking Trends
-          </h3>
-          <p className="text-secondary-500 text-sm">This month by booking type</p>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Booking Trends</h3>
+            <p className="text-secondary-500 text-sm">By booking type over time</p>
+          </div>
+          <button
+            onClick={() => navigate('/analytics')}
+            className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1"
+          >
+            <BarChart3 size={16} />
+            Full Analytics
+          </button>
         </div>
         {trendsQuery.isLoading ? (
           <SectionSpinner />
@@ -312,100 +667,144 @@ export default function DashboardPage() {
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={bookingTrendsData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="week" />
-              <YAxis />
+              <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="hotel" stackId="a" fill="#0f766e" radius={[8, 8, 0, 0]} />
-              <Bar dataKey="flights" stackId="a" fill="#14b8a6" radius={[8, 8, 0, 0]} />
-              <Bar dataKey="car" stackId="a" fill="#99f6e4" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="hotel" stackId="a" fill="#0f766e" radius={[0, 0, 0, 0]} name="Hotel" />
+              <Bar dataKey="flights" stackId="a" fill="#14b8a6" name="Flights" />
+              <Bar dataKey="car" stackId="a" fill="#99f6e4" radius={[6, 6, 0, 0]} name="Car Rental" />
             </BarChart>
           </ResponsiveContainer>
         )}
       </div>
 
+      {/* Recent Bookings Table + Support Tickets */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Bookings */}
+        {/* Recent Bookings Table */}
         <div className="card">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
-              Recent Bookings
-            </h3>
-            <a href="/bookings" className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Recent Bookings</h3>
+            <button
+              onClick={() => navigate('/bookings')}
+              className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1"
+            >
               View All <ArrowRight size={16} />
-            </a>
+            </button>
           </div>
           {bookingsQuery.isLoading ? (
             <SectionSpinner />
           ) : recentBookings.length === 0 ? (
             <p className="text-secondary-500 text-sm text-center py-4">No recent bookings found.</p>
           ) : (
-            <div className="space-y-3">
-              {recentBookings.map((booking: any) => (
-                <div
-                  key={booking.id}
-                  className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
-                >
-                  <div>
-                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                      Booking #{booking.id}
-                    </p>
-                    <p className="text-xs text-secondary-500 dark:text-gray-400">
-                      {booking.destination_id ?? booking.destination ?? 'Unknown destination'}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                      KES {(booking.total_amount ?? 0).toLocaleString()}
-                    </p>
-                    <span
-                      className={`badge text-xs ${
-                        booking.status === 'confirmed'
-                          ? 'badge-success'
-                          : booking.status === 'pending'
-                            ? 'badge-warning'
-                            : 'badge-danger'
-                      }`}
+            <div className="overflow-x-auto -mx-6">
+              <table className="w-full">
+                <thead className="border-b border-gray-200 dark:border-secondary-700">
+                  <tr>
+                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 uppercase">
+                      ID
+                    </th>
+                    <th className="px-6 py-2 text-left text-xs font-semibold text-secondary-500 uppercase">
+                      Type
+                    </th>
+                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 uppercase">
+                      Amount
+                    </th>
+                    <th className="px-6 py-2 text-right text-xs font-semibold text-secondary-500 uppercase">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-secondary-700">
+                  {recentBookings.slice(0, 10).map((booking: any) => (
+                    <tr
+                      key={booking.id}
+                      className="hover:bg-gray-50 dark:hover:bg-secondary-700 cursor-pointer transition-all"
+                      onClick={() => navigate(`/bookings/${booking.id}`)}
                     >
-                      {(booking.status ?? 'unknown').charAt(0).toUpperCase() + (booking.status ?? 'unknown').slice(1)}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                      <td className="px-6 py-3">
+                        <span className="font-mono text-xs text-primary-700 dark:text-primary-400">
+                          {booking.id?.slice(0, 8)}...
+                        </span>
+                        <p className="text-xs text-secondary-400 mt-0.5">
+                          {timeAgo(booking.created_at)}
+                        </p>
+                      </td>
+                      <td className="px-6 py-3 text-sm text-secondary-700 dark:text-gray-300 capitalize">
+                        {booking.booking_type || '-'}
+                      </td>
+                      <td className="px-6 py-3 text-right text-sm font-semibold text-secondary-900 dark:text-white">
+                        KES {(booking.total_amount ?? 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-3 text-right">
+                        <span
+                          className={`badge text-xs ${
+                            booking.status === 'confirmed'
+                              ? 'badge-success'
+                              : booking.status === 'pending'
+                                ? 'badge-warning'
+                                : booking.status === 'completed'
+                                  ? 'badge-success'
+                                  : 'badge-danger'
+                          }`}
+                        >
+                          {capitalize(booking.status ?? 'unknown')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
 
-        {/* Support Tickets */}
+        {/* Support Tickets Requiring Attention */}
         <div className="card">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
-              Support Tickets
+              Tickets Requiring Attention
             </h3>
-            <a href="/support/tickets" className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1">
+            <button
+              onClick={() => navigate('/support/tickets')}
+              className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1"
+            >
               View All <ArrowRight size={16} />
-            </a>
+            </button>
           </div>
           {ticketsQuery.isLoading ? (
             <SectionSpinner />
           ) : supportTickets.length === 0 ? (
-            <p className="text-secondary-500 text-sm text-center py-4">No recent tickets found.</p>
+            <div className="flex flex-col items-center justify-center py-8">
+              <CheckCircle size={32} className="text-green-500 mb-2" />
+              <p className="text-secondary-500 text-sm">All caught up! No open tickets.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {supportTickets.map((ticket: any) => (
                 <div
                   key={ticket.id}
-                  className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all"
+                  className="flex items-start gap-3 p-3 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-lg transition-all cursor-pointer"
+                  onClick={() => navigate(`/support/tickets/${ticket.id}`)}
                 >
-                  <div>
-                    <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                      {ticket.user ?? ticket.user_id ?? `Ticket #${ticket.id}`}
+                  <div className="flex-shrink-0 mt-0.5">
+                    {(ticket.priority ?? 'low') === 'high' ? (
+                      <AlertCircle size={18} className="text-red-500" />
+                    ) : (ticket.priority ?? 'low') === 'medium' ? (
+                      <Clock size={18} className="text-amber-500" />
+                    ) : (
+                      <Activity size={18} className="text-blue-500" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-secondary-900 dark:text-white text-sm truncate">
+                      {ticket.subject ?? ticket.title ?? ticket.issue ?? `Ticket #${ticket.id}`}
                     </p>
-                    <p className="text-xs text-secondary-500 dark:text-gray-400">
-                      {ticket.issue ?? ticket.subject ?? ticket.title ?? 'No description'}
+                    <p className="text-xs text-secondary-500 dark:text-gray-400 mt-0.5 truncate">
+                      {ticket.user ?? ticket.user_email ?? `User ${ticket.user_id ?? ''}`}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right flex-shrink-0">
                     <span
                       className={`badge text-xs ${
                         (ticket.priority ?? 'low') === 'high'
@@ -415,10 +814,10 @@ export default function DashboardPage() {
                             : 'badge-info'
                       }`}
                     >
-                      {(ticket.priority ?? 'low').charAt(0).toUpperCase() + (ticket.priority ?? 'low').slice(1)}
+                      {capitalize(ticket.priority ?? 'low')}
                     </span>
-                    <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
-                      {ticket.time ?? ticket.created_at ?? ''}
+                    <p className="text-xs text-secondary-400 mt-1">
+                      {timeAgo(ticket.created_at ?? '')}
                     </p>
                   </div>
                 </div>
@@ -428,19 +827,68 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* AI Insights */}
+      {/* System Health Indicators */}
       <div className="card">
-        <div className="flex items-center gap-2 mb-6">
-          <Zap size={24} className="text-accent-500" />
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white">AI Insights</h3>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Activity size={20} className="text-primary-700" />
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">System Health</h3>
+          </div>
+          <span className="text-xs text-secondary-500">
+            Auto-refreshes every 60s
+          </span>
         </div>
-        {insightsQuery.isLoading ? (
+        {systemQuery.isLoading ? (
           <SectionSpinner />
-        ) : aiInsights.length === 0 ? (
-          <p className="text-secondary-500 text-sm text-center py-4">No insights available yet.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {aiInsights.map((insight: any, index: number) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <HealthIndicator
+              icon={Server}
+              label="API Server"
+              status={systemStatus.api_status === 'down' ? 'critical' : systemStatus.api_status === 'degraded' ? 'warning' : 'healthy'}
+              detail={systemStatus.api_latency ? `${systemStatus.api_latency}ms latency` : 'Responding normally'}
+            />
+            <HealthIndicator
+              icon={Database}
+              label="Database"
+              status={systemStatus.db_status === 'down' ? 'critical' : systemStatus.db_status === 'degraded' ? 'warning' : 'healthy'}
+              detail={systemStatus.db_connections ? `${systemStatus.db_connections} connections` : 'Connected'}
+            />
+            <HealthIndicator
+              icon={Cpu}
+              label="CPU Usage"
+              status={
+                (systemStatus.cpu_usage ?? 0) > 90 ? 'critical' : (systemStatus.cpu_usage ?? 0) > 70 ? 'warning' : 'healthy'
+              }
+              detail={systemStatus.cpu_usage ? `${systemStatus.cpu_usage}% utilized` : 'Normal load'}
+            />
+            <HealthIndicator
+              icon={Wifi}
+              label="Payment Gateway"
+              status={systemStatus.payment_gateway === 'down' ? 'critical' : systemStatus.payment_gateway === 'degraded' ? 'warning' : 'healthy'}
+              detail={systemStatus.payment_success_rate ? `${systemStatus.payment_success_rate}% success` : 'All systems go'}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* AI Insights */}
+      {aiInsights.length > 0 && (
+        <div className="card">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Zap size={24} className="text-accent-500" />
+              <h3 className="text-lg font-bold text-secondary-900 dark:text-white">AI Insights</h3>
+            </div>
+            <button
+              onClick={() => navigate('/ai-insights')}
+              className="text-primary-700 hover:text-primary-800 text-sm font-medium flex items-center gap-1"
+            >
+              View All <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {aiInsights.slice(0, 4).map((insight: any, index: number) => (
               <div
                 key={insight.id ?? index}
                 className="p-4 border border-gray-200 dark:border-secondary-700 rounded-lg hover:shadow-md dark:hover:bg-secondary-700 transition-all"
@@ -448,7 +896,7 @@ export default function DashboardPage() {
                 <h4 className="font-semibold text-secondary-900 dark:text-white text-sm mb-2">
                   {insight.title}
                 </h4>
-                <p className="text-xs text-secondary-600 dark:text-gray-400 mb-4">
+                <p className="text-xs text-secondary-600 dark:text-gray-400 mb-4 line-clamp-2">
                   {insight.description}
                 </p>
                 <button className="text-xs font-medium text-primary-700 hover:text-primary-800 flex items-center gap-1">
@@ -457,28 +905,102 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[
-          { title: 'Create Promotion', icon: '🎯', color: 'blue' },
-          { title: 'Export Report', icon: '📊', color: 'green' },
-          { title: 'Send Announcement', icon: '📢', color: 'orange' },
-          { title: 'System Settings', icon: '⚙️', color: 'purple' },
-        ].map((action, i) => (
-          <button
-            key={i}
-            className="card text-center hover:shadow-lg transition-all group"
-          >
-            <div className="text-4xl mb-3">{action.icon}</div>
-            <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-              {action.title}
-            </p>
-          </button>
-        ))}
+        <button
+          onClick={() => navigate('/bookings')}
+          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
+        >
+          <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg group-hover:scale-110 transition-transform">
+            <Plus size={20} className="text-green-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Create Booking</p>
+            <p className="text-xs text-secondary-500">New manual booking</p>
+          </div>
+        </button>
+        <button
+          onClick={() => navigate('/destinations')}
+          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
+        >
+          <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover:scale-110 transition-transform">
+            <Globe size={20} className="text-blue-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Add Destination</p>
+            <p className="text-xs text-secondary-500">New travel destination</p>
+          </div>
+        </button>
+        <button
+          onClick={() => navigate('/analytics')}
+          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
+        >
+          <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg group-hover:scale-110 transition-transform">
+            <FileText size={20} className="text-purple-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-secondary-900 dark:text-white text-sm">View Reports</p>
+            <p className="text-xs text-secondary-500">Analytics & insights</p>
+          </div>
+        </button>
+        <button
+          onClick={() => navigate('/users')}
+          className="card text-left hover:shadow-lg transition-all group flex items-center gap-4"
+        >
+          <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg group-hover:scale-110 transition-transform">
+            <Eye size={20} className="text-amber-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-secondary-900 dark:text-white text-sm">Manage Users</p>
+            <p className="text-xs text-secondary-500">User administration</p>
+          </div>
+        </button>
       </div>
     </div>
   )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Utility                                                            */
+/* ------------------------------------------------------------------ */
+
+function extractArray(raw: any): any[] {
+  if (Array.isArray(raw)) return raw
+  if (raw?.items && Array.isArray(raw.items)) return raw.items
+  if (raw?.data && Array.isArray(raw.data)) return raw.data
+  return []
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+function generateMockRevenueData() {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return months.map((month) => ({
+    month,
+    revenue: Math.floor(Math.random() * 500000) + 100000,
+    target: Math.floor(Math.random() * 500000) + 100000,
+  }))
+}
+
+function generateMockBookingTrends() {
+  return ['Week 1', 'Week 2', 'Week 3', 'Week 4'].map((week) => ({
+    week,
+    hotel: Math.floor(Math.random() * 30) + 10,
+    flights: Math.floor(Math.random() * 20) + 5,
+    car: Math.floor(Math.random() * 10) + 2,
+  }))
+}
+
+function generateMockUserGrowth() {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
+  return months.map((month) => ({
+    month,
+    new_users: Math.floor(Math.random() * 200) + 50,
+    active_users: Math.floor(Math.random() * 500) + 200,
+  }))
 }

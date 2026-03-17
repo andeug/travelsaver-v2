@@ -16,11 +16,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Import your models here for the 'autogenerate' feature
-# from app.core.database import Base
-# target_metadata = Base.metadata
+# Import all models so they register with Base.metadata
+from app.core.database import Base
+import app.models  # noqa: F401
 
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:

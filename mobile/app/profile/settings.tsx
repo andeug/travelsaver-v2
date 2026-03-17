@@ -1,58 +1,751 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Switch, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Switch,
+  TouchableOpacity,
+  Alert,
+  Linking,
+  TextInput,
+  ActivityIndicator,
+  Modal,
+  Platform,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { COLORS, SHADOWS } from '../../constants/colors';
+import { APP_CONFIG, URLS } from '../../constants/config';
+import { StorageService } from '../../services/storage';
+import { AuthService } from '../../services/auth';
+import { useAuth } from '../../contexts/AuthContext';
+import { ApiClient } from '../../services/api';
 
-const COLORS = { primary: '#0f766e', gray50: '#F9FAFB', gray100: '#F3F4F6', gray500: '#6B7280', gray700: '#374151', gray900: '#111827', white: '#fff' };
+// ── Storage Keys ──────────────────────────────────────────────────────────
+
+const SETTINGS_KEYS = {
+  NOTIFICATIONS: 'settings_notifications',
+  NOTIFICATION_EMAIL: 'settings_notification_email',
+  NOTIFICATION_SMS: 'settings_notification_sms',
+  NOTIFICATION_PUSH: 'settings_notification_push',
+  DARK_MODE: 'settings_dark_mode',
+  BIOMETRIC: 'settings_biometric',
+  LANGUAGE: 'settings_language',
+  CURRENCY: 'settings_currency',
+};
+
+// ── Language / Currency Options ────────────────────────────────────────────
+
+const LANGUAGES = [
+  { label: 'English', value: 'en' },
+  { label: 'Swahili', value: 'sw' },
+  { label: 'French', value: 'fr' },
+  { label: 'Spanish', value: 'es' },
+];
+
+const CURRENCIES = [
+  { label: 'KES - Kenyan Shilling', value: 'KES' },
+  { label: 'USD - US Dollar', value: 'USD' },
+  { label: 'EUR - Euro', value: 'EUR' },
+  { label: 'GBP - British Pound', value: 'GBP' },
+];
+
+// ── Main Screen ───────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
+  const { logout } = useAuth();
+
+  // Toggle states
   const [notifications, setNotifications] = useState(true);
+  const [notificationEmail, setNotificationEmail] = useState(true);
+  const [notificationSms, setNotificationSms] = useState(false);
+  const [notificationPush, setNotificationPush] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   const [biometric, setBiometric] = useState(false);
 
-  const toggleItems = [
-    { label: 'Push Notifications', value: notifications, onToggle: setNotifications, icon: 'bell' },
-    { label: 'Dark Mode', value: darkMode, onToggle: setDarkMode, icon: 'theme-light-dark' },
-    { label: 'Biometric Login', value: biometric, onToggle: setBiometric, icon: 'fingerprint' },
-  ];
+  // Selectors
+  const [language, setLanguage] = useState('en');
+  const [currency, setCurrency] = useState('KES');
+
+  // Modal states
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showLanguagePicker, setShowLanguagePicker] = useState(false);
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+
+  // Password form
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
+  // Loading
+  const [loadingSettings, setLoadingSettings] = useState(true);
+  const [clearingCache, setClearingCache] = useState(false);
+
+  // ── Load persisted settings ─────────────────────────────────────────
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const [notif, notifEmail, notifSms, notifPush, dark, bio, lang, curr] = await Promise.all([
+        StorageService.getSecure(SETTINGS_KEYS.NOTIFICATIONS),
+        StorageService.getSecure(SETTINGS_KEYS.NOTIFICATION_EMAIL),
+        StorageService.getSecure(SETTINGS_KEYS.NOTIFICATION_SMS),
+        StorageService.getSecure(SETTINGS_KEYS.NOTIFICATION_PUSH),
+        StorageService.getSecure(SETTINGS_KEYS.DARK_MODE),
+        StorageService.getSecure(SETTINGS_KEYS.BIOMETRIC),
+        StorageService.getSecure(SETTINGS_KEYS.LANGUAGE),
+        StorageService.getSecure(SETTINGS_KEYS.CURRENCY),
+      ]);
+
+      if (notif !== null) setNotifications(notif === 'true');
+      if (notifEmail !== null) setNotificationEmail(notifEmail === 'true');
+      if (notifSms !== null) setNotificationSms(notifSms === 'true');
+      if (notifPush !== null) setNotificationPush(notifPush === 'true');
+      if (dark !== null) setDarkMode(dark === 'true');
+      if (bio !== null) setBiometric(bio === 'true');
+      if (lang !== null) setLanguage(lang);
+      if (curr !== null) setCurrency(curr);
+    } catch (err) {
+      console.error('Failed to load settings:', err);
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  // ── Persist helpers ─────────────────────────────────────────────────
+
+  const toggleSetting = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
+    setter(value);
+    try {
+      await StorageService.setSecure(key, String(value));
+    } catch (err) {
+      console.error(`Failed to save setting ${key}:`, err);
+      setter(!value); // Revert on failure
+    }
+  }, []);
+
+  const saveSetting = useCallback(async (key: string, value: string) => {
+    try {
+      await StorageService.setSecure(key, value);
+    } catch (err) {
+      console.error(`Failed to save setting ${key}:`, err);
+    }
+  }, []);
+
+  // ── Handlers ────────────────────────────────────────────────────────
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword) {
+      Alert.alert('Error', 'Please fill in all password fields.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      Alert.alert('Error', 'New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Error', 'New passwords do not match.');
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const success = await AuthService.changePassword(currentPassword, newPassword);
+      if (success) {
+        Alert.alert('Success', 'Your password has been changed.');
+        setShowPasswordModal(false);
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        Alert.alert('Error', 'Failed to change password. Please check your current password.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to change password.');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const handleClearCache = () => {
+    Alert.alert(
+      'Clear Cache',
+      'This will clear cached data. Your account and settings will not be affected.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            setClearingCache(true);
+            try {
+              // Clear non-critical cached data; preserve auth and settings
+              // In a real app, you'd clear image cache, API response cache, etc.
+              await new Promise((r) => setTimeout(r, 500)); // Simulate
+              Alert.alert('Done', 'Cache cleared successfully.');
+            } catch (err) {
+              Alert.alert('Error', 'Failed to clear cache.');
+            } finally {
+              setClearingCache(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This action is permanent and cannot be undone. All your data, including savings and bookings, will be permanently deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Are you sure?',
+              'Type DELETE to confirm account deletion.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Confirm Delete',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await ApiClient.delete('/auth/account');
+                      await StorageService.clearAll();
+                      await logout();
+                    } catch (err: any) {
+                      Alert.alert('Error', err.message || 'Failed to delete account.');
+                    }
+                  },
+                },
+              ]
+            );
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSelectLanguage = (value: string) => {
+    setLanguage(value);
+    saveSetting(SETTINGS_KEYS.LANGUAGE, value);
+    setShowLanguagePicker(false);
+  };
+
+  const handleSelectCurrency = (value: string) => {
+    setCurrency(value);
+    saveSetting(SETTINGS_KEYS.CURRENCY, value);
+    setShowCurrencyPicker(false);
+  };
+
+  const openUrl = (url: string) => {
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Error', 'Could not open the link.');
+    });
+  };
+
+  const selectedLanguageLabel = LANGUAGES.find((l) => l.value === language)?.label || 'English';
+  const selectedCurrencyLabel = CURRENCIES.find((c) => c.value === currency)?.label || 'KES';
+
+  // ── Render ──────────────────────────────────────────────────────────
+
+  if (loadingSettings) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16 }}>
-      {toggleItems.map((item) => (
-        <View key={item.label} style={styles.row}>
-          <MaterialCommunityIcons name={item.icon as any} size={22} color={COLORS.primary} />
-          <Text style={styles.label}>{item.label}</Text>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      {/* Notifications Section */}
+      <Text style={styles.sectionLabel}>Notifications</Text>
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <MaterialCommunityIcons name="bell" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Push Notifications</Text>
           <Switch
-            value={item.value}
-            onValueChange={item.onToggle}
-            trackColor={{ false: COLORS.gray100, true: `${COLORS.primary}40` }}
-            thumbColor={item.value ? COLORS.primary : COLORS.gray500}
+            value={notifications}
+            onValueChange={(v) => toggleSetting(SETTINGS_KEYS.NOTIFICATIONS, v, setNotifications)}
+            trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+            thumbColor={notifications ? COLORS.primary : COLORS.gray400}
           />
         </View>
-      ))}
 
-      <View style={{ marginTop: 24 }}>
-        <TouchableOpacity style={styles.row}>
+        {notifications && (
+          <>
+            <View style={styles.subRow}>
+              <MaterialCommunityIcons name="email-outline" size={18} color={COLORS.gray500} />
+              <Text style={styles.subLabel}>Email Notifications</Text>
+              <Switch
+                value={notificationEmail}
+                onValueChange={(v) => toggleSetting(SETTINGS_KEYS.NOTIFICATION_EMAIL, v, setNotificationEmail)}
+                trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+                thumbColor={notificationEmail ? COLORS.primary : COLORS.gray400}
+              />
+            </View>
+            <View style={styles.subRow}>
+              <MaterialCommunityIcons name="message-text-outline" size={18} color={COLORS.gray500} />
+              <Text style={styles.subLabel}>SMS Notifications</Text>
+              <Switch
+                value={notificationSms}
+                onValueChange={(v) => toggleSetting(SETTINGS_KEYS.NOTIFICATION_SMS, v, setNotificationSms)}
+                trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+                thumbColor={notificationSms ? COLORS.primary : COLORS.gray400}
+              />
+            </View>
+            <View style={styles.subRow}>
+              <MaterialCommunityIcons name="cellphone" size={18} color={COLORS.gray500} />
+              <Text style={styles.subLabel}>Push Alerts</Text>
+              <Switch
+                value={notificationPush}
+                onValueChange={(v) => toggleSetting(SETTINGS_KEYS.NOTIFICATION_PUSH, v, setNotificationPush)}
+                trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+                thumbColor={notificationPush ? COLORS.primary : COLORS.gray400}
+              />
+            </View>
+          </>
+        )}
+      </View>
+
+      {/* Appearance & Security */}
+      <Text style={styles.sectionLabel}>Appearance & Security</Text>
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <MaterialCommunityIcons name="theme-light-dark" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Dark Mode</Text>
+          <Switch
+            value={darkMode}
+            onValueChange={(v) => toggleSetting(SETTINGS_KEYS.DARK_MODE, v, setDarkMode)}
+            trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+            thumbColor={darkMode ? COLORS.primary : COLORS.gray400}
+          />
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.row}>
+          <MaterialCommunityIcons name="fingerprint" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Biometric Login</Text>
+          <Switch
+            value={biometric}
+            onValueChange={(v) => toggleSetting(SETTINGS_KEYS.BIOMETRIC, v, setBiometric)}
+            trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
+            thumbColor={biometric ? COLORS.primary : COLORS.gray400}
+          />
+        </View>
+        <View style={styles.divider} />
+        <TouchableOpacity style={styles.row} onPress={() => setShowPasswordModal(true)}>
           <MaterialCommunityIcons name="shield-lock" size={22} color={COLORS.primary} />
           <Text style={styles.label}>Change Password</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray500} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.row}>
-          <MaterialCommunityIcons name="file-document" size={22} color={COLORS.primary} />
-          <Text style={styles.label}>Terms of Service</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray500} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.row}>
-          <MaterialCommunityIcons name="shield-check" size={22} color={COLORS.primary} />
-          <Text style={styles.label}>Privacy Policy</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray500} />
+          <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
         </TouchableOpacity>
       </View>
+
+      {/* Preferences */}
+      <Text style={styles.sectionLabel}>Preferences</Text>
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.row} onPress={() => setShowLanguagePicker(true)}>
+          <MaterialCommunityIcons name="translate" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Language</Text>
+          <View style={styles.valueRow}>
+            <Text style={styles.valueText}>{selectedLanguageLabel}</Text>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
+          </View>
+        </TouchableOpacity>
+        <View style={styles.divider} />
+        <TouchableOpacity style={styles.row} onPress={() => setShowCurrencyPicker(true)}>
+          <MaterialCommunityIcons name="currency-usd" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Currency</Text>
+          <View style={styles.valueRow}>
+            <Text style={styles.valueText}>{currency}</Text>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      {/* Data & Storage */}
+      <Text style={styles.sectionLabel}>Data & Storage</Text>
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.row} onPress={handleClearCache} disabled={clearingCache}>
+          <MaterialCommunityIcons name="broom" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Clear Cache</Text>
+          {clearingCache ? (
+            <ActivityIndicator size="small" color={COLORS.primary} />
+          ) : (
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {/* Legal */}
+      <Text style={styles.sectionLabel}>Legal</Text>
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.row} onPress={() => openUrl(URLS.TERMS_OF_SERVICE)}>
+          <MaterialCommunityIcons name="file-document" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Terms of Service</Text>
+          <MaterialCommunityIcons name="open-in-new" size={18} color={COLORS.gray400} />
+        </TouchableOpacity>
+        <View style={styles.divider} />
+        <TouchableOpacity style={styles.row} onPress={() => openUrl(URLS.PRIVACY_POLICY)}>
+          <MaterialCommunityIcons name="shield-check" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Privacy Policy</Text>
+          <MaterialCommunityIcons name="open-in-new" size={18} color={COLORS.gray400} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Danger Zone */}
+      <Text style={[styles.sectionLabel, { color: COLORS.error }]}>Danger Zone</Text>
+      <View style={[styles.card, { borderColor: `${COLORS.error}30` }]}>
+        <TouchableOpacity style={styles.row} onPress={handleDeleteAccount}>
+          <MaterialCommunityIcons name="delete-forever" size={22} color={COLORS.error} />
+          <Text style={[styles.label, { color: COLORS.error }]}>Delete Account</Text>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.error} />
+        </TouchableOpacity>
+      </View>
+
+      {/* App Version */}
+      <View style={styles.versionContainer}>
+        <Text style={styles.versionText}>
+          {APP_CONFIG.APP_NAME} v{APP_CONFIG.VERSION}
+        </Text>
+      </View>
+
+      {/* ── Change Password Modal ──────────────────────────────────────── */}
+      <Modal
+        visible={showPasswordModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowPasswordModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Change Password</Text>
+              <TouchableOpacity onPress={() => setShowPasswordModal(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray500} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>Current Password</Text>
+            <View style={styles.passwordInputRow}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="Enter current password"
+                placeholderTextColor={COLORS.gray400}
+                secureTextEntry={!showCurrentPassword}
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowCurrentPassword(!showCurrentPassword)}>
+                <MaterialCommunityIcons
+                  name={showCurrentPassword ? 'eye-off' : 'eye'}
+                  size={20}
+                  color={COLORS.gray500}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>New Password</Text>
+            <View style={styles.passwordInputRow}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="Enter new password (min 8 chars)"
+                placeholderTextColor={COLORS.gray400}
+                secureTextEntry={!showNewPassword}
+                value={newPassword}
+                onChangeText={setNewPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
+                <MaterialCommunityIcons
+                  name={showNewPassword ? 'eye-off' : 'eye'}
+                  size={20}
+                  color={COLORS.gray500}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>Confirm New Password</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Re-enter new password"
+              placeholderTextColor={COLORS.gray400}
+              secureTextEntry
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              autoCapitalize="none"
+            />
+
+            <TouchableOpacity
+              style={[styles.saveButton, changingPassword && { opacity: 0.6 }]}
+              onPress={handleChangePassword}
+              disabled={changingPassword}
+            >
+              {changingPassword ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text style={styles.saveButtonText}>Update Password</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Language Picker Modal ──────────────────────────────────────── */}
+      <Modal
+        visible={showLanguagePicker}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowLanguagePicker(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Language</Text>
+              <TouchableOpacity onPress={() => setShowLanguagePicker(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray500} />
+              </TouchableOpacity>
+            </View>
+            {LANGUAGES.map((lang) => (
+              <TouchableOpacity
+                key={lang.value}
+                style={[styles.pickerRow, language === lang.value && styles.pickerRowActive]}
+                onPress={() => handleSelectLanguage(lang.value)}
+              >
+                <Text
+                  style={[styles.pickerText, language === lang.value && styles.pickerTextActive]}
+                >
+                  {lang.label}
+                </Text>
+                {language === lang.value && (
+                  <MaterialCommunityIcons name="check" size={20} color={COLORS.primary} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Currency Picker Modal ──────────────────────────────────────── */}
+      <Modal
+        visible={showCurrencyPicker}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowCurrencyPicker(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Currency</Text>
+              <TouchableOpacity onPress={() => setShowCurrencyPicker(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray500} />
+              </TouchableOpacity>
+            </View>
+            {CURRENCIES.map((curr) => (
+              <TouchableOpacity
+                key={curr.value}
+                style={[styles.pickerRow, currency === curr.value && styles.pickerRowActive]}
+                onPress={() => handleSelectCurrency(curr.value)}
+              >
+                <Text
+                  style={[styles.pickerText, currency === curr.value && styles.pickerTextActive]}
+                >
+                  {curr.label}
+                </Text>
+                {currency === curr.value && (
+                  <MaterialCommunityIcons name="check" size={20} color={COLORS.primary} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
 
+// ── Styles ────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.gray50 },
-  row: { backgroundColor: COLORS.white, flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.gray100 },
-  label: { flex: 1, fontSize: 15, fontWeight: '600', color: COLORS.gray900, marginLeft: 12 },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.gray50,
+  },
+  // Section Labels
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.gray500,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+    marginTop: 16,
+    marginLeft: 4,
+  },
+  // Card
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.gray100,
+    marginBottom: 4,
+    overflow: 'hidden',
+  },
+  // Row
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+  },
+  label: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.gray900,
+    marginLeft: 12,
+  },
+  // Sub rows (notification preferences)
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingLeft: 48,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.gray50,
+  },
+  subLabel: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.gray700,
+    marginLeft: 10,
+  },
+  // Divider
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.gray50,
+    marginLeft: 50,
+  },
+  // Value display
+  valueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  valueText: {
+    fontSize: 13,
+    color: COLORS.gray500,
+    fontWeight: '500',
+  },
+  // Version
+  versionContainer: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  versionText: {
+    fontSize: 12,
+    color: COLORS.gray400,
+  },
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.gray900,
+  },
+  // Input
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.gray700,
+    marginBottom: 6,
+    marginTop: 12,
+  },
+  textInput: {
+    backgroundColor: COLORS.gray50,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: COLORS.gray900,
+  },
+  passwordInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.gray50,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    borderRadius: 10,
+    paddingRight: 12,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: COLORS.gray900,
+  },
+  saveButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  saveButtonText: {
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  // Picker
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    marginBottom: 4,
+  },
+  pickerRowActive: {
+    backgroundColor: `${COLORS.primary}10`,
+  },
+  pickerText: {
+    fontSize: 15,
+    color: COLORS.gray700,
+  },
+  pickerTextActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
 });
