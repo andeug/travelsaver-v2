@@ -41,7 +41,8 @@ export default function SavingsOverviewPage() {
     queryFn: () => savingsApi.list(),
   })
 
-  const goals = data?.data ?? []
+  const rawData = data?.data
+  const goals = Array.isArray(rawData) ? rawData : (rawData?.items ?? rawData?.data ?? [])
 
   // Filter by date range
   const filteredGoals = useMemo(() => {

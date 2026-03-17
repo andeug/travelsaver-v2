@@ -45,7 +45,8 @@ export default function GuidesListPage() {
     },
   })
 
-  const guides: any[] = data?.data?.items ?? data?.data ?? []
+  const _rawGuides = data?.data
+  const guides: any[] = Array.isArray(_rawGuides) ? _rawGuides : (_rawGuides?.items ?? _rawGuides?.data ?? [])
 
   // Filter by status
   const filteredGuides = useMemo(() => {

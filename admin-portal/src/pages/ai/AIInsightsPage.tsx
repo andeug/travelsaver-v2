@@ -17,7 +17,8 @@ export default function AIInsightsPage() {
     queryFn: () => analyticsApi.insights(),
   })
 
-  const insights = data?.data?.data ?? data?.data ?? []
+  const _rawInsights = data?.data?.data ?? data?.data
+  const insights = Array.isArray(_rawInsights) ? _rawInsights : (_rawInsights?.items ?? _rawInsights?.data ?? [])
 
   const getPriorityColor = (priority: string) => {
     return priority === 'high' || priority === 'urgent'

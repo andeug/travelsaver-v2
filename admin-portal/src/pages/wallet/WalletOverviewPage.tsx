@@ -48,7 +48,8 @@ export default function WalletOverviewPage() {
     queryFn: () => walletApi.transactions({ limit: 100 }),
   })
 
-  const transactions = data?.data ?? []
+  const _rawTxns = data?.data
+  const transactions = Array.isArray(_rawTxns) ? _rawTxns : (_rawTxns?.items ?? _rawTxns?.data ?? [])
 
   const isIncome = (type: string) =>
     ['credit', 'deposit', 'refund', 'top-up', 'topup'].includes(type)

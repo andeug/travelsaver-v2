@@ -55,7 +55,8 @@ export default function DestinationsListPage() {
     },
   })
 
-  const rawDestinations: any[] = data?.data?.items ?? data?.data ?? []
+  const _rawDest = data?.data
+  const rawDestinations: any[] = Array.isArray(_rawDest) ? _rawDest : (_rawDest?.items ?? _rawDest?.data ?? [])
 
   // Sort destinations
   const destinations = [...rawDestinations].sort((a: any, b: any) => {

@@ -106,7 +106,8 @@ export default function MediaLibraryPage() {
     queryFn: () => cmsApi.media(),
   })
 
-  const mediaItems: MediaItem[] = (data?.data ?? []) as MediaItem[]
+  const _rawMedia = data?.data
+  const mediaItems: MediaItem[] = (Array.isArray(_rawMedia) ? _rawMedia : (_rawMedia?.items ?? _rawMedia?.data ?? [])) as MediaItem[]
 
   const filteredMedia = mediaItems.filter((item) => {
     const matchesSearch = getDisplayName(item)

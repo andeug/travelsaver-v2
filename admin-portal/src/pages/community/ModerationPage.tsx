@@ -52,7 +52,8 @@ export default function ModerationPage() {
     },
   })
 
-  const posts = data?.data ?? []
+  const _rawPosts = data?.data
+  const posts = Array.isArray(_rawPosts) ? _rawPosts : (_rawPosts?.items ?? _rawPosts?.data ?? [])
 
   // Search filter
   const searchedPosts = useMemo(() => {

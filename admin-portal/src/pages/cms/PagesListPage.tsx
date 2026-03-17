@@ -120,7 +120,8 @@ export default function PagesListPage() {
     queryFn: () => cmsApi.pages(),
   })
 
-  const pages: CMSPage[] = (data?.data ?? []) as CMSPage[]
+  const _rawPages = data?.data
+  const pages: CMSPage[] = (Array.isArray(_rawPages) ? _rawPages : (_rawPages?.items ?? _rawPages?.data ?? [])) as CMSPage[]
 
   const filteredPages = pages.filter(
     (page) => filterStatus === 'all' || page.status === filterStatus

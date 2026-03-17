@@ -76,8 +76,10 @@ export default function GuideDetailPage() {
   })
 
   const guide = guideData?.data
-  const reviews: any[] = reviewsData?.data?.items ?? reviewsData?.data ?? []
-  const bookings: any[] = bookingsData?.data?.items ?? bookingsData?.data ?? []
+  const _rawReviews = reviewsData?.data
+  const reviews: any[] = Array.isArray(_rawReviews) ? _rawReviews : (_rawReviews?.items ?? _rawReviews?.data ?? [])
+  const _rawBookings = bookingsData?.data
+  const bookings: any[] = Array.isArray(_rawBookings) ? _rawBookings : (_rawBookings?.items ?? _rawBookings?.data ?? [])
 
   // Earnings summary
   const totalEarnings = bookings.reduce((sum: number, b: any) => sum + (b.guide_fee ?? b.amount ?? 0), 0)
