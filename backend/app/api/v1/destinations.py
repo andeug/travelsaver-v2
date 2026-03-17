@@ -540,6 +540,79 @@ async def add_review(
 # Price endpoints
 # ---------------------------------------------------------------------------
 
+@router.get("/{destination_id}/reviews/stats")
+async def get_destination_review_stats(
+    destination_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get rating distribution and statistics for a destination.
+
+    Returns average rating, total review count, and per-star distribution
+    (count and percentage for 5-star through 1-star). Only approved reviews
+    are counted. No authentication required.
+    """
+    from app.services.review_service import ReviewService
+
+    service = ReviewService(db)
+    return await service.get_review_stats(destination_id)
+
+
+@router.post("/{destination_id}/reviews/{review_id}/helpful")
+async def mark_review_helpful(
+    destination_id: UUID,
+    review_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark a destination review as helpful.
+
+    Increments the helpful count on the review. A user cannot mark their own
+    review as helpful. Returns the updated review. Requires authentication.
+    """
+    from app.services.review_service import ReviewService
+
+    service = ReviewService(db)
+    try:
+        review = await service.mark_helpful(current_user.id, review_id)
+        return ReviewResponse.model_validate(review)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+
+# ---------------------------------------------------------------------------
+# User's own reviews (placed before /{destination_id} dynamic routes)
+# ---------------------------------------------------------------------------
+
+# NOTE: This endpoint is registered on a separate mini-router so its path
+# (/reviews/my) does not collide with the /destinations/{destination_id} path.
+# It is included by main.py via the same prefix.
+
+reviews_router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+
+@reviews_router.get("/my", response_model=list[ReviewResponse])
+async def get_my_reviews(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get all reviews written by the current user.
+
+    Returns the user's destination reviews ordered by most recent first.
+    Requires authentication.
+    """
+    from app.services.review_service import ReviewService
+
+    service = ReviewService(db)
+    reviews = await service.get_user_reviews(current_user.id)
+    return reviews
+
+
+# ---------------------------------------------------------------------------
+# Price endpoints
+# ---------------------------------------------------------------------------
+
 @router.get("/{destination_id}/price-history")
 async def get_price_history(
     destination_id: UUID,

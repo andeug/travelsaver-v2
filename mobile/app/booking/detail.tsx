@@ -400,6 +400,38 @@ export default function BookingDetailScreen() {
           </View>
         </TouchableOpacity>
 
+        {/* Leave a Review CTA (completed bookings) */}
+        {bookingData.status === 'completed' && (
+          <TouchableOpacity
+            style={[styles.card, styles.reviewCta, { backgroundColor: theme.card }]}
+            onPress={() => {
+              const destId = bookingData.destination_id || (booking as any)?.destination_id;
+              if (destId) {
+                router.push({
+                  pathname: `/destination/${destId}`,
+                  params: { showReview: 'true' },
+                });
+              } else {
+                Alert.alert('Unable to navigate', 'Destination information is not available.');
+              }
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={styles.reviewCtaIcon}>
+              <MaterialCommunityIcons name="star-circle" size={32} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.reviewCtaTitle, { color: theme.text }]}>
+                How was your trip?
+              </Text>
+              <Text style={[styles.reviewCtaSubtitle, { color: theme.textSecondary }]}>
+                Share your experience and help other travelers
+              </Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={COLORS.primary} />
+          </TouchableOpacity>
+        )}
+
         {/* Cancel Section */}
         {showCancel && (
           <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -632,6 +664,31 @@ const styles = StyleSheet.create({
     right: '-40%',
     height: 2,
     zIndex: -1,
+  },
+
+  reviewCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    borderStyle: 'dashed',
+  },
+  reviewCtaIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: `${COLORS.primary}12`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reviewCtaTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  reviewCtaSubtitle: {
+    fontSize: 12,
   },
 
   policyRow: {

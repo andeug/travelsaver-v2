@@ -131,8 +131,10 @@ function StarRatingInput({
 
 export default function DestinationDetailScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, showReview } = useLocalSearchParams<{ id: string; showReview?: string }>();
   const { isSignedIn } = useAuth();
+  const scrollViewRef = useRef<ScrollView>(null);
+  const reviewSectionY = useRef<number>(0);
 
   const [destination, setDestination] = useState<Destination | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -182,6 +184,19 @@ export default function DestinationDetailScreen() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Auto-open review form and scroll when navigated with showReview=true
+  useEffect(() => {
+    if (showReview === 'true' && !loading && destination) {
+      setShowReviewForm(true);
+      // Give the review form time to render then scroll to it
+      setTimeout(() => {
+        if (reviewSectionY.current > 0) {
+          scrollViewRef.current?.scrollTo({ y: reviewSectionY.current - 80, animated: true });
+        }
+      }, 400);
+    }
+  }, [showReview, loading, destination]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -302,6 +317,7 @@ export default function DestinationDetailScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView
+        ref={scrollViewRef}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -569,7 +585,12 @@ export default function DestinationDetailScreen() {
           )}
 
           {/* Reviews */}
-          <View style={styles.section}>
+          <View
+            style={styles.section}
+            onLayout={(e) => {
+              reviewSectionY.current = e.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.reviewsHeader}>
               <Text style={styles.sectionTitle}>
                 Reviews ({destination.review_count || 0})

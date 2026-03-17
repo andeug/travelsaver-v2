@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Star, MapPin, Award, Search, Loader2, Users, Globe, ArrowRight, CheckCircle } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Star, MapPin, Award, Search, Loader2, Users, Globe, ArrowRight, CheckCircle, ChevronDown, ChevronUp, MessageSquare, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { guidesApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
@@ -20,11 +20,222 @@ interface Guide {
   is_featured?: boolean
 }
 
+interface GuideReview {
+  id: string
+  user_id: string
+  rating: number
+  title?: string
+  content?: string
+  created_at: string
+  user_name?: string
+}
+
+interface ReviewStats {
+  guide_id: string
+  average_rating: number
+  total_reviews: number
+  distribution: Record<string, { count: number; percentage: number }>
+}
+
+function RatingDistributionBar({ label, percentage, count }: { label: string; percentage: number; count: number }) {
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="w-8 text-right font-medium text-gray-600 dark:text-gray-400">{label}</span>
+      <Star className="w-3 h-3 text-amber-400 fill-current flex-shrink-0" />
+      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden">
+        <div
+          className="bg-amber-400 h-full rounded-full transition-all duration-500"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+      <span className="w-8 text-xs text-gray-500 dark:text-gray-400">{count}</span>
+    </div>
+  )
+}
+
+function GuideDetailPanel({ guide, onClose }: { guide: Guide; onClose: () => void }) {
+  const [reviews, setReviews] = useState<GuideReview[]>([])
+  const [stats, setStats] = useState<ReviewStats | null>(null)
+  const [loadingReviews, setLoadingReviews] = useState(true)
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      setLoadingReviews(true)
+      try {
+        const [reviewsRes] = await Promise.all([
+          guidesApi.reviews(guide.id),
+          guidesApi.get(guide.id).then(r => r.data).catch(() => null),
+        ])
+        const reviewItems = reviewsRes?.data?.items ?? reviewsRes?.data ?? []
+        setReviews(Array.isArray(reviewItems) ? reviewItems : [])
+
+        // Build stats from available data or synthesize from reviews
+        if (reviewItems.length > 0) {
+          const total = reviewItems.length
+          const avg = reviewItems.reduce((s: number, r: GuideReview) => s + r.rating, 0) / total
+          const dist: Record<string, { count: number; percentage: number }> = {}
+          for (const star of ['5', '4', '3', '2', '1']) {
+            const starNum = parseInt(star)
+            const cnt = reviewItems.filter((r: GuideReview) => Math.round(r.rating) === starNum).length
+            dist[star] = { count: cnt, percentage: total ? Math.round((cnt / total) * 100) : 0 }
+          }
+          setStats({ guide_id: guide.id, average_rating: Math.round(avg * 100) / 100, total_reviews: total, distribution: dist })
+        } else {
+          setStats({
+            guide_id: guide.id,
+            average_rating: guide.rating ?? 0,
+            total_reviews: guide.review_count ?? 0,
+            distribution: { '5': { count: 0, percentage: 0 }, '4': { count: 0, percentage: 0 }, '3': { count: 0, percentage: 0 }, '2': { count: 0, percentage: 0 }, '1': { count: 0, percentage: 0 } },
+          })
+        }
+      } catch {
+        setReviews([])
+        setStats(null)
+      } finally {
+        setLoadingReviews(false)
+      }
+    }
+    fetchReviews()
+  }, [guide.id])
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.3 }}
+      className="overflow-hidden"
+    >
+      <div className="border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-6 space-y-6">
+        {/* Close / collapse */}
+        <div className="flex justify-between items-start">
+          <div>
+            <h3 className="text-xl font-bold dark:text-white">{guide.name}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-1">
+              <MapPin className="w-3 h-3" />
+              {guide.location || 'Location not set'}
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+            <X className="w-5 h-5 text-gray-500" />
+          </button>
+        </div>
+
+        {/* Bio */}
+        <div>
+          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">About</h4>
+          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+            {guide.bio || 'Experienced local guide passionate about sharing hidden gems and authentic cultural experiences with travelers from around the world.'}
+          </p>
+        </div>
+
+        {/* Specialties & Languages */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Specialties</h4>
+            <span className="inline-block bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 px-3 py-1 rounded-full text-sm font-semibold">
+              {guide.specialty || 'General'}
+            </span>
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Languages</h4>
+            <div className="flex gap-1 flex-wrap">
+              {(guide.languages ?? []).length > 0 ? (
+                guide.languages!.map((lang) => (
+                  <span key={lang} className="badge-primary text-xs">{lang}</span>
+                ))
+              ) : (
+                <span className="text-xs text-gray-400 dark:text-gray-500">Not specified</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Rating Distribution */}
+        {stats && (
+          <div>
+            <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Rating Distribution</h4>
+            <div className="flex gap-6">
+              <div className="flex flex-col items-center justify-center min-w-[80px]">
+                <span className="text-3xl font-bold text-gray-900 dark:text-white">{stats.average_rating.toFixed(1)}</span>
+                <div className="flex items-center gap-0.5 mt-1">
+                  {Array(5).fill(0).map((_, i) => (
+                    <Star key={i} className={`w-3 h-3 ${i < Math.floor(stats.average_rating) ? 'text-amber-400 fill-current' : 'text-gray-300 dark:text-gray-600'}`} />
+                  ))}
+                </div>
+                <span className="text-xs text-gray-500 mt-1">{stats.total_reviews} reviews</span>
+              </div>
+              <div className="flex-1 space-y-1.5">
+                {['5', '4', '3', '2', '1'].map((star) => (
+                  <RatingDistributionBar
+                    key={star}
+                    label={star}
+                    percentage={stats.distribution[star]?.percentage ?? 0}
+                    count={stats.distribution[star]?.count ?? 0}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Reviews list */}
+        <div>
+          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+            <MessageSquare className="w-4 h-4" />
+            Reviews
+          </h4>
+          {loadingReviews ? (
+            <div className="flex items-center justify-center py-6">
+              <Loader2 className="w-5 h-5 animate-spin text-teal-500" />
+              <span className="ml-2 text-sm text-gray-500">Loading reviews...</span>
+            </div>
+          ) : reviews.length === 0 ? (
+            <p className="text-sm text-gray-400 dark:text-gray-500 py-4 text-center">No reviews yet for this guide.</p>
+          ) : (
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+              {reviews.map((review) => (
+                <div key={review.id} className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-medium text-sm dark:text-gray-200">{review.user_name || 'Traveler'}</span>
+                    <div className="flex items-center gap-0.5">
+                      {Array(5).fill(0).map((_, i) => (
+                        <Star key={i} className={`w-3 h-3 ${i < Math.round(review.rating) ? 'text-amber-400 fill-current' : 'text-gray-300 dark:text-gray-600'}`} />
+                      ))}
+                    </div>
+                  </div>
+                  {review.title && <p className="font-semibold text-sm dark:text-gray-200 mb-1">{review.title}</p>}
+                  {review.content && <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{review.content}</p>}
+                  <p className="text-xs text-gray-400 mt-2">
+                    {new Date(review.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Book this Guide button */}
+        <div className="pt-2">
+          <Link
+            to={`/booking?guideId=${guide.id}`}
+            className="btn-primary w-full text-center py-3 inline-flex items-center justify-center gap-2"
+          >
+            Book this Guide
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 export function GuidesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLocation, setSelectedLocation] = useState('')
   const [selectedSpecialty, setSelectedSpecialty] = useState('')
   const [sortBy, setSortBy] = useState('recommended')
+  const [expandedGuideId, setExpandedGuideId] = useState<string | null>(null)
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['guides', searchQuery, selectedLocation],
@@ -281,7 +492,8 @@ export function GuidesPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.05 }}
-                className="card card-hover overflow-hidden flex flex-col group dark:border dark:border-gray-700"
+                className="card card-hover overflow-hidden flex flex-col group dark:border dark:border-gray-700 cursor-pointer"
+                onClick={() => setExpandedGuideId(expandedGuideId === guide.id ? null : guide.id)}
               >
                 {/* Header Image */}
                 <div className="relative h-48 overflow-hidden bg-gray-300 dark:bg-gray-700">
@@ -351,7 +563,7 @@ export function GuidesPage() {
                     <span className="text-xs text-gray-500 dark:text-gray-400">({guide.review_count ?? 0} reviews)</span>
                   </div>
 
-                  {/* Price and Button */}
+                  {/* Price and expand indicator */}
                   <div className="border-t dark:border-gray-700 pt-4 mt-auto">
                     <div className="flex justify-between items-center">
                       <div>
@@ -361,12 +573,30 @@ export function GuidesPage() {
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400">/hour</p>
                       </div>
-                      <button className="btn-primary text-sm py-2 px-4">
-                        Book Guide
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          className="btn-primary text-sm py-2 px-4"
+                          onClick={(e) => { e.stopPropagation(); }}
+                        >
+                          Book Guide
+                        </button>
+                        <span className="text-gray-400 dark:text-gray-500">
+                          {expandedGuideId === guide.id ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
+
+                {/* Expandable detail panel */}
+                <AnimatePresence>
+                  {expandedGuideId === guide.id && (
+                    <GuideDetailPanel
+                      guide={guide}
+                      onClose={() => setExpandedGuideId(null)}
+                    />
+                  )}
+                </AnimatePresence>
               </motion.div>
             ))}
           </motion.div>

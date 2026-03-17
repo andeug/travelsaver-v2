@@ -390,6 +390,7 @@ from app.api.v1 import (
 app.include_router(auth.router, prefix="/api/v1", tags=["Authentication"])
 app.include_router(users.router, prefix="/api/v1", tags=["Users"])
 app.include_router(destinations.router, prefix="/api/v1", tags=["Destinations"])
+app.include_router(destinations.reviews_router, prefix="/api/v1", tags=["Reviews"])
 app.include_router(bookings.router, prefix="/api/v1", tags=["Bookings"])
 app.include_router(savings.router, prefix="/api/v1", tags=["Savings"])
 app.include_router(wallet.router, prefix="/api/v1", tags=["Wallet"])
