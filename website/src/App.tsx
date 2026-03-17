@@ -36,6 +36,7 @@ const HowItWorksPage = React.lazy(() => import('./pages/HowItWorksPage').then(m 
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })))
 const CommunityPage = React.lazy(() => import('./pages/CommunityPage').then(m => ({ default: m.CommunityPage })))
+const MyTripsPage = React.lazy(() => import('./pages/MyTripsPage').then(m => ({ default: m.MyTripsPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -93,6 +94,7 @@ function AppRoutes() {
           <Route path="/booking/flow" element={<ProtectedRoute><AnimatedPage><BookingFlowPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><AnimatedPage><NotificationsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/wallet" element={<ProtectedRoute><AnimatedPage><WalletPage /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/my-trips" element={<ProtectedRoute><AnimatedPage><MyTripsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/savings" element={<ProtectedRoute><AnimatedPage><SavingsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/guides" element={<AnimatedPage><GuidesPage /></AnimatedPage>} />
           <Route path="/ai-planner" element={<AnimatedPage><AIPlannerPage /></AnimatedPage>} />

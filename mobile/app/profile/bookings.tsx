@@ -209,7 +209,30 @@ export default function BookingsScreen() {
           filteredBookings.map((booking) => {
             const statusColor = getStatusColor(booking.status);
             return (
-              <View key={booking.id} style={[styles.card, { backgroundColor: theme.card }]}>
+              <TouchableOpacity
+                key={booking.id}
+                style={[styles.card, { backgroundColor: theme.card }]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  router.push({
+                    pathname: '/booking/detail',
+                    params: {
+                      booking_id: booking.id,
+                      booking_reference: booking.booking_reference || '',
+                      destination_name: booking.destination_name,
+                      check_in: booking.check_in,
+                      check_out: booking.check_out,
+                      guests: String(booking.guests),
+                      total_amount: String(booking.total_amount),
+                      status: booking.status,
+                      payment_method: booking.payment_method || '',
+                      hotel_name: booking.accommodation?.name || '',
+                      room_type_name: booking.accommodation?.room_type || '',
+                      created_at: booking.created_at,
+                    },
+                  });
+                }}
+              >
                 {/* Card Header */}
                 <View style={[styles.cardHeader, { borderBottomColor: theme.border }]}>
                   <View style={styles.destRow}>
@@ -273,7 +296,7 @@ export default function BookingsScreen() {
                     )}
                   </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             );
           })
         )}

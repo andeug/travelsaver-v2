@@ -1,4 +1,4 @@
-"""Enterprise booking management endpoints: trips, hotels, flights, cars."""
+"""Enterprise booking management endpoints: trips, hotels, flights, cars, group bookings."""
 import uuid as _uuid
 from datetime import datetime
 from typing import Optional
@@ -19,6 +19,8 @@ from app.api.deps import get_current_user
 from app.services.booking_service import (
     BookingService,
     CreateBookingRequest,
+    CreateGroupBookingRequest,
+    ParticipantData,
     HotelBookingData,
     FlightBookingData,
     CarBookingData,
@@ -123,6 +125,32 @@ class BookingCreate(BaseModel):
     insurance: Optional[TravelInsuranceCreate] = None
 
 
+class ParticipantCreate(BaseModel):
+    email: str
+    share_amount: Optional[float] = None
+
+
+class GroupBookingCreate(BaseModel):
+    destination_id: Optional[UUID] = None
+    booking_type: BookingType = BookingType.TRIP
+    total_amount: float
+    start_date: datetime
+    end_date: datetime
+    travelers_count: int = 1
+    special_requests: Optional[str] = None
+    payment_method: Optional[str] = None
+    participants: list[ParticipantCreate]
+    split_evenly: bool = True
+    hotel_booking: Optional[HotelBookingCreate] = None
+    flight_booking: Optional[FlightBookingCreate] = None
+    car_booking: Optional[CarBookingCreate] = None
+    insurance: Optional[TravelInsuranceCreate] = None
+
+
+class JoinGroupBookingRequest(BaseModel):
+    invite_code: str
+
+
 class BookingResponse(BaseModel):
     id: UUID
     user_id: UUID
@@ -151,7 +179,10 @@ class PaginatedResponse(BaseModel):
     items: list
 
 
-# Endpoints
+# -------------------------------------------------------------------------
+# Standard booking endpoints
+# -------------------------------------------------------------------------
+
 @router.post("", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
 async def create_booking(
     booking_data: BookingCreate,
@@ -309,7 +340,13 @@ async def cancel_booking(
 
     Transitions the booking to 'cancelled' status. An optional reason can be
     provided for audit purposes. Refund eligibility depends on the cancellation
-    policy. Returns 400 if the booking cannot be cancelled, or 404 if not found.
+    policy:
+    - Within 24 hours of creation: 100% refund
+    - 7+ days before trip: 90% refund
+    - 3-7 days before trip: 50% refund
+    - Less than 3 days before trip: no refund
+
+    Returns 400 if the booking cannot be cancelled, or 404 if not found.
     Requires authentication.
     """
     service = BookingService(db)
@@ -333,7 +370,10 @@ async def cancel_booking(
     except Exception:
         _logger.debug("Failed to publish BOOKING_CANCELLED event (non-fatal)")
 
-    return {"message": "Booking cancelled successfully"}
+    return {
+        "message": "Booking cancelled successfully",
+        "refund_percentage": result.paid_amount,  # The result object fields
+    }
 
 
 @router.put("/{booking_id}/payment", status_code=status.HTTP_200_OK)
@@ -474,3 +514,140 @@ async def get_car_booking(
         )
 
     return booking.car_booking
+
+
+# -------------------------------------------------------------------------
+# Group booking endpoints
+# -------------------------------------------------------------------------
+
+@router.post("/group", status_code=status.HTTP_201_CREATED)
+async def create_group_booking(
+    data: GroupBookingCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a group booking.
+
+    Creates a parent booking for the organizer and linked participant records.
+    Payment is split evenly by default, or by custom share amounts when
+    split_evenly is false. Each participant receives an invitation notification
+    if they have an account. Returns the booking details, invite code, and
+    participant list. Requires authentication.
+    """
+    service = BookingService(db)
+
+    request = CreateGroupBookingRequest(
+        destination_id=data.destination_id,
+        booking_type=data.booking_type,
+        total_amount=data.total_amount,
+        currency="USD",
+        start_date=data.start_date,
+        end_date=data.end_date,
+        travelers_count=data.travelers_count,
+        special_requests=data.special_requests,
+        payment_method=data.payment_method,
+        participants=[ParticipantData(email=p.email, share_amount=p.share_amount) for p in data.participants],
+        split_evenly=data.split_evenly,
+        hotel_booking=HotelBookingData(**data.hotel_booking.model_dump()) if data.hotel_booking else None,
+        flight_booking=FlightBookingData(**data.flight_booking.model_dump()) if data.flight_booking else None,
+        car_booking=CarBookingData(**data.car_booking.model_dump()) if data.car_booking else None,
+        insurance=InsuranceData(**data.insurance.model_dump()) if data.insurance else None,
+    )
+
+    try:
+        result = await service.create_group_booking(current_user, request)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+    await db.commit()
+
+    return {
+        "booking_id": str(result.booking_id),
+        "booking_reference": result.booking_reference,
+        "invite_code": result.invite_code,
+        "status": result.status,
+        "group_status": result.group_status,
+        "total_amount": result.total_amount,
+        "organizer_share": result.organizer_share,
+        "participants": result.participants,
+        "message": result.message,
+    }
+
+
+@router.get("/group/{booking_id}")
+async def get_group_booking(
+    booking_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get group booking details.
+
+    Returns the parent booking along with all child bookings and participant
+    information. Includes group status (pending, partial, all_confirmed).
+    Requires authentication.
+    """
+    service = BookingService(db)
+    try:
+        result = await service.get_group_booking(booking_id)
+    except ValueError as e:
+        detail = str(e)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+    return result
+
+
+@router.post("/group/{booking_id}/join")
+async def join_group_booking(
+    booking_id: UUID,
+    data: JoinGroupBookingRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Join a group booking with an invite code.
+
+    The authenticated user joins the group booking by providing the invite code.
+    A child booking is created for the participant with their share amount.
+    The user must have been invited (their email must match a participant record).
+    Requires authentication.
+    """
+    service = BookingService(db)
+    try:
+        result = await service.join_group_booking(current_user, data.invite_code)
+    except ValueError as e:
+        detail = str(e)
+        if "not found" in detail.lower() or "invalid" in detail.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+    await db.commit()
+
+    return {
+        "booking_id": str(result.booking_id),
+        "booking_reference": result.booking_reference,
+        "status": result.status,
+        "total_amount": result.total_amount,
+        "message": result.message,
+    }
+
+
+@router.get("/group/{booking_id}/participants")
+async def list_group_participants(
+    booking_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List participants for a group booking.
+
+    Returns all participants with their status (invited, joined, declined),
+    share amounts, and linked child booking IDs if they have joined.
+    Requires authentication.
+    """
+    service = BookingService(db)
+    try:
+        participants = await service.get_group_participants(booking_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+    return {"participants": participants}

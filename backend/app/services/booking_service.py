@@ -1,19 +1,22 @@
 """Booking orchestration service.
 
 Manages the full booking lifecycle: creation, payment processing,
-notification dispatch, wallet/cashback updates, and cancellation flows.
+notification dispatch, wallet/cashback updates, cancellation flows,
+group bookings, and timeline tracking.
 """
 
+import secrets
 import uuid
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_
+from sqlalchemy.orm import selectinload
 
 from app.models.booking import (
     Booking,
@@ -23,7 +26,10 @@ from app.models.booking import (
     FlightBooking,
     CarBooking,
     TravelInsurance,
+    GroupBookingStatus,
+    GroupBookingParticipant,
 )
+from app.models.booking_timeline import BookingTimeline
 from app.models.destination import Destination
 from app.models.user import User, ActivityLog
 from app.models.notification import Notification
@@ -112,6 +118,30 @@ class CreateBookingRequest(BaseModel):
     insurance: Optional[InsuranceData] = None
 
 
+class ParticipantData(BaseModel):
+    email: str
+    share_amount: Optional[float] = None
+
+
+class CreateGroupBookingRequest(BaseModel):
+    """Payload for creating a group booking."""
+    destination_id: Optional[UUID] = None
+    booking_type: BookingType = BookingType.TRIP
+    total_amount: float
+    currency: str = "USD"
+    start_date: datetime
+    end_date: datetime
+    travelers_count: int = 1
+    special_requests: Optional[str] = None
+    payment_method: Optional[str] = None
+    participants: list[ParticipantData]
+    split_evenly: bool = True
+    hotel_booking: Optional[HotelBookingData] = None
+    flight_booking: Optional[FlightBookingData] = None
+    car_booking: Optional[CarBookingData] = None
+    insurance: Optional[InsuranceData] = None
+
+
 class BookingResult(BaseModel):
     """Returned after booking creation / mutation."""
     booking_id: UUID
@@ -121,6 +151,19 @@ class BookingResult(BaseModel):
     paid_amount: float
     cashback_earned: float
     points_earned: int
+    message: str
+
+
+class GroupBookingResult(BaseModel):
+    """Returned after group booking creation."""
+    booking_id: UUID
+    booking_reference: str
+    invite_code: str
+    status: str
+    group_status: str
+    total_amount: float
+    organizer_share: float
+    participants: list[dict]
     message: str
 
 
@@ -149,6 +192,26 @@ class BookingService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    # ------------------------------------------------------------------
+    # Timeline helper
+    # ------------------------------------------------------------------
+
+    async def _record_timeline(
+        self,
+        booking_id: UUID,
+        status: str,
+        note: Optional[str] = None,
+        created_by: Optional[UUID] = None,
+    ) -> None:
+        """Create a timeline entry for a booking event."""
+        entry = BookingTimeline(
+            booking_id=booking_id,
+            status=status,
+            note=note,
+            created_by=created_by,
+        )
+        self.db.add(entry)
 
     # ------------------------------------------------------------------
     # Public API
@@ -208,6 +271,13 @@ class BookingService:
             ))
 
         await self.db.flush()
+
+        # Timeline: booking created
+        await self._record_timeline(
+            booking.id, "created",
+            note=f"Booking {booking_ref} created for {request.currency} {request.total_amount:,.2f}",
+            created_by=user.id,
+        )
 
         # Activity log
         await self._log_activity(
@@ -288,6 +358,25 @@ class BookingService:
 
         await self.db.flush()
 
+        # Timeline: payment received
+        if fully_paid:
+            await self._record_timeline(
+                booking.id, "payment_full",
+                note=f"Full payment received: {booking.currency} {amount:,.2f} via {payment_method}. Booking confirmed.",
+                created_by=user.id,
+            )
+            await self._record_timeline(
+                booking.id, "confirmed",
+                note="Booking confirmed after full payment.",
+                created_by=user.id,
+            )
+        else:
+            await self._record_timeline(
+                booking.id, "payment_partial",
+                note=f"Partial payment received: {booking.currency} {amount:,.2f} via {payment_method}. Remaining: {booking.currency} {booking.total_amount - booking.paid_amount:,.2f}",
+                created_by=user.id,
+            )
+
         # Notification
         if fully_paid:
             await self._send_booking_notification(
@@ -336,6 +425,13 @@ class BookingService:
         booking.confirmed_at = datetime.now(timezone.utc)
         await self.db.flush()
 
+        # Timeline: confirmed
+        await self._record_timeline(
+            booking.id, "confirmed",
+            note="Booking manually confirmed.",
+            created_by=user.id,
+        )
+
         await self._send_booking_notification(
             user_id=user.id,
             title="Booking Confirmed",
@@ -352,10 +448,15 @@ class BookingService:
         booking_id: UUID,
         reason: Optional[str] = None,
     ) -> BookingResult:
-        """Cancel a booking and optionally refund to wallet.
+        """Cancel a booking with refund based on cancellation policy.
+
+        Refund policy:
+        - Within 24 hours of creation: 100% refund
+        - 7+ days before trip start: 90% refund
+        - 3-7 days before trip start: 50% refund
+        - Less than 3 days before trip start: 0% refund
 
         Completed and already-cancelled bookings cannot be cancelled.
-        If the booking was paid, the paid amount is refunded to the user's wallet.
         """
         booking = await self._get_user_booking(booking_id, user.id)
 
@@ -366,18 +467,48 @@ class BookingService:
         booking.cancelled_at = datetime.now(timezone.utc)
         booking.cancellation_reason = reason
 
-        refund_amount = booking.paid_amount
+        # Calculate refund based on policy
+        refund_pct = self._calculate_refund_percentage(booking)
+        refund_amount = round(booking.paid_amount * refund_pct / 100.0, 2)
+
+        booking.refund_percentage = refund_pct
+        booking.refund_amount = refund_amount
+
         if refund_amount > 0:
             await self._refund_to_wallet(user.id, refund_amount, booking)
 
         await self.db.flush()
 
+        # Timeline: cancelled
+        await self._record_timeline(
+            booking.id, "cancelled",
+            note=(
+                f"Booking cancelled. Reason: {reason or 'N/A'}. "
+                f"Refund: {refund_pct}% = {booking.currency} {refund_amount:,.2f}"
+            ),
+            created_by=user.id,
+        )
+
+        if refund_amount > 0:
+            await self._record_timeline(
+                booking.id, "refund_processed",
+                note=f"Refund of {booking.currency} {refund_amount:,.2f} ({refund_pct}%) processed to wallet.",
+                created_by=user.id,
+            )
+
+        refund_detail = ""
+        if refund_pct == 100:
+            refund_detail = f" Full refund: {booking.currency} {refund_amount:,.2f}"
+        elif refund_pct > 0:
+            refund_detail = f" Partial refund ({refund_pct}%): {booking.currency} {refund_amount:,.2f}"
+        else:
+            refund_detail = " No refund eligible per cancellation policy."
+
         await self._send_booking_notification(
             user_id=user.id,
             title="Booking Cancelled",
             message=(
-                f"Booking {booking.booking_reference} cancelled."
-                + (f" Refund: {booking.currency} {refund_amount:,.2f}" if refund_amount else "")
+                f"Booking {booking.booking_reference} cancelled.{refund_detail}"
             ),
             notification_type="booking_cancelled",
             action_url=f"/bookings/{booking.id}",
@@ -388,10 +519,17 @@ class BookingService:
             action="cancel_booking",
             resource_type="booking",
             resource_id=str(booking.id),
-            details=json.dumps({"reason": reason, "refund": refund_amount}),
+            details=json.dumps({
+                "reason": reason,
+                "refund_percentage": refund_pct,
+                "refund_amount": refund_amount,
+            }),
         )
 
-        logger.info("Booking cancelled: %s refund=%s", booking_id, refund_amount)
+        logger.info(
+            "Booking cancelled: %s refund=%s%% amount=%s",
+            booking_id, refund_pct, refund_amount,
+        )
 
         return self._to_result(booking, "Booking cancelled successfully")
 
@@ -405,6 +543,13 @@ class BookingService:
         booking.status = BookingStatus.COMPLETED
         booking.completed_at = datetime.now(timezone.utc)
         await self.db.flush()
+
+        # Timeline: completed
+        await self._record_timeline(
+            booking.id, "completed",
+            note="Booking marked as completed.",
+            created_by=user.id,
+        )
 
         await self._send_booking_notification(
             user_id=user.id,
@@ -470,8 +615,421 @@ class BookingService:
         }
 
     # ------------------------------------------------------------------
+    # Group booking methods
+    # ------------------------------------------------------------------
+
+    async def create_group_booking(
+        self,
+        organizer: User,
+        request: CreateGroupBookingRequest,
+    ) -> GroupBookingResult:
+        """Create a group booking with a parent booking for the organizer and
+        linked participant records.
+
+        Payment is split evenly (default) or by custom share amounts.
+        Invitation notifications are sent to each participant.
+        """
+        if not request.participants:
+            raise ValueError("At least one participant is required for a group booking")
+
+        participant_count = len(request.participants) + 1  # +1 for organizer
+        booking_ref = self._generate_reference(organizer.id)
+        invite_code = self._generate_invite_code()
+
+        # Calculate shares
+        if request.split_evenly:
+            per_person = round(request.total_amount / participant_count, 2)
+            organizer_share = request.total_amount - (per_person * len(request.participants))
+            shares = [per_person] * len(request.participants)
+        else:
+            # Custom amounts from participants; organizer gets the remainder
+            shares = []
+            total_participant_share = 0.0
+            for p in request.participants:
+                if p.share_amount is None:
+                    raise ValueError(
+                        f"share_amount required for participant {p.email} when split_evenly=false"
+                    )
+                shares.append(p.share_amount)
+                total_participant_share += p.share_amount
+            if total_participant_share > request.total_amount:
+                raise ValueError("Participant shares exceed total booking amount")
+            organizer_share = round(request.total_amount - total_participant_share, 2)
+
+        # Create parent booking for organizer
+        parent = Booking(
+            user_id=organizer.id,
+            destination_id=request.destination_id,
+            booking_type=request.booking_type,
+            total_amount=organizer_share,
+            start_date=request.start_date,
+            end_date=request.end_date,
+            travelers_count=participant_count,
+            special_requests=request.special_requests,
+            payment_method=request.payment_method,
+            booking_reference=booking_ref,
+            currency=request.currency,
+            is_group_booking=True,
+            group_status=GroupBookingStatus.PENDING.value,
+            invite_code=invite_code,
+        )
+        self.db.add(parent)
+        await self.db.flush()
+
+        # Attach sub-bookings to parent
+        if request.hotel_booking:
+            self.db.add(HotelBooking(
+                booking_id=parent.id, **request.hotel_booking.model_dump(),
+            ))
+        if request.flight_booking:
+            self.db.add(FlightBooking(
+                booking_id=parent.id, **request.flight_booking.model_dump(),
+            ))
+        if request.car_booking:
+            self.db.add(CarBooking(
+                booking_id=parent.id, **request.car_booking.model_dump(),
+            ))
+        if request.insurance:
+            self.db.add(TravelInsurance(
+                booking_id=parent.id, **request.insurance.model_dump(),
+            ))
+
+        # Create participant records and send invitations
+        participant_results = []
+        for p_data, share in zip(request.participants, shares):
+            # Check if participant already has an account
+            stmt = select(User).where(User.email == p_data.email)
+            existing_user = (await self.db.execute(stmt)).scalars().first()
+
+            participant = GroupBookingParticipant(
+                booking_id=parent.id,
+                user_id=existing_user.id if existing_user else None,
+                email=p_data.email,
+                status="invited",
+                share_amount=share,
+            )
+            self.db.add(participant)
+
+            participant_results.append({
+                "email": p_data.email,
+                "share_amount": share,
+                "status": "invited",
+                "has_account": existing_user is not None,
+            })
+
+            # Send invitation notification to existing users
+            if existing_user:
+                await self._send_booking_notification(
+                    user_id=existing_user.id,
+                    title="Group Booking Invitation",
+                    message=(
+                        f"{organizer.first_name} {organizer.last_name} invited you to a group booking "
+                        f"({booking_ref}). Your share: {request.currency} {share:,.2f}. "
+                        f"Use invite code: {invite_code}"
+                    ),
+                    notification_type="group_booking_invite",
+                    action_url=f"/bookings/group/{parent.id}/join",
+                )
+
+        await self.db.flush()
+
+        # Timeline: group booking created
+        await self._record_timeline(
+            parent.id, "created",
+            note=(
+                f"Group booking {booking_ref} created by {organizer.email} "
+                f"with {len(request.participants)} participants. "
+                f"Total: {request.currency} {request.total_amount:,.2f}"
+            ),
+            created_by=organizer.id,
+        )
+
+        # Activity log
+        await self._log_activity(
+            user_id=organizer.id,
+            action="create_group_booking",
+            resource_type="booking",
+            resource_id=str(parent.id),
+            details=json.dumps({
+                "booking_ref": booking_ref,
+                "invite_code": invite_code,
+                "participant_count": len(request.participants),
+                "total_amount": request.total_amount,
+            }),
+        )
+
+        # Notification for organizer
+        await self._send_booking_notification(
+            user_id=organizer.id,
+            title="Group Booking Created",
+            message=(
+                f"Your group booking ({booking_ref}) has been created. "
+                f"Invite code: {invite_code}. Your share: {request.currency} {organizer_share:,.2f}"
+            ),
+            notification_type="group_booking_created",
+            action_url=f"/bookings/group/{parent.id}",
+        )
+
+        logger.info(
+            "Group booking created: ref=%s organizer=%s participants=%d",
+            booking_ref, organizer.id, len(request.participants),
+        )
+
+        return GroupBookingResult(
+            booking_id=parent.id,
+            booking_reference=booking_ref,
+            invite_code=invite_code,
+            status=parent.status.value,
+            group_status=parent.group_status,
+            total_amount=request.total_amount,
+            organizer_share=organizer_share,
+            participants=participant_results,
+            message="Group booking created successfully",
+        )
+
+    async def get_group_booking(self, booking_id: UUID) -> dict:
+        """Return parent booking with all child bookings and participants."""
+        stmt = (
+            select(Booking)
+            .where(and_(Booking.id == booking_id, Booking.is_group_booking == True))
+            .options(
+                selectinload(Booking.participants),
+                selectinload(Booking.child_bookings),
+                selectinload(Booking.timeline_entries),
+            )
+        )
+        result = await self.db.execute(stmt)
+        parent = result.scalars().first()
+        if not parent:
+            raise ValueError("Group booking not found")
+
+        participants_data = []
+        for p in parent.participants:
+            participants_data.append({
+                "id": str(p.id),
+                "email": p.email,
+                "user_id": str(p.user_id) if p.user_id else None,
+                "status": p.status,
+                "share_amount": p.share_amount,
+                "child_booking_id": str(p.child_booking_id) if p.child_booking_id else None,
+                "invited_at": p.invited_at.isoformat() if p.invited_at else None,
+                "joined_at": p.joined_at.isoformat() if p.joined_at else None,
+            })
+
+        child_bookings_data = []
+        for cb in parent.child_bookings:
+            child_bookings_data.append({
+                "id": str(cb.id),
+                "user_id": str(cb.user_id),
+                "status": cb.status.value,
+                "total_amount": cb.total_amount,
+                "paid_amount": cb.paid_amount,
+                "booking_reference": cb.booking_reference,
+            })
+
+        return {
+            "id": str(parent.id),
+            "booking_reference": parent.booking_reference,
+            "organizer_id": str(parent.user_id),
+            "status": parent.status.value,
+            "group_status": parent.group_status,
+            "total_amount": parent.total_amount,
+            "invite_code": parent.invite_code,
+            "start_date": parent.start_date.isoformat(),
+            "end_date": parent.end_date.isoformat(),
+            "travelers_count": parent.travelers_count,
+            "participants": participants_data,
+            "child_bookings": child_bookings_data,
+        }
+
+    async def join_group_booking(
+        self,
+        user: User,
+        invite_code: str,
+    ) -> BookingResult:
+        """Participant joins a group booking via invite code, creating their child booking."""
+        # Find the parent booking by invite code
+        stmt = select(Booking).where(
+            and_(
+                Booking.invite_code == invite_code,
+                Booking.is_group_booking == True,
+            )
+        ).options(selectinload(Booking.participants))
+        result = await self.db.execute(stmt)
+        parent = result.scalars().first()
+        if not parent:
+            raise ValueError("Invalid invite code")
+
+        if parent.group_status == GroupBookingStatus.CANCELLED.value:
+            raise ValueError("This group booking has been cancelled")
+
+        # Find participant record
+        participant = None
+        for p in parent.participants:
+            if p.email == user.email:
+                participant = p
+                break
+
+        if not participant:
+            raise ValueError("You are not invited to this group booking")
+
+        if participant.status == "joined":
+            raise ValueError("You have already joined this group booking")
+
+        # Create a child booking for this participant
+        child_ref = self._generate_reference(user.id)
+        child = Booking(
+            user_id=user.id,
+            destination_id=parent.destination_id,
+            booking_type=parent.booking_type,
+            total_amount=participant.share_amount,
+            start_date=parent.start_date,
+            end_date=parent.end_date,
+            travelers_count=1,
+            booking_reference=child_ref,
+            currency=parent.currency,
+            is_group_booking=False,
+            parent_booking_id=parent.id,
+        )
+        self.db.add(child)
+        await self.db.flush()
+
+        # Update participant record
+        participant.status = "joined"
+        participant.user_id = user.id
+        participant.child_booking_id = child.id
+        participant.joined_at = datetime.now(timezone.utc)
+
+        # Update group status
+        await self._update_group_status(parent)
+
+        await self.db.flush()
+
+        # Timeline: participant joined
+        await self._record_timeline(
+            parent.id, "participant_joined",
+            note=f"{user.email} joined the group booking. Child booking: {child_ref}",
+            created_by=user.id,
+        )
+        await self._record_timeline(
+            child.id, "created",
+            note=f"Child booking created for group booking {parent.booking_reference}.",
+            created_by=user.id,
+        )
+
+        # Notify organizer
+        await self._send_booking_notification(
+            user_id=parent.user_id,
+            title="Participant Joined",
+            message=f"{user.first_name} {user.last_name} joined your group booking ({parent.booking_reference}).",
+            notification_type="group_participant_joined",
+            action_url=f"/bookings/group/{parent.id}",
+        )
+
+        # Notify participant
+        await self._send_booking_notification(
+            user_id=user.id,
+            title="Joined Group Booking",
+            message=(
+                f"You've joined the group booking ({parent.booking_reference}). "
+                f"Your share: {parent.currency} {participant.share_amount:,.2f}"
+            ),
+            notification_type="group_booking_joined",
+            action_url=f"/bookings/{child.id}",
+        )
+
+        logger.info(
+            "User %s joined group booking %s (child=%s)",
+            user.id, parent.id, child.id,
+        )
+
+        return BookingResult(
+            booking_id=child.id,
+            booking_reference=child_ref,
+            status=child.status.value,
+            total_amount=child.total_amount,
+            paid_amount=child.paid_amount,
+            cashback_earned=child.cashback_earned,
+            points_earned=child.points_earned,
+            message="Successfully joined group booking",
+        )
+
+    async def get_group_participants(self, booking_id: UUID) -> list[dict]:
+        """List all participants for a group booking."""
+        stmt = select(GroupBookingParticipant).where(
+            GroupBookingParticipant.booking_id == booking_id,
+        )
+        result = await self.db.execute(stmt)
+        participants = result.scalars().all()
+
+        return [
+            {
+                "id": str(p.id),
+                "email": p.email,
+                "user_id": str(p.user_id) if p.user_id else None,
+                "status": p.status,
+                "share_amount": p.share_amount,
+                "child_booking_id": str(p.child_booking_id) if p.child_booking_id else None,
+                "invited_at": p.invited_at.isoformat() if p.invited_at else None,
+                "joined_at": p.joined_at.isoformat() if p.joined_at else None,
+            }
+            for p in participants
+        ]
+
+    # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
+
+    def _calculate_refund_percentage(self, booking: Booking) -> float:
+        """Determine refund percentage based on cancellation policy.
+
+        - Within 24 hours of creation: 100% refund
+        - 7+ days before trip start: 90% refund
+        - 3-7 days before trip start: 50% refund
+        - Less than 3 days before trip start: 0% refund
+        """
+        now = datetime.now(timezone.utc)
+
+        # Check if within 24 hours of creation
+        created = booking.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        if (now - created) <= timedelta(hours=24):
+            return 100.0
+
+        # Check days until trip start
+        trip_start = booking.start_date
+        if trip_start.tzinfo is None:
+            trip_start = trip_start.replace(tzinfo=timezone.utc)
+        days_until_trip = (trip_start - now).days
+
+        if days_until_trip >= 7:
+            return 90.0
+        elif days_until_trip >= 3:
+            return 50.0
+        else:
+            return 0.0
+
+    async def _update_group_status(self, parent: Booking) -> None:
+        """Recalculate and update the group_status field on the parent booking."""
+        stmt = select(GroupBookingParticipant).where(
+            GroupBookingParticipant.booking_id == parent.id,
+        )
+        result = await self.db.execute(stmt)
+        participants = result.scalars().all()
+
+        if not participants:
+            return
+
+        joined_count = sum(1 for p in participants if p.status == "joined")
+        total_count = len(participants)
+
+        if joined_count == 0:
+            parent.group_status = GroupBookingStatus.PENDING.value
+        elif joined_count == total_count:
+            parent.group_status = GroupBookingStatus.ALL_CONFIRMED.value
+        else:
+            parent.group_status = GroupBookingStatus.PARTIAL.value
 
     async def _get_user_booking(self, booking_id: UUID, user_id: UUID) -> Booking:
         stmt = select(Booking).where(
@@ -569,6 +1127,11 @@ class BookingService:
         ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         short_uid = user_id.hex[:8].upper()
         return f"BK{ts}{short_uid}"
+
+    @staticmethod
+    def _generate_invite_code() -> str:
+        """Generate a short, human-friendly invite code."""
+        return f"GRP-{secrets.token_urlsafe(8).upper()}"
 
     def _to_result(self, booking: Booking, message: str) -> BookingResult:
         return BookingResult(

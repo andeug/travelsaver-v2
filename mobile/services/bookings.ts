@@ -112,6 +112,42 @@ export interface CreateBookingRequest {
   notes?: string;
 }
 
+export interface GroupBookingParticipant {
+  id: string;
+  user_id?: string;
+  email: string;
+  name?: string;
+  status: 'invited' | 'joined' | 'declined';
+  amount?: number;
+  paid?: boolean;
+}
+
+export interface GroupBooking {
+  id: string;
+  booking_id: string;
+  organizer_id: string;
+  invite_code: string;
+  participants: GroupBookingParticipant[];
+  split_type: 'even' | 'custom';
+  total_amount: number;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateGroupBookingRequest {
+  destination_id: string;
+  check_in: string;
+  check_out: string;
+  guests: number;
+  booking_type?: string;
+  participant_emails: string[];
+  split_type: 'even' | 'custom';
+  custom_amounts?: Record<string, number>;
+  payment_method?: string;
+  notes?: string;
+}
+
 export interface BookingListResponse {
   bookings: Booking[];
   total: number;
@@ -316,6 +352,64 @@ export class BookingsService {
 
     const items = response.data.items || response.data || [];
     return Array.isArray(items) ? items : [];
+  }
+
+  // ── Group Bookings ──────────────────────────────────────────────────────
+
+  /**
+   * Create a group booking with participants
+   */
+  static async createGroupBooking(data: CreateGroupBookingRequest): Promise<GroupBooking> {
+    const response = await ApiClient.post<GroupBooking>('/bookings/group', data);
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to create group booking');
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Get a group booking by ID
+   */
+  static async getGroupBooking(id: string): Promise<GroupBooking> {
+    const response = await ApiClient.get<GroupBooking>(`/bookings/group/${id}`);
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to fetch group booking');
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Join a group booking via invite code
+   */
+  static async joinGroupBooking(id: string, inviteCode: string): Promise<GroupBooking> {
+    const response = await ApiClient.post<GroupBooking>(`/bookings/group/${id}/join`, {
+      invite_code: inviteCode,
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to join group booking');
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Get participants for a group booking
+   */
+  static async getParticipants(id: string): Promise<GroupBookingParticipant[]> {
+    const response = await ApiClient.get<GroupBookingParticipant[]>(
+      `/bookings/group/${id}/participants`
+    );
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to fetch participants');
+    }
+
+    return response.data;
   }
 
   // ── Fallback helpers ────────────────────────────────────────────────────

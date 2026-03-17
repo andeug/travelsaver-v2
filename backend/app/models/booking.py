@@ -1,4 +1,4 @@
-"""Enterprise booking models: trips, hotels, flights, cars, insurance."""
+"""Enterprise booking models: trips, hotels, flights, cars, insurance, group bookings."""
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import String, Float, Boolean, DateTime, Text, ForeignKey, Integer, Enum as SAEnum
@@ -27,6 +27,13 @@ class BookingType(str, enum.Enum):
     GUIDE = "guide"
 
 
+class GroupBookingStatus(str, enum.Enum):
+    PENDING = "pending"
+    PARTIAL = "partial"
+    ALL_CONFIRMED = "all_confirmed"
+    CANCELLED = "cancelled"
+
+
 class Booking(Base):
     __tablename__ = "bookings"
 
@@ -51,6 +58,17 @@ class Booking(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cashback_earned: Mapped[float] = mapped_column(Float, default=0.0)
     points_earned: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Group booking fields
+    is_group_booking: Mapped[bool] = mapped_column(Boolean, default=False)
+    group_status: Mapped[str | None] = mapped_column(String(50))
+    parent_booking_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("bookings.id"))
+    invite_code: Mapped[str | None] = mapped_column(String(50), unique=True)
+
+    # Refund policy fields
+    refund_percentage: Mapped[float | None] = mapped_column(Float)
+    refund_amount: Mapped[float | None] = mapped_column(Float)
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -59,6 +77,26 @@ class Booking(Base):
     hotel_booking: Mapped["HotelBooking | None"] = relationship(back_populates="booking", uselist=False, cascade="all, delete-orphan")
     flight_booking: Mapped["FlightBooking | None"] = relationship(back_populates="booking", uselist=False, cascade="all, delete-orphan")
     car_booking: Mapped["CarBooking | None"] = relationship(back_populates="booking", uselist=False, cascade="all, delete-orphan")
+
+    # Group booking relationships
+    child_bookings: Mapped[list["Booking"]] = relationship(
+        back_populates="parent_booking",
+        foreign_keys="[Booking.parent_booking_id]",
+    )
+    parent_booking: Mapped["Booking | None"] = relationship(
+        back_populates="child_bookings",
+        remote_side="[Booking.id]",
+        foreign_keys="[Booking.parent_booking_id]",
+    )
+    participants: Mapped[list["GroupBookingParticipant"]] = relationship(
+        back_populates="booking", cascade="all, delete-orphan",
+    )
+
+    # Timeline relationship
+    timeline_entries: Mapped[list["BookingTimeline"]] = relationship(
+        back_populates="booking", cascade="all, delete-orphan",
+        order_by="BookingTimeline.created_at",
+    )
 
 
 class HotelBooking(Base):
@@ -153,3 +191,21 @@ class TravelInsurance(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     booking: Mapped["Booking"] = relationship(back_populates="insurance")
+
+
+class GroupBookingParticipant(Base):
+    """Tracks participants invited to a group booking."""
+
+    __tablename__ = "group_booking_participants"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    booking_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("bookings.id"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(50), default="invited")  # invited, joined, declined
+    share_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    child_booking_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("bookings.id"))
+    invited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    booking: Mapped["Booking"] = relationship(back_populates="participants", foreign_keys=[booking_id])

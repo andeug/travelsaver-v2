@@ -13,6 +13,9 @@ export default function BookingLayout() {
       <Stack.Screen name="review" />
       <Stack.Screen name="payment" />
       <Stack.Screen name="confirmation" />
+      <Stack.Screen name="detail" />
+      <Stack.Screen name="timeline" />
+      <Stack.Screen name="group" />
     </Stack>
   );
 }

@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   Animated,
   Platform,
+  Share,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -177,6 +179,20 @@ export default function ConfirmationScreen() {
             </View>
           </View>
 
+          {/* Cashback Earned */}
+          <View style={[styles.cashbackCard, { backgroundColor: theme.card }]}>
+            <View style={styles.cashbackIcon}>
+              <MaterialCommunityIcons name="cash-multiple" size={22} color={COLORS.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cashbackLabel}>Estimated Cashback</Text>
+              <Text style={styles.cashbackValue}>
+                + KES {Math.round(parseFloat(params.total_amount || '0') * 0.03).toLocaleString()}
+              </Text>
+            </View>
+            <Text style={styles.cashbackPercent}>3%</Text>
+          </View>
+
           {/* Info Note */}
           <View style={styles.infoNote}>
             <MaterialCommunityIcons name="email-outline" size={18} color={COLORS.info} />
@@ -190,15 +206,59 @@ export default function ConfirmationScreen() {
       {/* Footer Buttons */}
       <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
         <TouchableOpacity
-          style={styles.viewBookingsButton}
+          style={styles.viewDetailsButton}
           onPress={() => {
-            router.dismissAll();
-            router.push('/profile/bookings');
+            router.push({
+              pathname: '/booking/detail',
+              params: {
+                booking_id: params.booking_id || '',
+                booking_reference: params.booking_reference || '',
+                destination_name: params.destination_name || '',
+                check_in: params.check_in || '',
+                check_out: params.check_out || '',
+                guests: params.guests || '1',
+                total_amount: params.total_amount || '0',
+                status: params.status || 'confirmed',
+                payment_method: params.payment_method || '',
+                hotel_name: params.hotel_name || '',
+                room_type_name: params.room_type_name || '',
+                nights: params.nights || '',
+              },
+            });
           }}
         >
-          <MaterialCommunityIcons name="clipboard-list" size={18} color={COLORS.primary} />
-          <Text style={styles.viewBookingsText}>View My Bookings</Text>
+          <MaterialCommunityIcons name="file-document-outline" size={18} color={COLORS.primary} />
+          <Text style={styles.viewDetailsText}>View Trip Details</Text>
         </TouchableOpacity>
+
+        <View style={styles.footerRow}>
+          <TouchableOpacity
+            style={styles.shareButton}
+            onPress={async () => {
+              try {
+                await Share.share({
+                  message: `I just booked a trip to ${params.destination_name}!\nDates: ${params.check_in} - ${params.check_out}\nRef: ${params.booking_reference || 'N/A'}\n\nBooked with TravelSaver!`,
+                  title: `Trip to ${params.destination_name}`,
+                });
+              } catch {
+                // User cancelled share
+              }
+            }}
+          >
+            <MaterialCommunityIcons name="share-variant" size={18} color={COLORS.secondary} />
+            <Text style={styles.shareButtonText}>Share</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.calendarButton}
+            onPress={() => {
+              Alert.alert('Add to Calendar', 'Calendar integration coming soon!');
+            }}
+          >
+            <MaterialCommunityIcons name="calendar-plus" size={18} color={COLORS.accent} />
+            <Text style={styles.calendarButtonText}>Calendar</Text>
+          </TouchableOpacity>
+        </View>
 
         <TouchableOpacity
           style={styles.homeButton}
@@ -300,6 +360,30 @@ const styles = StyleSheet.create({
   },
   statusText: { fontSize: 12, fontWeight: '700', color: COLORS.success },
 
+  cashbackCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: `${COLORS.success}08`,
+    width: '100%',
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: `${COLORS.success}20`,
+  },
+  cashbackIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: `${COLORS.success}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cashbackLabel: { fontSize: 12, fontWeight: '600', color: COLORS.gray500, marginBottom: 2 },
+  cashbackValue: { fontSize: 16, fontWeight: '800', color: COLORS.success },
+  cashbackPercent: { fontSize: 14, fontWeight: '800', color: COLORS.success, opacity: 0.6 },
+
   infoNote: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -325,7 +409,7 @@ const styles = StyleSheet.create({
     gap: 10,
     ...SHADOWS.medium,
   },
-  viewBookingsButton: {
+  viewDetailsButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -335,7 +419,35 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
     paddingVertical: 14,
   },
-  viewBookingsText: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
+  viewDetailsText: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
+  footerRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  shareButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.secondary,
+    paddingVertical: 12,
+  },
+  shareButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.secondary },
+  calendarButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.accent,
+    paddingVertical: 12,
+  },
+  calendarButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.accent },
   homeButton: {
     flexDirection: 'row',
     alignItems: 'center',

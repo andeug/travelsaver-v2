@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search } from 'lucide-react'
+import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, MapPin } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -108,13 +108,17 @@ export function Header() {
     navigate('/')
   }
 
-  const navLinks = [
+  const baseNavLinks = [
     { name: 'Home', path: '/' },
     { name: 'Destinations', path: '/destinations' },
     { name: 'How It Works', path: '/how-it-works' },
     { name: 'AI Planner', path: '/ai-planner' },
     { name: 'Guides', path: '/guides' },
   ]
+
+  const navLinks = isAuthenticated
+    ? [...baseNavLinks, { name: 'My Trips', path: '/my-trips' }]
+    : baseNavLinks
 
   return (
     <header className="sticky top-0 z-50 bg-white dark:bg-gray-900 shadow-sm dark:shadow-gray-800/30 transition-colors duration-200">
@@ -246,6 +250,14 @@ export function Header() {
                     >
                       <User className="w-4 h-4" />
                       <span>Profile</span>
+                    </Link>
+                    <Link
+                      to="/my-trips"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      <span>My Trips</span>
                     </Link>
                     <Link
                       to="/wallet"

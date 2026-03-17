@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -8,13 +8,14 @@ import {
   Plus, Send, TrendingUp, TrendingDown, Clock, CheckCircle, AlertCircle,
   Loader2, X, CreditCard, Smartphone, Wallet, ArrowUpRight, ArrowDownLeft,
   Search, ChevronLeft, ChevronRight, Eye, EyeOff, Receipt,
-  Calendar, PiggyBank, ArrowRight, Shield, Zap,
+  Calendar, PiggyBank, ArrowRight, Shield, Zap, Hash, Lock, User,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { walletApi } from '../services/api'
+import { walletApi, searchApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 
 type ModalType = 'topup' | 'send' | 'pay' | null
+type ModalStep = 'form' | 'processing' | 'success' | 'error'
 type TxFilter = 'all' | 'credit' | 'debit'
 type DateRange = 'all' | '7d' | '30d' | '90d' | 'custom'
 
@@ -22,22 +23,30 @@ export function WalletPage() {
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState('overview')
   const [activeModal, setActiveModal] = useState<ModalType>(null)
+  const [modalStep, setModalStep] = useState<ModalStep>('form')
   const [balanceVisible, setBalanceVisible] = useState(true)
 
   // Top Up state
   const [topUpAmount, setTopUpAmount] = useState(1000)
   const [topUpMethod, setTopUpMethod] = useState<'mpesa' | 'card' | 'bank'>('mpesa')
   const [topUpPhone, setTopUpPhone] = useState('')
+  const [cardNumber, setCardNumber] = useState('')
+  const [cardExpiry, setCardExpiry] = useState('')
+  const [cardCvc, setCardCvc] = useState('')
+  const [cardName, setCardName] = useState('')
 
   // Send Money state
   const [sendEmail, setSendEmail] = useState('')
   const [sendAmount, setSendAmount] = useState(0)
   const [sendDescription, setSendDescription] = useState('')
   const [sendConfirm, setSendConfirm] = useState(false)
+  const [recipientSuggestions, setRecipientSuggestions] = useState<{ email: string; name: string }[]>([])
+  const [showRecipientDropdown, setShowRecipientDropdown] = useState(false)
 
   // Pay state
   const [payAmount, setPayAmount] = useState(0)
   const [payDescription, setPayDescription] = useState('')
+  const [payBookingRef, setPayBookingRef] = useState('')
 
   // Transaction filters
   const [txFilter, setTxFilter] = useState<TxFilter>('all')
@@ -63,15 +72,20 @@ export function WalletPage() {
     queryFn: () => walletApi.transactions({ limit: 200 }),
   })
 
+  const refreshAllWalletData = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['wallet'] })
+    queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
+    queryClient.invalidateQueries({ queryKey: ['wallet-transactions'] })
+  }, [queryClient])
+
   const topUpMutation = useMutation({
     mutationFn: (data: { amount: number }) => walletApi.topUp(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['wallet'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-transactions'] })
-      setActiveModal(null)
-      setTopUpAmount(1000)
-      setTopUpPhone('')
+      refreshAllWalletData()
+      setModalStep('success')
+    },
+    onError: () => {
+      setModalStep('error')
     },
   })
 
@@ -79,28 +93,81 @@ export function WalletPage() {
     mutationFn: (data: { recipient_email: string; amount: number; description: string }) =>
       walletApi.transfer(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['wallet'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-transactions'] })
-      setActiveModal(null)
-      setSendEmail('')
-      setSendAmount(0)
-      setSendDescription('')
-      setSendConfirm(false)
+      refreshAllWalletData()
+      setModalStep('success')
+    },
+    onError: () => {
+      setModalStep('error')
     },
   })
 
   const payMutation = useMutation({
-    mutationFn: (data: { amount: number; description: string }) => walletApi.pay(data),
+    mutationFn: (data: { amount: number; description: string; booking_reference?: string }) => walletApi.pay(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['wallet'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
-      queryClient.invalidateQueries({ queryKey: ['wallet-transactions'] })
-      setActiveModal(null)
-      setPayAmount(0)
-      setPayDescription('')
+      refreshAllWalletData()
+      setModalStep('success')
+    },
+    onError: () => {
+      setModalStep('error')
     },
   })
+
+  const closeModal = useCallback(() => {
+    setActiveModal(null)
+    setModalStep('form')
+    setTopUpAmount(1000)
+    setTopUpPhone('')
+    setCardNumber('')
+    setCardExpiry('')
+    setCardCvc('')
+    setCardName('')
+    setSendEmail('')
+    setSendAmount(0)
+    setSendDescription('')
+    setSendConfirm(false)
+    setRecipientSuggestions([])
+    setShowRecipientDropdown(false)
+    setPayAmount(0)
+    setPayDescription('')
+    setPayBookingRef('')
+  }, [])
+
+  // Recipient email search debounce
+  useEffect(() => {
+    if (sendEmail.length < 2 || sendEmail.includes('@') && sendEmail.split('@')[1]?.includes('.')) {
+      setShowRecipientDropdown(false)
+      return
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchApi.search(sendEmail, 'user')
+        const results = res?.data?.results || res?.data || []
+        const mapped = results.slice(0, 5).map((r: { email?: string; first_name?: string; last_name?: string; name?: string }) => ({
+          email: r.email || '',
+          name: r.first_name ? `${r.first_name} ${r.last_name || ''}`.trim() : r.name || r.email || '',
+        })).filter((r: { email: string }) => r.email)
+        setRecipientSuggestions(mapped)
+        setShowRecipientDropdown(mapped.length > 0)
+      } catch {
+        setRecipientSuggestions([])
+        setShowRecipientDropdown(false)
+      }
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [sendEmail])
+
+  // Format card number with spaces
+  const formatCardNumber = (val: string) => {
+    const digits = val.replace(/\D/g, '').slice(0, 16)
+    return digits.replace(/(\d{4})(?=\d)/g, '$1 ')
+  }
+
+  // Format expiry as MM/YY
+  const formatExpiry = (val: string) => {
+    const digits = val.replace(/\D/g, '').slice(0, 4)
+    if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`
+    return digits
+  }
 
   const wallet = walletData?.data
   const balanceInfo = balanceData?.data
@@ -899,7 +966,7 @@ export function WalletPage() {
       {/* Top Up Modal */}
       <AnimatePresence>
         {activeModal === 'topup' && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setActiveModal(null)}>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={closeModal}>
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -908,147 +975,252 @@ export function WalletPage() {
               className="card p-8 max-w-md w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Top Up Wallet</h2>
-                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              {/* Success State */}
+              {modalStep === 'success' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Top Up Successful!</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-2">KES {topUpAmount.toLocaleString()} has been added to your wallet.</p>
+                  <p className="text-sm text-gray-400 dark:text-gray-500 mb-6">Your balance has been updated.</p>
+                  <button onClick={closeModal} className="btn-primary w-full py-3 rounded-xl">Done</button>
+                </motion.div>
+              )}
 
-              {/* Amount Presets */}
-              <div className="mb-4">
-                <label className="block text-sm font-semibold mb-3">Select Amount</label>
-                <div className="grid grid-cols-4 gap-2 mb-4">
-                  {[500, 1000, 5000, 10000].map((amount) => (
-                    <button
-                      key={amount}
-                      onClick={() => setTopUpAmount(amount)}
-                      className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
-                        topUpAmount === amount
-                          ? 'bg-teal-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
-                      }`}
-                    >
-                      {amount >= 1000 ? `${amount / 1000}K` : amount}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-4 gap-2 mb-4">
-                  {[20000, 50000, 100000, 200000].map((amount) => (
-                    <button
-                      key={amount}
-                      onClick={() => setTopUpAmount(amount)}
-                      className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
-                        topUpAmount === amount
-                          ? 'bg-teal-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
-                      }`}
-                    >
-                      {amount / 1000}K
-                    </button>
-                  ))}
-                </div>
-                <div className="relative">
-                  <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
-                  <input
-                    type="number"
-                    value={topUpAmount}
-                    onChange={(e) => setTopUpAmount(Number(e.target.value))}
-                    className="input-field pl-14"
-                    placeholder="Enter amount"
-                  />
-                </div>
-              </div>
+              {/* Error State */}
+              {modalStep === 'error' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Top Up Failed</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-6">
+                    {(topUpMutation.error as any)?.response?.data?.detail || 'Something went wrong. Please try again.'}
+                  </p>
+                  <div className="flex gap-3">
+                    <button onClick={closeModal} className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 dark:text-white">Close</button>
+                    <button onClick={() => setModalStep('form')} className="flex-1 btn-primary py-3 rounded-xl">Try Again</button>
+                  </div>
+                </motion.div>
+              )}
 
-              {/* Payment Method */}
-              <div className="mb-6">
-                <label className="block text-sm font-semibold mb-3">Payment Method</label>
-                <div className="space-y-2">
-                  {[
-                    { key: 'mpesa', label: 'M-Pesa', icon: Smartphone, desc: 'Pay via M-Pesa STK Push', badge: 'Instant' },
-                    { key: 'card', label: 'Debit/Credit Card', icon: CreditCard, desc: 'Visa, Mastercard' },
-                    { key: 'bank', label: 'Bank Transfer', icon: Wallet, desc: 'Direct bank transfer' },
-                  ].map(({ key, label, icon: Icon, desc, badge }) => (
-                    <button
-                      key={key}
-                      onClick={() => setTopUpMethod(key as any)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
-                        topUpMethod === key
-                          ? 'border-teal-600 bg-teal-50'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-                      }`}
-                    >
-                      <Icon className={`w-5 h-5 ${topUpMethod === key ? 'text-teal-600' : 'text-gray-400'}`} />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold text-sm">{label}</p>
-                          {badge && (
-                            <span className="badge-success text-[10px] py-0 px-1.5">{badge}</span>
-                          )}
-                        </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{desc}</p>
+              {/* Processing State */}
+              {modalStep === 'processing' && (
+                <div className="text-center py-10">
+                  <Loader2 className="w-12 h-12 text-teal-600 animate-spin mx-auto mb-4" />
+                  <h3 className="text-lg font-bold dark:text-white">Processing Top Up...</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Please wait while we process your payment.</p>
+                </div>
+              )}
+
+              {/* Form State */}
+              {modalStep === 'form' && (
+                <>
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-bold dark:text-white">Top Up Wallet</h2>
+                    <button onClick={closeModal} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                      <X className="w-5 h-5 dark:text-gray-300" />
+                    </button>
+                  </div>
+
+                  {/* Amount Presets */}
+                  <div className="mb-4">
+                    <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Select Amount</label>
+                    <div className="grid grid-cols-4 gap-2 mb-4">
+                      {[500, 1000, 5000, 10000].map((amount) => (
+                        <button
+                          key={amount}
+                          onClick={() => setTopUpAmount(amount)}
+                          className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                            topUpAmount === amount
+                              ? 'bg-teal-600 text-white shadow-md'
+                              : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
+                          }`}
+                        >
+                          {amount >= 1000 ? `${amount / 1000}K` : amount}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 mb-4">
+                      {[20000, 50000, 100000, 200000].map((amount) => (
+                        <button
+                          key={amount}
+                          onClick={() => setTopUpAmount(amount)}
+                          className={`py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                            topUpAmount === amount
+                              ? 'bg-teal-600 text-white shadow-md'
+                              : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
+                          }`}
+                        >
+                          {amount / 1000}K
+                        </button>
+                      ))}
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
+                      <input
+                        type="number"
+                        value={topUpAmount}
+                        onChange={(e) => setTopUpAmount(Number(e.target.value))}
+                        className="input-field pl-14"
+                        placeholder="Enter amount"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Payment Method */}
+                  <div className="mb-6">
+                    <label className="block text-sm font-semibold mb-3 dark:text-gray-200">Payment Method</label>
+                    <div className="space-y-2">
+                      {[
+                        { key: 'mpesa', label: 'M-Pesa', icon: Smartphone, desc: 'Pay via M-Pesa STK Push', badge: 'Instant' },
+                        { key: 'card', label: 'Debit/Credit Card', icon: CreditCard, desc: 'Visa, Mastercard' },
+                        { key: 'bank', label: 'Bank Transfer', icon: Wallet, desc: 'Direct bank transfer' },
+                      ].map(({ key, label, icon: Icon, desc, badge }) => (
+                        <button
+                          key={key}
+                          onClick={() => setTopUpMethod(key as 'mpesa' | 'card' | 'bank')}
+                          className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
+                            topUpMethod === key
+                              ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/20'
+                              : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                          }`}
+                        >
+                          <Icon className={`w-5 h-5 ${topUpMethod === key ? 'text-teal-600' : 'text-gray-400'}`} />
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-sm dark:text-gray-200">{label}</p>
+                              {badge && (
+                                <span className="badge-success text-[10px] py-0 px-1.5">{badge}</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{desc}</p>
+                          </div>
+                          {topUpMethod === key && <CheckCircle className="w-5 h-5 text-teal-600" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* M-Pesa Phone Input */}
+                  {topUpMethod === 'mpesa' && (
+                    <div className="mb-6">
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">M-Pesa Phone Number</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">+254</span>
+                        <input
+                          type="tel"
+                          placeholder="7XX XXX XXX"
+                          value={topUpPhone}
+                          onChange={(e) => setTopUpPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                          className="input-field pl-16"
+                        />
                       </div>
-                      {topUpMethod === key && <CheckCircle className="w-5 h-5 text-teal-600" />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {topUpMethod === 'mpesa' && (
-                <div className="mb-6">
-                  <label className="block text-sm font-semibold mb-2">M-Pesa Phone Number</label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400">+254</span>
-                    <input
-                      type="tel"
-                      placeholder="7XX XXX XXX"
-                      value={topUpPhone}
-                      onChange={(e) => setTopUpPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                      className="input-field pl-16"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border border-teal-100">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Top Up Amount</p>
-                  <div className="flex items-center gap-1 text-xs text-emerald-600">
-                    <Zap className="w-3 h-3" /> No fees
-                  </div>
-                </div>
-                <p className="text-3xl font-bold text-teal-600">KES {topUpAmount?.toLocaleString()}</p>
-              </div>
-
-              {topUpMutation.isError && (
-                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                  {(topUpMutation.error as any)?.response?.data?.detail || 'Top up failed. Please try again.'}
-                </div>
-              )}
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setActiveModal(null)}
-                  disabled={topUpMutation.isPending}
-                  className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => topUpMutation.mutate({ amount: topUpAmount })}
-                  disabled={topUpMutation.isPending || topUpAmount <= 0}
-                  className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl"
-                >
-                  {topUpMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    'Top Up Now'
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">You will receive an STK push on this number</p>
+                    </div>
                   )}
-                </button>
-              </div>
+
+                  {/* Card Input Fields */}
+                  {topUpMethod === 'card' && (
+                    <div className="mb-6 space-y-4">
+                      <div>
+                        <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Cardholder Name</label>
+                        <div className="relative">
+                          <User className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="Name on card"
+                            value={cardName}
+                            onChange={(e) => setCardName(e.target.value)}
+                            className="input-field pl-10"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Card Number</label>
+                        <div className="relative">
+                          <CreditCard className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="1234 5678 9012 3456"
+                            value={cardNumber}
+                            onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                            maxLength={19}
+                            className="input-field pl-10 font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Expiry</label>
+                          <input
+                            type="text"
+                            placeholder="MM/YY"
+                            value={cardExpiry}
+                            onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
+                            maxLength={5}
+                            className="input-field font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-semibold mb-2 dark:text-gray-200">CVC</label>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                            <input
+                              type="text"
+                              placeholder="123"
+                              value={cardCvc}
+                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              maxLength={4}
+                              className="input-field pl-10 font-mono"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                        <Shield className="w-3.5 h-3.5" />
+                        <span>Your card details are encrypted and secure</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 rounded-xl border border-teal-100 dark:border-teal-800">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-gray-600 dark:text-gray-300">Top Up Amount</p>
+                      <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                        <Zap className="w-3 h-3" /> No fees
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-teal-600 dark:text-teal-400">KES {topUpAmount?.toLocaleString()}</p>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={closeModal}
+                      disabled={topUpMutation.isPending}
+                      className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => {
+                        setModalStep('processing')
+                        topUpMutation.mutate({ amount: topUpAmount })
+                      }}
+                      disabled={
+                        topUpMutation.isPending ||
+                        topUpAmount <= 0 ||
+                        (topUpMethod === 'mpesa' && topUpPhone.length < 9) ||
+                        (topUpMethod === 'card' && (!cardNumber || !cardExpiry || !cardCvc || !cardName))
+                      }
+                      className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl disabled:opacity-50"
+                    >
+                      Top Up Now
+                    </button>
+                  </div>
+                </>
+              )}
             </motion.div>
           </div>
         )}
@@ -1057,124 +1229,186 @@ export function WalletPage() {
       {/* Send Money Modal */}
       <AnimatePresence>
         {activeModal === 'send' && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setActiveModal(null)}>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={closeModal}>
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.3 }}
-              className="card p-8 max-w-md w-full"
+              className="card p-8 max-w-md w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Send Money</h2>
-                <button onClick={() => { setActiveModal(null); setSendConfirm(false) }} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              {/* Success State */}
+              {modalStep === 'success' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Transfer Successful!</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-1">KES {sendAmount.toLocaleString()} sent to</p>
+                  <p className="font-semibold dark:text-white mb-6">{sendEmail}</p>
+                  <button onClick={closeModal} className="btn-primary w-full py-3 rounded-xl">Done</button>
+                </motion.div>
+              )}
 
-              {!sendConfirm ? (
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold mb-2">Recipient Email</label>
-                    <input
-                      type="email"
-                      placeholder="recipient@example.com"
-                      value={sendEmail}
-                      onChange={(e) => setSendEmail(e.target.value)}
-                      className="input-field"
-                    />
+              {/* Error State */}
+              {modalStep === 'error' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-2">Amount (KES)</label>
-                    <div className="relative">
-                      <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
-                      <input
-                        type="number"
-                        value={sendAmount || ''}
-                        onChange={(e) => setSendAmount(Number(e.target.value))}
-                        placeholder="0"
-                        className="input-field pl-14"
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Transfer Failed</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-6">
+                    {(transferMutation.error as any)?.response?.data?.detail || 'Something went wrong. Please try again.'}
+                  </p>
+                  <div className="flex gap-3">
+                    <button onClick={closeModal} className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 dark:text-white">Close</button>
+                    <button onClick={() => { setModalStep('form'); setSendConfirm(false) }} className="flex-1 btn-primary py-3 rounded-xl">Try Again</button>
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-2">Description (Optional)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g., Trip contribution"
-                      value={sendDescription}
-                      onChange={(e) => setSendDescription(e.target.value)}
-                      className="input-field"
-                    />
-                  </div>
-                  <button
-                    onClick={() => setSendConfirm(true)}
-                    disabled={!sendEmail || sendAmount <= 0 || sendAmount > balance}
-                    className="w-full btn-primary py-3 rounded-xl disabled:opacity-50"
-                  >
-                    Review Transfer
-                  </button>
+                </motion.div>
+              )}
+
+              {/* Processing State */}
+              {modalStep === 'processing' && (
+                <div className="text-center py-10">
+                  <Loader2 className="w-12 h-12 text-teal-600 animate-spin mx-auto mb-4" />
+                  <h3 className="text-lg font-bold dark:text-white">Sending Money...</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Transferring KES {sendAmount.toLocaleString()} to {sendEmail}</p>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-300">To</span>
-                      <span className="font-semibold">{sendEmail}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-300">Amount</span>
-                      <span className="font-semibold">KES {sendAmount.toLocaleString()}</span>
-                    </div>
-                    {sendDescription && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600 dark:text-gray-300">Note</span>
-                        <span className="font-semibold">{sendDescription}</span>
-                      </div>
-                    )}
-                    <hr />
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-300">Fee</span>
-                      <span className="font-semibold text-emerald-600">Free</span>
-                    </div>
+              )}
+
+              {/* Form State */}
+              {modalStep === 'form' && (
+                <>
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-bold dark:text-white">Send Money</h2>
+                    <button onClick={closeModal} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                      <X className="w-5 h-5 dark:text-gray-300" />
+                    </button>
                   </div>
 
-                  {transferMutation.isError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                      {(transferMutation.error as any)?.response?.data?.detail || 'Transfer failed. Please try again.'}
+                  {!sendConfirm ? (
+                    <div className="space-y-4">
+                      <div className="relative">
+                        <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Recipient Email</label>
+                        <div className="relative">
+                          <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                          <input
+                            type="email"
+                            placeholder="Search by name or email..."
+                            value={sendEmail}
+                            onChange={(e) => setSendEmail(e.target.value)}
+                            onFocus={() => { if (recipientSuggestions.length > 0) setShowRecipientDropdown(true) }}
+                            onBlur={() => setTimeout(() => setShowRecipientDropdown(false), 200)}
+                            className="input-field pl-10"
+                          />
+                        </div>
+                        {/* Recipient Autocomplete Dropdown */}
+                        {showRecipientDropdown && recipientSuggestions.length > 0 && (
+                          <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg overflow-hidden">
+                            {recipientSuggestions.map((r, i) => (
+                              <button
+                                key={i}
+                                onMouseDown={() => {
+                                  setSendEmail(r.email)
+                                  setShowRecipientDropdown(false)
+                                }}
+                                className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-3 transition-colors"
+                              >
+                                <div className="w-8 h-8 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center flex-shrink-0">
+                                  <User className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold dark:text-white truncate">{r.name}</p>
+                                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{r.email}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Amount (KES)</label>
+                        <div className="relative">
+                          <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
+                          <input
+                            type="number"
+                            value={sendAmount || ''}
+                            onChange={(e) => setSendAmount(Number(e.target.value))}
+                            placeholder="0"
+                            className="input-field pl-14"
+                          />
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Description (Optional)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., Trip contribution"
+                          value={sendDescription}
+                          onChange={(e) => setSendDescription(e.target.value)}
+                          className="input-field"
+                        />
+                      </div>
+                      <button
+                        onClick={() => setSendConfirm(true)}
+                        disabled={!sendEmail || sendAmount <= 0 || sendAmount > balance}
+                        className="w-full btn-primary py-3 rounded-xl disabled:opacity-50"
+                      >
+                        Review Transfer
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl space-y-3">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600 dark:text-gray-300">To</span>
+                          <span className="font-semibold dark:text-white">{sendEmail}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600 dark:text-gray-300">Amount</span>
+                          <span className="font-semibold dark:text-white">KES {sendAmount.toLocaleString()}</span>
+                        </div>
+                        {sendDescription && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-600 dark:text-gray-300">Note</span>
+                            <span className="font-semibold dark:text-white">{sendDescription}</span>
+                          </div>
+                        )}
+                        <hr className="dark:border-gray-700" />
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600 dark:text-gray-300">Fee</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">Free</span>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-3">
+                        <button
+                          onClick={() => setSendConfirm(false)}
+                          disabled={transferMutation.isPending}
+                          className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white"
+                        >
+                          Back
+                        </button>
+                        <button
+                          onClick={() => {
+                            setModalStep('processing')
+                            transferMutation.mutate({
+                              recipient_email: sendEmail,
+                              amount: sendAmount,
+                              description: sendDescription,
+                            })
+                          }}
+                          disabled={transferMutation.isPending}
+                          className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl"
+                        >
+                          Confirm & Send
+                        </button>
+                      </div>
                     </div>
                   )}
-
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setSendConfirm(false)}
-                      disabled={transferMutation.isPending}
-                      className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
-                    >
-                      Back
-                    </button>
-                    <button
-                      onClick={() => transferMutation.mutate({
-                        recipient_email: sendEmail,
-                        amount: sendAmount,
-                        description: sendDescription,
-                      })}
-                      disabled={transferMutation.isPending}
-                      className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl"
-                    >
-                      {transferMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        'Confirm & Send'
-                      )}
-                    </button>
-                  </div>
-                </div>
+                </>
               )}
             </motion.div>
           </div>
@@ -1184,108 +1418,172 @@ export function WalletPage() {
       {/* Pay Modal */}
       <AnimatePresence>
         {activeModal === 'pay' && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setActiveModal(null)}>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={closeModal}>
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.3 }}
-              className="card p-8 max-w-md w-full"
+              className="card p-8 max-w-md w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Make Payment</h2>
-                <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              {/* Success State */}
+              {modalStep === 'success' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Payment Successful!</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-1">KES {payAmount.toLocaleString()} paid</p>
+                  {payBookingRef && (
+                    <p className="text-sm text-gray-400 dark:text-gray-500 mb-1">Booking Ref: {payBookingRef}</p>
+                  )}
+                  <p className="text-sm text-gray-400 dark:text-gray-500 mb-6">{payDescription}</p>
+                  <button onClick={closeModal} className="btn-primary w-full py-3 rounded-xl">Done</button>
+                </motion.div>
+              )}
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Payment Description</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Hotel booking, Flight payment"
-                    value={payDescription}
-                    onChange={(e) => setPayDescription(e.target.value)}
-                    className="input-field"
-                  />
+              {/* Error State */}
+              {modalStep === 'error' && (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
+                  <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 dark:text-white">Payment Failed</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-6">
+                    {(payMutation.error as any)?.response?.data?.detail || 'Something went wrong. Please try again.'}
+                  </p>
+                  <div className="flex gap-3">
+                    <button onClick={closeModal} className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 dark:text-white">Close</button>
+                    <button onClick={() => setModalStep('form')} className="flex-1 btn-primary py-3 rounded-xl">Try Again</button>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Processing State */}
+              {modalStep === 'processing' && (
+                <div className="text-center py-10">
+                  <Loader2 className="w-12 h-12 text-teal-600 animate-spin mx-auto mb-4" />
+                  <h3 className="text-lg font-bold dark:text-white">Processing Payment...</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Please wait while we process KES {payAmount.toLocaleString()}</p>
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Amount (KES)</label>
-                  <div className="grid grid-cols-4 gap-2 mb-3">
-                    {[2000, 5000, 10000, 25000].map((amount) => (
+              )}
+
+              {/* Form State */}
+              {modalStep === 'form' && (
+                <>
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-bold dark:text-white">Make Payment</h2>
+                    <button onClick={closeModal} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                      <X className="w-5 h-5 dark:text-gray-300" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Payment Description</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., Hotel booking, Flight payment"
+                        value={payDescription}
+                        onChange={(e) => setPayDescription(e.target.value)}
+                        className="input-field"
+                      />
+                    </div>
+
+                    {/* Booking Reference */}
+                    <div>
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Booking Reference (Optional)</label>
+                      <div className="relative">
+                        <Hash className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="e.g., TS-ABC123"
+                          value={payBookingRef}
+                          onChange={(e) => setPayBookingRef(e.target.value)}
+                          className="input-field pl-10 font-mono"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Link this payment to an existing booking</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Amount (KES)</label>
+                      <div className="grid grid-cols-4 gap-2 mb-3">
+                        {[2000, 5000, 10000, 25000].map((amount) => (
+                          <button
+                            key={amount}
+                            onClick={() => setPayAmount(amount)}
+                            className={`py-2 rounded-xl font-semibold text-sm transition-all ${
+                              payAmount === amount
+                                ? 'bg-teal-600 text-white shadow-md'
+                                : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
+                            }`}
+                          >
+                            {amount >= 1000 ? `${amount / 1000}K` : amount}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
+                        <input
+                          type="number"
+                          value={payAmount || ''}
+                          onChange={(e) => setPayAmount(Number(e.target.value))}
+                          placeholder="0"
+                          className="input-field pl-14"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
+                    </div>
+
+                    <div className="p-4 bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 rounded-xl border border-teal-100 dark:border-teal-800">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-gray-600 dark:text-gray-300">Payment Amount</span>
+                        <span className="font-bold text-teal-600 dark:text-teal-400">KES {payAmount.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600 dark:text-gray-300">Remaining Balance</span>
+                        <span className="font-semibold text-gray-700 dark:text-gray-200">KES {Math.max(0, balance - payAmount).toLocaleString()}</span>
+                      </div>
+                      {payBookingRef && (
+                        <div className="flex justify-between text-sm mt-1">
+                          <span className="text-gray-600 dark:text-gray-300">Booking Ref</span>
+                          <span className="font-mono font-semibold text-gray-700 dark:text-gray-200">{payBookingRef}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex gap-3">
                       <button
-                        key={amount}
-                        onClick={() => setPayAmount(amount)}
-                        className={`py-2 rounded-xl font-semibold text-sm transition-all ${
-                          payAmount === amount
-                            ? 'bg-teal-600 text-white shadow-md'
-                            : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
-                        }`}
+                        onClick={closeModal}
+                        disabled={payMutation.isPending}
+                        className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white"
                       >
-                        {amount >= 1000 ? `${amount / 1000}K` : amount}
+                        Cancel
                       </button>
-                    ))}
-                  </div>
-                  <div className="relative">
-                    <span className="absolute left-4 top-3 text-gray-500 dark:text-gray-400 font-medium">KES</span>
-                    <input
-                      type="number"
-                      value={payAmount || ''}
-                      onChange={(e) => setPayAmount(Number(e.target.value))}
-                      placeholder="0"
-                      className="input-field pl-14"
-                    />
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
-                </div>
+                      <button
+                        onClick={() => {
+                          setModalStep('processing')
+                          payMutation.mutate({
+                            amount: payAmount,
+                            description: payDescription,
+                            booking_reference: payBookingRef || undefined,
+                          })
+                        }}
+                        disabled={payMutation.isPending || payAmount <= 0 || payAmount > balance || !payDescription}
+                        className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl disabled:opacity-50"
+                      >
+                        Pay Now
+                      </button>
+                    </div>
 
-                <div className="p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border border-teal-100">
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600 dark:text-gray-300">Payment Amount</span>
-                    <span className="font-bold text-teal-600">KES {payAmount.toLocaleString()}</span>
+                    <p className="text-xs text-center text-gray-400 dark:text-gray-500">
+                      You can also pay directly from booking and service pages.
+                    </p>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-300">Remaining Balance</span>
-                    <span className="font-semibold text-gray-700 dark:text-gray-200">KES {Math.max(0, balance - payAmount).toLocaleString()}</span>
-                  </div>
-                </div>
-
-                {payMutation.isError && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                    {(payMutation.error as any)?.response?.data?.detail || 'Payment failed. Please try again.'}
-                  </div>
-                )}
-
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setActiveModal(null)}
-                    disabled={payMutation.isPending}
-                    className="flex-1 px-4 py-3 rounded-xl font-semibold border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => payMutation.mutate({ amount: payAmount, description: payDescription })}
-                    disabled={payMutation.isPending || payAmount <= 0 || payAmount > balance || !payDescription}
-                    className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl"
-                  >
-                    {payMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Processing...
-                      </>
-                    ) : (
-                      'Pay Now'
-                    )}
-                  </button>
-                </div>
-
-                <p className="text-xs text-center text-gray-400">
-                  You can also pay directly from booking and service pages.
-                </p>
-              </div>
+                </>
+              )}
             </motion.div>
           </div>
         )}

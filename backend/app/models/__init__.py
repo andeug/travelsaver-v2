@@ -1,7 +1,8 @@
 """Import all models for SQLAlchemy table creation."""
 from app.models.user import User, UserProfile, StaffProfile, ActivityLog, UserRole, TwoFactorAuth
 from app.models.destination import Destination, DestinationImage, Review
-from app.models.booking import Booking, BookingStatus, BookingType, HotelBooking, FlightBooking, CarBooking, TravelInsurance
+from app.models.booking import Booking, BookingStatus, BookingType, HotelBooking, FlightBooking, CarBooking, TravelInsurance, GroupBookingStatus, GroupBookingParticipant
+from app.models.booking_timeline import BookingTimeline
 from app.models.savings import Wallet, WalletTransaction, SavingsGoal, Transaction, TransactionType, WalletTransactionType
 from app.models.reward import Tier, Reward, UserReward
 from app.models.support import FAQ, Ticket, TicketMessage, TicketStatus, TicketPriority, TicketCategory, LiveChatSession, ChatMessage
@@ -23,6 +24,7 @@ __all__ = [
     "User", "UserProfile", "StaffProfile", "ActivityLog", "UserRole", "TwoFactorAuth",
     "Destination", "DestinationImage", "Review",
     "Booking", "BookingStatus", "BookingType", "HotelBooking", "FlightBooking", "CarBooking", "TravelInsurance",
+    "GroupBookingStatus", "GroupBookingParticipant", "BookingTimeline",
     "SavingsGoal", "Transaction", "Wallet", "WalletTransaction", "TransactionType", "WalletTransactionType",
     "Tier", "Reward", "UserReward",
     "FAQ", "Ticket", "TicketMessage", "TicketStatus", "TicketPriority", "TicketCategory", "LiveChatSession", "ChatMessage",
