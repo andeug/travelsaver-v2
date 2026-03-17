@@ -116,11 +116,11 @@ const KPICard = ({
   onClick?: () => void
 }) => {
   const bgMap: Record<string, string> = {
-    primary: 'bg-primary-100 dark:bg-primary-900',
-    blue: 'bg-blue-100 dark:bg-blue-900',
-    green: 'bg-green-100 dark:bg-green-900',
-    amber: 'bg-amber-100 dark:bg-amber-900',
-    purple: 'bg-purple-100 dark:bg-purple-900',
+    primary: 'bg-primary-100 dark:bg-primary-900/30',
+    blue: 'bg-blue-100 dark:bg-blue-900/30',
+    green: 'bg-green-100 dark:bg-green-900/30',
+    amber: 'bg-amber-100 dark:bg-amber-900/30',
+    purple: 'bg-purple-100 dark:bg-purple-900/30',
   }
   const iconColorMap: Record<string, string> = {
     primary: 'text-primary-700',
@@ -129,9 +129,16 @@ const KPICard = ({
     amber: 'text-amber-600',
     purple: 'text-purple-600',
   }
+  const borderColorMap: Record<string, string> = {
+    primary: 'border-l-primary-600',
+    blue: 'border-l-blue-500',
+    green: 'border-l-green-500',
+    amber: 'border-l-amber-500',
+    purple: 'border-l-purple-500',
+  }
   return (
     <div
-      className={`card hover:shadow-lg transition-shadow ${onClick ? 'cursor-pointer' : ''}`}
+      className={`card hover:shadow-lg transition-all border-l-4 ${borderColorMap[color]} ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''}`}
       onClick={onClick}
     >
       <div className="flex items-start justify-between">
@@ -359,9 +366,9 @@ export default function DashboardPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold text-secondary-900 dark:text-white mb-2">Dashboard</h1>
-          <p className="text-secondary-600 dark:text-gray-400">
-            Welcome back! Here is your platform overview.
+          <h1 className="text-2xl font-bold text-secondary-900 dark:text-white mb-1">Dashboard</h1>
+          <p className="text-secondary-500 dark:text-gray-400 text-sm">
+            Your platform overview at a glance. Data refreshes every 5 minutes.
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -377,8 +384,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* KPI Cards - 6 cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      {/* KPI Cards - 6 cards in 3x2 grid for better readability */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <KPICard
           icon={Users}
           label="Total Users"
@@ -496,18 +503,21 @@ export default function DashboardPage() {
                     <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(0)}K` : v} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(0)}K` : v} label={{ value: 'KES', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: '#94a3b8' } }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'rgba(255,255,255,0.95)',
-                    borderRadius: '8px',
+                    backgroundColor: 'rgba(255,255,255,0.98)',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
+                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+                    padding: '8px 12px',
                   }}
                   formatter={(value: number) => [`KES ${value.toLocaleString()}`, undefined]}
+                  labelStyle={{ fontWeight: 600, marginBottom: 4 }}
                 />
-                <Legend />
+                <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 12 }} />
                 <Area
                   type="monotone"
                   dataKey="revenue"
@@ -592,12 +602,21 @@ export default function DashboardPage() {
             <SectionSpinner />
           ) : (
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={userGrowthData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Legend />
+              <BarChart data={userGrowthData} barGap={4}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} label={{ value: 'Users', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: '#94a3b8' } }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'rgba(255,255,255,0.98)',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+                    padding: '8px 12px',
+                  }}
+                  labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+                />
+                <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 12 }} />
                 <Bar dataKey="new_users" fill="#0f766e" radius={[6, 6, 0, 0]} name="New Users" />
                 <Bar dataKey="active_users" fill="#14b8a6" radius={[6, 6, 0, 0]} name="Active Users" />
               </BarChart>
@@ -673,11 +692,20 @@ export default function DashboardPage() {
         ) : (
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={bookingTrendsData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Legend />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} label={{ value: 'Bookings', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: '#94a3b8' } }} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'rgba(255,255,255,0.98)',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+                  padding: '8px 12px',
+                }}
+                labelStyle={{ fontWeight: 600, marginBottom: 4 }}
+              />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 12 }} />
               <Bar dataKey="hotel" stackId="a" fill="#0f766e" radius={[0, 0, 0, 0]} name="Hotel" />
               <Bar dataKey="flights" stackId="a" fill="#14b8a6" name="Flights" />
               <Bar dataKey="car" stackId="a" fill="#99f6e4" radius={[6, 6, 0, 0]} name="Car Rental" />

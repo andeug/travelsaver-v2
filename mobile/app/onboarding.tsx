@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   FlatList,
   ViewToken,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -23,6 +24,7 @@ interface OnboardingPage {
   iconColor: string;
   iconBg: string;
   title: string;
+  subtitle: string;
   description: string;
 }
 
@@ -33,6 +35,7 @@ const PAGES: OnboardingPage[] = [
     iconColor: COLORS.primary,
     iconBg: `${COLORS.primary}15`,
     title: 'Save Smartly',
+    subtitle: 'Your travel fund on autopilot',
     description:
       'Set savings goals for your dream trips. Auto-save weekly or monthly and watch your travel fund grow effortlessly.',
   },
@@ -42,6 +45,7 @@ const PAGES: OnboardingPage[] = [
     iconColor: COLORS.secondary,
     iconBg: `${COLORS.secondary}15`,
     title: 'Book with Ease',
+    subtitle: 'Best prices, zero hassle',
     description:
       'Browse curated destinations, compare deals, and book flights, hotels, and experiences all in one place.',
   },
@@ -51,6 +55,7 @@ const PAGES: OnboardingPage[] = [
     iconColor: COLORS.accent,
     iconBg: `${COLORS.accent}15`,
     title: 'Explore the World',
+    subtitle: 'AI-powered trip planning',
     description:
       'Discover hidden gems, get AI-powered recommendations, and plan unforgettable adventures tailored to you.',
   },
@@ -60,6 +65,7 @@ const PAGES: OnboardingPage[] = [
     iconColor: COLORS.info,
     iconBg: `${COLORS.info}15`,
     title: 'Join the Community',
+    subtitle: 'Travel is better together',
     description:
       'Connect with fellow travelers, share tips and stories, and find travel buddies for your next adventure.',
   },
@@ -71,6 +77,17 @@ export default function OnboardingScreen() {
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const progressAnim = useRef(new Animated.Value(1 / PAGES.length)).current;
+
+  // Animate progress bar on page change
+  useEffect(() => {
+    Animated.spring(progressAnim, {
+      toValue: (currentIndex + 1) / PAGES.length,
+      useNativeDriver: false,
+      tension: 50,
+      friction: 10,
+    }).start();
+  }, [currentIndex, progressAnim]);
 
   const handleComplete = () => {
     completeOnboarding();
@@ -115,6 +132,7 @@ export default function OnboardingScreen() {
 
       <View style={styles.textArea}>
         <Text style={[styles.pageTitle, { color: theme.text }]}>{item.title}</Text>
+        <Text style={[styles.pageSubtitle, { color: item.iconColor }]}>{item.subtitle}</Text>
         <Text style={[styles.pageDescription, { color: theme.textSecondary }]}>{item.description}</Text>
       </View>
     </View>
@@ -154,8 +172,29 @@ export default function OnboardingScreen() {
         })}
       />
 
-      {/* Bottom area: dots + button */}
+      {/* Bottom area: progress + dots + button */}
       <View style={styles.bottomArea}>
+        {/* Animated progress bar */}
+        <View style={styles.progressBarContainer}>
+          <View style={[styles.progressBarTrack, { backgroundColor: theme.text + '10' }]}>
+            <Animated.View
+              style={[
+                styles.progressBarFill,
+                {
+                  backgroundColor: COLORS.primary,
+                  width: progressAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0%', '100%'],
+                  }),
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.progressStepText, { color: theme.textSecondary }]}>
+            {currentIndex + 1} of {PAGES.length}
+          </Text>
+        </View>
+
         {/* Dot indicators */}
         <View style={styles.dotsContainer}>
           {PAGES.map((page, index) => (
@@ -244,7 +283,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.gray900,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 8,
+  },
+  pageSubtitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 14,
   },
   pageDescription: {
     fontSize: 16,
@@ -256,6 +301,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
     alignItems: 'center',
+  },
+  progressBarContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 10,
+  },
+  progressBarTrack: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 2,
+  },
+  progressStepText: {
+    fontSize: 12,
+    fontWeight: '600',
+    minWidth: 36,
+    textAlign: 'right',
   },
   dotsContainer: {
     flexDirection: 'row',

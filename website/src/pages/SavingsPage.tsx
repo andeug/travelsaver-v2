@@ -823,7 +823,7 @@ export function SavingsPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Create New Goal</h2>
+                <h2 className="text-2xl font-bold dark:text-white">Create New Goal</h2>
                 <button onClick={() => setShowNewGoal(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
@@ -855,7 +855,7 @@ export function SavingsPage() {
 
               <form onSubmit={handleAddGoal} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Goal Name</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Goal Name</label>
                   <input
                     type="text"
                     placeholder="e.g., Maldives Getaway"
@@ -867,7 +867,7 @@ export function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Description</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Description</label>
                   <input
                     type="text"
                     placeholder="What's the trip about?"
@@ -879,7 +879,7 @@ export function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Target Amount (KES)</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Target Amount (KES)</label>
                   <div className="grid grid-cols-4 gap-2 mb-3">
                     {[10000, 25000, 50000, 100000].map((amount) => (
                       <button
@@ -910,7 +910,7 @@ export function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Target Date</label>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Target Date</label>
                   <input
                     type="date"
                     className="input-field"
@@ -932,10 +932,10 @@ export function SavingsPage() {
                 </div>
 
                 {/* Auto-save toggle */}
-                <div className="p-4 bg-teal-50 rounded-xl border border-teal-100">
+                <div className="p-4 bg-teal-50 dark:bg-teal-900/20 rounded-xl border border-teal-100 dark:border-teal-800">
                   <label className="flex items-center justify-between cursor-pointer">
                     <div>
-                      <p className="font-semibold text-sm">Auto-save</p>
+                      <p className="font-semibold text-sm dark:text-white">Auto-save</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">Automatically save from your wallet monthly</p>
                     </div>
                     <div className="relative">
@@ -1019,7 +1019,7 @@ export function SavingsPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Deposit to Goal</h2>
+                <h2 className="text-2xl font-bold dark:text-white">Deposit to Goal</h2>
                 <button onClick={() => setShowDeposit(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
@@ -1110,7 +1110,7 @@ export function SavingsPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Withdraw from Goal</h2>
+                <h2 className="text-2xl font-bold dark:text-white">Withdraw from Goal</h2>
                 <button onClick={() => setShowWithdraw(null)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>

@@ -6,6 +6,7 @@ import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useNotificationsStore } from '../../stores/notificationsStore';
+import { useBookingsStore } from '../../stores/bookingsStore';
 import { useTheme } from '../../contexts/ThemeContext';
 import { COLORS } from '../../constants/colors';
 
@@ -73,6 +74,10 @@ function WalletTabButton({ children, onPress, accessibilityState }: any) {
 
 export default function TabsLayout() {
   const getUnreadCount = useNotificationsStore((s) => s.getUnreadCount);
+  const bookings = useBookingsStore((s) => s.bookings);
+  const activeBookingCount = bookings.filter(
+    (b) => b.status === 'confirmed' || b.status === 'pending' || b.status === 'in_progress'
+  ).length;
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -135,9 +140,18 @@ export default function TabsLayout() {
         options={{
           title: 'Home',
           headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="compass" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <MaterialCommunityIcons name={focused ? 'compass' : 'compass-outline'} size={size} color={color} />
           ),
+          tabBarBadge: activeBookingCount > 0 ? activeBookingCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: COLORS.primary,
+            fontSize: 10,
+            fontWeight: '700',
+            minWidth: 18,
+            height: 18,
+            lineHeight: 18,
+          },
         }}
         listeners={{
           tabPress: handleTabPress,
@@ -149,8 +163,8 @@ export default function TabsLayout() {
         name="destinations"
         options={{
           title: 'Explore',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="map-search-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <MaterialCommunityIcons name={focused ? 'map-search' : 'map-search-outline'} size={size} color={color} />
           ),
         }}
         listeners={{
@@ -172,8 +186,8 @@ export default function TabsLayout() {
         name="savings"
         options={{
           title: 'Savings',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="piggy-bank" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <MaterialCommunityIcons name={focused ? 'piggy-bank' : 'piggy-bank-outline'} size={size} color={color} />
           ),
         }}
         listeners={{
@@ -186,8 +200,8 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-circle-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <MaterialCommunityIcons name={focused ? 'account-circle' : 'account-circle-outline'} size={size} color={color} />
           ),
         }}
         listeners={{

@@ -7,7 +7,7 @@ import {
   ArrowRight, Zap, Target, DollarSign, MapPin, Star,
   Smartphone, ChevronRight, ChevronLeft, Globe, Users,
   TrendingUp, Shield, Mail, Sparkles, CheckCircle,
-  Heart, Award, Plane, PiggyBank,
+  Heart, Award, Plane, PiggyBank, Search,
 } from 'lucide-react'
 import { destinationsApi } from '../services/api'
 
@@ -304,42 +304,84 @@ export function HomePage() {
 
             <motion.p
               variants={itemVariants}
-              className="text-lg md:text-xl lg:text-2xl text-gray-600 dark:text-gray-300 mb-10 max-w-3xl mx-auto leading-relaxed"
+              className="text-lg md:text-xl lg:text-2xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed"
             >
               Set savings goals, earn rewards, and book your dream destinations.
               The world's most intelligent travel fintech platform.
             </motion.p>
 
+            {/* Hero Search Bar */}
+            <motion.div
+              variants={itemVariants}
+              className="max-w-2xl mx-auto mb-8"
+            >
+              <div
+                className="relative flex items-center bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 px-4 py-3 cursor-pointer hover:shadow-2xl transition-shadow"
+                onClick={() => window.location.href = '/destinations'}
+              >
+                <MapPin className="w-5 h-5 text-teal-600 mr-3 flex-shrink-0" />
+                <span className="flex-1 text-left text-gray-400 dark:text-gray-500 text-base md:text-lg">
+                  Where do you want to go? Try "Mombasa", "Zanzibar"...
+                </span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); window.location.href = '/destinations' }}
+                  className="ml-3 bg-teal-600 hover:bg-teal-700 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors flex items-center gap-2"
+                >
+                  <Search className="w-4 h-4" />
+                  <span className="hidden sm:inline">Explore</span>
+                </button>
+              </div>
+            </motion.div>
+
             <motion.div
               variants={itemVariants}
               className="flex flex-col sm:flex-row gap-4 justify-center"
             >
-              <Link to="/signup" className="btn-primary text-lg px-8 py-4 flex items-center justify-center gap-2 group">
+              <Link to="/signup" className="btn-primary text-lg px-10 py-4 flex items-center justify-center gap-2 group shadow-lg shadow-teal-600/25 hover:shadow-xl hover:shadow-teal-600/30 transition-all">
                 Start Saving Free
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <Link to="/ai-planner" className="btn-secondary text-lg px-8 py-4 flex items-center justify-center gap-2 group">
+              <Link to="/ai-planner" className="btn-secondary text-lg px-8 py-4 flex items-center justify-center gap-2 group border-2 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all">
                 <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
                 Try AI Planner
               </Link>
             </motion.div>
 
+            {/* Trust Indicators */}
             <motion.div
               variants={itemVariants}
-              className="mt-6 flex items-center justify-center gap-6 text-sm text-gray-500 dark:text-gray-400"
+              className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8"
             >
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-500" />
-                No credit card required
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-500" />
-                50,000+ travelers
-              </span>
-              <span className="hidden sm:flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-500" />
-                5% annual interest
-              </span>
+              <div className="flex items-center gap-2">
+                <div className="flex -space-x-2">
+                  {['sarah', 'marcus', 'emma', 'david'].map((seed) => (
+                    <img
+                      key={seed}
+                      src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`}
+                      alt=""
+                      className="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800"
+                    />
+                  ))}
+                </div>
+                <div className="text-sm text-gray-600 dark:text-gray-300">
+                  <span className="font-bold text-gray-900 dark:text-white">50,000+</span> happy travelers
+                </div>
+              </div>
+              <div className="hidden sm:block w-px h-6 bg-gray-300 dark:bg-gray-600" />
+              <div className="flex items-center gap-1.5">
+                <div className="flex">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  ))}
+                </div>
+                <span className="text-sm font-bold text-gray-900 dark:text-white">4.9/5</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">(12K+ reviews)</span>
+              </div>
+              <div className="hidden sm:block w-px h-6 bg-gray-300 dark:bg-gray-600" />
+              <div className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+                <Shield className="w-4 h-4 text-emerald-500" />
+                <span>Bank-grade security</span>
+              </div>
             </motion.div>
           </motion.div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,10 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
+  Dimensions,
 } from 'react-native';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -49,19 +52,32 @@ export default function DestinationsScreen() {
   const router = useRouter();
   const { theme, isDark } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [destinations, setDestinations] = useState<any[]>([]);
   const [featured, setFeatured] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Debounce search input - 400ms delay to reduce API calls
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 400);
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, [searchQuery]);
 
   const fetchData = useCallback(async () => {
     setError(null);
     try {
       const params = new URLSearchParams();
       params.set('limit', '30');
-      if (searchQuery) params.set('search', searchQuery);
+      if (debouncedQuery) params.set('search', debouncedQuery);
 
       const [allRes, featRes] = await Promise.all([
         ApiClient.get<any>(`/destinations?${params.toString()}`),
@@ -84,7 +100,7 @@ export default function DestinationsScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [searchQuery]);
+  }, [debouncedQuery]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -258,12 +274,26 @@ export default function DestinationsScreen() {
             <View style={styles.emptyState}>
               <MaterialCommunityIcons name="map-search" size={48} color={theme.textSecondary} />
               <Text style={[styles.emptyText, { color: theme.textSecondary }]}>No destinations found</Text>
+              {searchQuery.length > 0 && (
+                <Text style={[styles.emptySubtext, { color: theme.textSecondary }]}>
+                  Try searching for "beach", "safari", or "city break"
+                </Text>
+              )}
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  style={[styles.clearSearchButton, { backgroundColor: theme.primary }]}
+                  onPress={() => setSearchQuery('')}
+                >
+                  <Text style={styles.clearSearchButtonText}>Clear Search</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : (
             <View style={styles.grid}>
               {filtered.map((dest) => {
                 const rating = parseFloat(dest.rating) || 0;
                 const isPopular = rating > 4.5;
+                const imageUrl = getDestinationImageUrl(dest);
 
                 return (
                   <TouchableOpacity
@@ -271,45 +301,53 @@ export default function DestinationsScreen() {
                     style={[styles.destCard, { backgroundColor: theme.card, borderColor: theme.border }]}
                     accessibilityLabel={`${dest.name}, ${dest.country}. From KES ${(dest.price_from || 0).toLocaleString()}. Rating ${dest.rating || '4.5'}`}
                     onPress={() => router.push({ pathname: '/destination/[id]', params: { id: dest.id } })}
+                    activeOpacity={0.8}
                   >
-                    {getDestinationImageUrl(dest) ? (
-                      <View style={styles.destCardIcon}>
+                    {/* Airbnb-style: large image on top */}
+                    <View style={styles.destCardImageContainer}>
+                      {imageUrl ? (
                         <Image
-                          source={{ uri: getDestinationImageUrl(dest)! }}
-                          style={styles.destCardImage}
+                          source={{ uri: imageUrl }}
+                          style={styles.destCardImageLarge}
                           resizeMode="cover"
                         />
-                      </View>
-                    ) : (
-                      <LinearGradient
-                        colors={isDark ? [`${theme.primary}40`, `${theme.primary}20`] : [`${theme.primary}20`, `${theme.primary}08`]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.destCardIcon}
+                      ) : (
+                        <LinearGradient
+                          colors={isDark ? [`${theme.primary}40`, `${theme.primary}20`] : [`${theme.primary}20`, `${theme.primary}08`]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={styles.destCardImageLarge}
+                        >
+                          <MaterialCommunityIcons name="map-marker" size={40} color={theme.primary} />
+                        </LinearGradient>
+                      )}
+                      {/* Wishlist heart on image */}
+                      <TouchableOpacity
+                        style={styles.destCardHeart}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       >
-                        <MaterialCommunityIcons name="map-marker" size={32} color={theme.primary} />
-                      </LinearGradient>
-                    )}
+                        <MaterialCommunityIcons name="heart-outline" size={20} color="#FFFFFF" />
+                      </TouchableOpacity>
+                      {isPopular && (
+                        <View style={styles.destCardPopularBadge}>
+                          <MaterialCommunityIcons name="fire" size={10} color={COLORS.white} />
+                          <Text style={styles.destCardPopularText}>Popular</Text>
+                        </View>
+                      )}
+                    </View>
                     <View style={styles.destCardInfo}>
                       <View style={styles.destCardNameRow}>
                         <Text style={[styles.destCardName, { color: theme.text }]} numberOfLines={1}>{dest.name}</Text>
-                        {/* Wishlist heart icon */}
-                        <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                          <MaterialCommunityIcons name="heart-outline" size={18} color={theme.textSecondary} />
-                        </TouchableOpacity>
+                        <View style={styles.destCardRatingRow}>
+                          <MaterialCommunityIcons name="star" size={14} color="#F59E0B" />
+                          <Text style={[styles.destCardRating, { color: theme.text }]}>{dest.rating || '4.5'}</Text>
+                        </View>
                       </View>
                       <Text style={[styles.destCardCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
-                      <View style={styles.destCardMeta}>
-                        <MaterialCommunityIcons name="star" size={14} color="#F59E0B" />
-                        <Text style={[styles.destCardRating, { color: theme.textSecondary }]}>{dest.rating || '4.5'} ({dest.review_count || 0})</Text>
-                        {isPopular && (
-                          <View style={styles.popularBadgeSmall}>
-                            <MaterialCommunityIcons name="fire" size={10} color={COLORS.white} />
-                            <Text style={styles.popularBadgeSmallText}>Popular</Text>
-                          </View>
-                        )}
-                        <Text style={[styles.destCardPrice, { color: theme.primary }]}>From KES {(dest.price_from || 0).toLocaleString()}</Text>
-                      </View>
+                      <Text style={[styles.destCardPrice, { color: theme.text }]}>
+                        From <Text style={{ fontWeight: '700' }}>KES {(dest.price_from || 0).toLocaleString()}</Text>
+                        <Text style={{ color: theme.textSecondary, fontWeight: '400' }}> / person</Text>
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -352,16 +390,30 @@ const styles = StyleSheet.create({
   popularBadgeSmallText: { color: COLORS.white, fontSize: 9, fontWeight: '700' },
   gridSection: { marginVertical: 16 },
   grid: { paddingHorizontal: 16 },
-  destCard: { flexDirection: 'row', borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1 },
-  destCardIcon: { width: 56, height: 56, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 12, overflow: 'hidden' },
-  destCardImage: { width: '100%', height: '100%', borderRadius: 12 },
-  destCardInfo: { flex: 1 },
+  destCard: { borderRadius: 14, marginBottom: 16, borderWidth: 1, overflow: 'hidden' },
+  destCardImageContainer: { position: 'relative', width: '100%', height: 180, overflow: 'hidden' },
+  destCardImageLarge: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  destCardHeart: {
+    position: 'absolute', top: 10, right: 10,
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center',
+  },
+  destCardPopularBadge: {
+    position: 'absolute', top: 10, left: 10,
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#EF4444', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, gap: 3,
+  },
+  destCardPopularText: { color: COLORS.white, fontSize: 10, fontWeight: '700' },
+  destCardInfo: { padding: 12 },
   destCardNameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  destCardName: { fontSize: 15, fontWeight: '700', flex: 1, marginRight: 8 },
-  destCardCountry: { fontSize: 12, marginTop: 2 },
-  destCardMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 4, flexWrap: 'wrap' },
-  destCardRating: { fontSize: 12, marginRight: 4 },
-  destCardPrice: { fontSize: 12, fontWeight: '600', marginLeft: 'auto' },
+  destCardName: { fontSize: 16, fontWeight: '700', flex: 1, marginRight: 8 },
+  destCardRatingRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  destCardRating: { fontSize: 13, fontWeight: '600' },
+  destCardCountry: { fontSize: 13, marginTop: 2 },
+  destCardPrice: { fontSize: 14, marginTop: 6 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyText: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  emptySubtext: { fontSize: 13, marginTop: 6, textAlign: 'center' },
+  clearSearchButton: { marginTop: 16, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  clearSearchButtonText: { color: COLORS.white, fontSize: 14, fontWeight: '600' },
 });

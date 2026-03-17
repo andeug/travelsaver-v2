@@ -35,14 +35,14 @@ interface DataTableProps<T> {
 
 function SkeletonRow({ columns }: { columns: number }) {
   return (
-    <tr className="border-b border-gray-100">
+    <tr className="border-b border-gray-100 dark:border-secondary-700">
       <td className="px-4 py-3">
-        <div className="h-4 w-4 rounded bg-gray-200 animate-pulse" />
+        <div className="h-4 w-4 rounded bg-gray-200 dark:bg-secondary-600 animate-pulse" />
       </td>
       {Array.from({ length: columns }, (_, i) => (
         <td key={i} className="px-4 py-3">
           <div
-            className="h-4 rounded bg-gray-200 animate-pulse"
+            className="h-4 rounded bg-gray-200 dark:bg-secondary-600 animate-pulse"
             style={{ width: `${50 + Math.random() * 40}%` }}
           />
         </td>
@@ -173,9 +173,9 @@ export function DataTable<T>({
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-secondary-700">
+        <table className="min-w-full divide-y divide-gray-200 dark:divide-secondary-700">
+          <thead className="bg-gray-50 dark:bg-secondary-800/80 sticky top-0 z-10">
             <tr>
               {selectable && (
                 <th className="w-10 px-4 py-3">
@@ -186,7 +186,7 @@ export function DataTable<T>({
                       if (el) el.indeterminate = someSelected
                     }}
                     onChange={toggleSelectAll}
-                    className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                    className="h-4 w-4 rounded border-gray-300 dark:border-secondary-600 text-teal-600 focus:ring-teal-500"
                   />
                 </th>
               )}
@@ -194,8 +194,11 @@ export function DataTable<T>({
                 <th
                   key={col.key}
                   className={clsx(
-                    'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500',
-                    col.sortable && 'cursor-pointer select-none hover:text-gray-700',
+                    'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider',
+                    sortKey === col.key
+                      ? 'text-secondary-900 dark:text-white bg-gray-100 dark:bg-secondary-700'
+                      : 'text-gray-500 dark:text-gray-400',
+                    col.sortable && 'cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-secondary-700 transition-colors',
                     col.className
                   )}
                   onClick={col.sortable ? () => handleSort(col.key) : undefined}
@@ -203,7 +206,9 @@ export function DataTable<T>({
                   <span className="inline-flex items-center gap-1">
                     {col.label}
                     {col.sortable && (
-                      <span className="text-gray-400">
+                      <span className={clsx(
+                        sortKey === col.key ? 'text-primary-600 dark:text-primary-400' : 'text-gray-400 dark:text-gray-500'
+                      )}>
                         {sortKey === col.key ? (
                           sortDirection === 'asc' ? (
                             <ChevronUp className="h-4 w-4" />
@@ -220,7 +225,7 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 bg-white">
+          <tbody className="divide-y divide-gray-100 dark:divide-secondary-700 bg-white dark:bg-secondary-800">
             {loading ? (
               Array.from({ length: loadingRows }, (_, i) => (
                 <SkeletonRow key={i} columns={columns.length} />
@@ -232,9 +237,9 @@ export function DataTable<T>({
                   className="px-4 py-12 text-center"
                 >
                   <div className="flex flex-col items-center">
-                    <MoreHorizontal className="h-10 w-10 text-gray-300 mb-3" />
-                    <p className="text-sm font-medium text-gray-900">{emptyTitle}</p>
-                    <p className="text-sm text-gray-500 mt-1">{emptyDescription}</p>
+                    <MoreHorizontal className="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{emptyTitle}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{emptyDescription}</p>
                   </div>
                 </td>
               </tr>
@@ -247,9 +252,9 @@ export function DataTable<T>({
                     key={id}
                     className={clsx(
                       'transition-colors',
-                      isSelected && 'bg-teal-50',
-                      onRowClick && 'cursor-pointer hover:bg-gray-50',
-                      !isSelected && !onRowClick && 'hover:bg-gray-50/50'
+                      isSelected && 'bg-teal-50 dark:bg-teal-900/20',
+                      onRowClick && 'cursor-pointer hover:bg-gray-50 dark:hover:bg-secondary-700',
+                      !isSelected && !onRowClick && 'hover:bg-gray-50/50 dark:hover:bg-secondary-700/50'
                     )}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                   >
@@ -259,14 +264,14 @@ export function DataTable<T>({
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelect(id)}
-                          className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                          className="h-4 w-4 rounded border-gray-300 dark:border-secondary-600 text-teal-600 focus:ring-teal-500"
                         />
                       </td>
                     )}
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={clsx('px-4 py-3 text-sm text-gray-700', col.className)}
+                        className={clsx('px-4 py-3 text-sm text-gray-700 dark:text-gray-300', col.className)}
                       >
                         {getCellValue(row, col, index)}
                       </td>

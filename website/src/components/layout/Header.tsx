@@ -137,14 +137,15 @@ export function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className="text-slate-700 dark:text-gray-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors"
+                className="relative px-3 py-2 text-slate-700 dark:text-gray-300 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors duration-200 rounded-lg hover:bg-teal-50/50 dark:hover:bg-teal-900/20 group"
               >
                 {link.name}
+                <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-teal-600 dark:bg-teal-400 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
               </Link>
             ))}
           </div>
@@ -350,28 +351,29 @@ export function Header() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden pb-4 space-y-2">
-            {navLinks.map((link) => (
+          <div className="md:hidden pb-4 space-y-1 border-t dark:border-gray-800 pt-2 animate-in slide-in-from-top duration-200">
+            {navLinks.map((link, index) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className="block px-4 py-2 text-slate-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                className="block px-4 py-3 text-slate-700 dark:text-gray-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg transition-all duration-200 font-medium"
                 onClick={() => setMobileMenuOpen(false)}
+                style={{ animationDelay: `${index * 50}ms` }}
               >
                 {link.name}
               </Link>
             ))}
             {!isAuthenticated && (
-              <div className="flex gap-2 px-4 pt-2">
+              <div className="flex gap-2 px-4 pt-3 border-t dark:border-gray-800 mt-2">
                 <Link
                   to="/login"
-                  className="flex-1 px-4 py-2 text-center text-teal-600 dark:text-teal-400 font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg"
+                  className="flex-1 px-4 py-2.5 text-center text-teal-600 dark:text-teal-400 font-semibold hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"
                 >
                   Login
                 </Link>
                 <Link
                   to="/signup"
-                  className="flex-1 btn-primary text-center text-sm"
+                  className="flex-1 btn-primary text-center text-sm shadow-md shadow-teal-600/20"
                 >
                   Sign Up
                 </Link>

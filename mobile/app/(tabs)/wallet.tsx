@@ -63,6 +63,7 @@ export default function WalletScreen() {
   }, []);
 
   const [refreshing, setRefreshing] = React.useState(false);
+  const [balanceVisible, setBalanceVisible] = React.useState(true);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -157,8 +158,27 @@ export default function WalletScreen() {
           style={styles.balanceCard}
         >
           <View accessibilityLabel={`Available balance: ${currency} ${balance.toLocaleString()}`}>
-            <Text style={styles.balanceLabel}>Available Balance</Text>
-            <Text style={styles.balanceAmount}>{currency} {balance.toLocaleString()}</Text>
+            <View style={styles.balanceLabelRow}>
+              <Text style={styles.balanceLabel}>Available Balance</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setBalanceVisible((v) => !v);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                }}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityLabel={balanceVisible ? 'Hide balance' : 'Show balance'}
+                accessibilityRole="button"
+              >
+                <MaterialCommunityIcons
+                  name={balanceVisible ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color="#FFFFFF90"
+                />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.balanceAmount}>
+              {balanceVisible ? `${currency} ${balance.toLocaleString()}` : `${currency} ${'\u2022\u2022\u2022\u2022\u2022\u2022'}`}
+            </Text>
             <Text style={styles.cardNumber}>{'\u2022\u2022\u2022\u2022'}  {'\u2022\u2022\u2022\u2022'}  {'\u2022\u2022\u2022\u2022'}  4832</Text>
           </View>
         </LinearGradient>
@@ -169,10 +189,16 @@ export default function WalletScreen() {
             <TouchableOpacity
               key={action.label}
               style={styles.quickActionItem}
-              onPress={() => router.push(action.route as any)}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push(action.route as any);
+              }}
+              activeOpacity={0.7}
+              accessibilityLabel={action.label}
+              accessibilityRole="button"
             >
               <View style={[styles.quickActionCircle, { backgroundColor: action.color + '15' }]}>
-                <MaterialCommunityIcons name={action.icon} size={22} color={action.color} />
+                <MaterialCommunityIcons name={action.icon} size={24} color={action.color} />
               </View>
               <Text style={[styles.quickActionLabel, { color: theme.text }]}>{action.label}</Text>
             </TouchableOpacity>
@@ -196,6 +222,37 @@ export default function WalletScreen() {
             <Text style={[styles.statAmount, { color: theme.error }]}>-{currency} {totalExpense.toLocaleString()}</Text>
           </View>
         </View>
+
+        {/* Income vs Expense Visual Bar */}
+        {(totalIncome > 0 || totalExpense > 0) && (
+          <View style={[styles.spendingBar, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.spendingBarLabel, { color: theme.textSecondary }]}>Income vs Spending</Text>
+            <View style={styles.spendingBarTrack}>
+              <View
+                style={[
+                  styles.spendingBarFillIncome,
+                  { flex: totalIncome / (totalIncome + totalExpense || 1) },
+                ]}
+              />
+              <View
+                style={[
+                  styles.spendingBarFillExpense,
+                  { flex: totalExpense / (totalIncome + totalExpense || 1) },
+                ]}
+              />
+            </View>
+            <View style={styles.spendingBarLegend}>
+              <View style={styles.spendingBarLegendItem}>
+                <View style={[styles.spendingBarDot, { backgroundColor: theme.success }]} />
+                <Text style={[styles.spendingBarLegendText, { color: theme.textSecondary }]}>Income</Text>
+              </View>
+              <View style={styles.spendingBarLegendItem}>
+                <View style={[styles.spendingBarDot, { backgroundColor: theme.error }]} />
+                <Text style={[styles.spendingBarLegendText, { color: theme.textSecondary }]}>Spending</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* Transaction History */}
         <View style={[styles.historySection, { backgroundColor: theme.surface }]}>
@@ -257,7 +314,8 @@ const styles = StyleSheet.create({
     padding: 24,
     ...SHADOWS.large,
   },
-  balanceLabel: { fontSize: 14, color: '#FFFFFF90', fontWeight: '500', marginBottom: 8 },
+  balanceLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  balanceLabel: { fontSize: 14, color: '#FFFFFF90', fontWeight: '500' },
   balanceAmount: { fontSize: 40, fontWeight: '700', color: '#FFFFFF', marginBottom: 8 },
   cardNumber: { fontSize: 14, color: '#FFFFFF60', fontWeight: '500', letterSpacing: 2, marginTop: 8 },
   quickActionsRow: {
@@ -268,9 +326,9 @@ const styles = StyleSheet.create({
   },
   quickActionItem: { alignItems: 'center', gap: 8 },
   quickActionCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -287,6 +345,15 @@ const styles = StyleSheet.create({
   },
   statLabel: { fontSize: 12, fontWeight: '600' },
   statAmount: { fontSize: 16, fontWeight: '700' },
+  spendingBar: { marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: 12 },
+  spendingBarLabel: { fontSize: 12, fontWeight: '600', marginBottom: 8 },
+  spendingBarTrack: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
+  spendingBarFillIncome: { backgroundColor: '#10B981', borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+  spendingBarFillExpense: { backgroundColor: '#EF4444', borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  spendingBarLegend: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 8 },
+  spendingBarLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  spendingBarDot: { width: 8, height: 8, borderRadius: 4 },
+  spendingBarLegendText: { fontSize: 11, fontWeight: '600' },
   historySection: { marginBottom: 20, borderRadius: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '700', paddingHorizontal: 16, paddingVertical: 12 },
   dateGroupTitle: {

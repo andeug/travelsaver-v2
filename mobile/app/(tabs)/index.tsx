@@ -157,6 +157,24 @@ export default function HomeScreen() {
   );
   const upcomingBookings = activeBookings.slice(0, 3);
 
+  /** Calculate days until check-in */
+  const getDaysUntil = (dateStr: string): number => {
+    const now = new Date();
+    const target = new Date(dateStr);
+    const diffMs = target.getTime() - now.getTime();
+    return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  };
+
+  /** Human-friendly countdown label */
+  const getCountdownLabel = (dateStr: string): string => {
+    const days = getDaysUntil(dateStr);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    if (days <= 7) return `${days}d away`;
+    if (days <= 30) return `${Math.ceil(days / 7)}w away`;
+    return `${Math.ceil(days / 30)}mo away`;
+  };
+
   const savingsProgress = savingsGoal > 0 ? Math.min(totalSavings / savingsGoal, 1) : 0;
 
   const getTxIcon = (tx: any): keyof typeof MaterialCommunityIcons.glyphMap => {
@@ -501,47 +519,71 @@ export default function HomeScreen() {
               }}
             />
           ) : (
-            upcomingBookings.map((booking) => (
-              <TouchableOpacity
-                key={booking.id}
-                style={[styles.bookingRow, { borderBottomColor: theme.border }]}
-                onPress={() => router.push(`/destination/${booking.destination_id}`)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.bookingIcon}>
-                  <MaterialCommunityIcons name="airplane-takeoff" size={22} color={theme.primary} />
-                </View>
-                <View style={styles.bookingInfo}>
-                  <Text style={[styles.bookingDest, { color: theme.text }]} numberOfLines={1}>{booking.destination_name}</Text>
-                  <Text style={[styles.bookingDates, { color: theme.textSecondary }]}>
-                    {new Date(booking.check_in).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    {' - '}
-                    {new Date(booking.check_out).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  </Text>
-                </View>
-                <View style={[
-                  styles.statusBadge,
-                  {
-                    backgroundColor:
-                      booking.status === 'confirmed' ? `${COLORS.success}15` :
-                      booking.status === 'in_progress' ? `${COLORS.info}15` :
-                      `${COLORS.accent}15`,
-                  },
-                ]}>
-                  <Text style={[
-                    styles.statusText,
-                    {
-                      color:
-                        booking.status === 'confirmed' ? COLORS.success :
-                        booking.status === 'in_progress' ? COLORS.info :
-                        COLORS.accent,
-                    },
-                  ]}>
-                    {booking.status === 'in_progress' ? 'In Progress' : booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))
+            upcomingBookings.map((booking) => {
+              const daysUntil = getDaysUntil(booking.check_in);
+              const countdownLabel = getCountdownLabel(booking.check_in);
+              const isUrgent = daysUntil <= 3;
+              const bookingTypeIcon: keyof typeof MaterialCommunityIcons.glyphMap =
+                booking.booking_type === 'flight' ? 'airplane' :
+                booking.booking_type === 'hotel' ? 'bed' :
+                booking.booking_type === 'package' ? 'package-variant' :
+                'airplane-takeoff';
+
+              return (
+                <TouchableOpacity
+                  key={booking.id}
+                  style={[styles.bookingRow, { borderBottomColor: theme.border }]}
+                  onPress={() => router.push(`/destination/${booking.destination_id}`)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.bookingIcon, isUrgent && { backgroundColor: `${COLORS.accent}15` }]}>
+                    <MaterialCommunityIcons name={bookingTypeIcon} size={22} color={isUrgent ? COLORS.accent : theme.primary} />
+                  </View>
+                  <View style={styles.bookingInfo}>
+                    <Text style={[styles.bookingDest, { color: theme.text }]} numberOfLines={1}>{booking.destination_name}</Text>
+                    <Text style={[styles.bookingDates, { color: theme.textSecondary }]}>
+                      {new Date(booking.check_in).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {' - '}
+                      {new Date(booking.check_out).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </Text>
+                  </View>
+                  <View style={styles.bookingRight}>
+                    <View style={[
+                      styles.countdownBadge,
+                      { backgroundColor: isUrgent ? `${COLORS.accent}15` : `${theme.primary}10` },
+                    ]}>
+                      <Text style={[
+                        styles.countdownText,
+                        { color: isUrgent ? COLORS.accent : theme.primary },
+                      ]}>
+                        {countdownLabel}
+                      </Text>
+                    </View>
+                    <View style={[
+                      styles.statusBadge,
+                      {
+                        backgroundColor:
+                          booking.status === 'confirmed' ? `${COLORS.success}15` :
+                          booking.status === 'in_progress' ? `${COLORS.info}15` :
+                          `${COLORS.accent}15`,
+                      },
+                    ]}>
+                      <Text style={[
+                        styles.statusText,
+                        {
+                          color:
+                            booking.status === 'confirmed' ? COLORS.success :
+                            booking.status === 'in_progress' ? COLORS.info :
+                            COLORS.accent,
+                        },
+                      ]}>
+                        {booking.status === 'in_progress' ? 'In Progress' : booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })
           )}
         </View>
 
@@ -842,6 +884,9 @@ const styles = StyleSheet.create({
   bookingInfo: { flex: 1 },
   bookingDest: { fontSize: 15, fontWeight: '600' },
   bookingDates: { fontSize: 12, marginTop: 2 },
+  bookingRight: { alignItems: 'flex-end', gap: 4 },
+  countdownBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  countdownText: { fontSize: 11, fontWeight: '700' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   statusText: { fontSize: 11, fontWeight: '700' },
 

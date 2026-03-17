@@ -96,14 +96,19 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
     return (
       <Link
         to={to}
-        className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 relative ${
+        title={!open ? label : undefined}
+        className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 relative group ${
           active
-            ? 'bg-primary-700 text-white shadow-md'
+            ? 'bg-primary-700/10 dark:bg-primary-700/20 text-primary-700 dark:text-primary-400 font-semibold shadow-sm'
             : 'text-secondary-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-secondary-800'
         }`}
       >
+        {/* Stripe-style left accent bar for active item */}
+        {active && (
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-primary-700 dark:bg-primary-400 rounded-r-full" />
+        )}
         <div className="relative">
-          <Icon size={20} />
+          <Icon size={20} className={active ? 'text-primary-700 dark:text-primary-400' : ''} />
           {pulseDot && !open && (
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
           )}
@@ -112,7 +117,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
         {open && badge != null && badge > 0 && (
           <span className={`min-w-[20px] h-5 flex items-center justify-center rounded-full text-xs font-bold px-1.5 ${
             active
-              ? 'bg-white/20 text-white'
+              ? 'bg-primary-700 text-white'
               : 'bg-red-500 text-white'
           }`}>
             {badge > 99 ? '99+' : badge}
@@ -215,7 +220,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
           <div className="mt-6">
             {open && (
               <h2 className="text-xs font-semibold text-secondary-500 px-4 py-2 uppercase">
-                Content
+                CMS
               </h2>
             )}
             <NavItem to="/cms/pages" icon={FileText} label="Pages" />

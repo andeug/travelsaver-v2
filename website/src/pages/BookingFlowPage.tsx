@@ -305,7 +305,9 @@ export function BookingFlowPage() {
         </div>
       )}
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className={currentStep < 4 && currentStep < 6 ? 'lg:grid lg:grid-cols-3 lg:gap-8' : ''}>
+        <div className={currentStep < 4 && currentStep < 6 ? 'lg:col-span-2' : ''}>
         <AnimatePresence mode="wait">
           {/* Step 1: Trip Details */}
           {currentStep === 1 && (
@@ -1324,6 +1326,118 @@ export function BookingFlowPage() {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
+
+        {/* Persistent Booking Summary Sidebar - Steps 1-3 */}
+        {currentStep < 4 && currentStep < 6 && (
+          <div className="hidden lg:block lg:col-span-1">
+            <div className="card p-6 sticky top-40">
+              <h3 className="font-bold text-lg mb-4 dark:text-white flex items-center gap-2">
+                <Tag className="w-5 h-5 text-teal-600" />
+                Booking Summary
+              </h3>
+
+              {/* Destination */}
+              {booking.destinationName && (
+                <div className="flex items-center gap-3 mb-4 pb-4 border-b dark:border-gray-700">
+                  {booking.destinationImage ? (
+                    <img src={booking.destinationImage} alt={destDisplay} className="w-14 h-14 rounded-lg object-cover" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-lg bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center">
+                      <MapPin className="w-6 h-6 text-teal-600" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-semibold text-sm dark:text-white">{destDisplay}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{booking.bookingType} trip</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Trip Details */}
+              <div className="space-y-3 text-sm mb-4">
+                {booking.checkIn && booking.checkOut && (
+                  <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                    <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <span>{booking.checkIn} - {booking.checkOut} ({nights}n)</span>
+                  </div>
+                )}
+                {booking.travelers > 0 && (
+                  <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                    <Users className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <span>{booking.travelers} traveler{booking.travelers > 1 ? 's' : ''}</span>
+                  </div>
+                )}
+                {selectedHotel && (
+                  <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                    <Star className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <span>{selectedHotel.name}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Running Price Estimate */}
+              <div className="border-t dark:border-gray-700 pt-4 space-y-2 text-sm">
+                {selectedHotel && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Accommodation</span>
+                    <span className="font-medium dark:text-gray-200">KES {hotelTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                {serviceFee > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Service fee</span>
+                    <span className="font-medium dark:text-gray-200">KES {serviceFee.toLocaleString()}</span>
+                  </div>
+                )}
+                {taxes > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Taxes</span>
+                    <span className="font-medium dark:text-gray-200">KES {taxes.toLocaleString()}</span>
+                  </div>
+                )}
+                {insurancePrice > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Insurance</span>
+                    <span className="font-medium dark:text-gray-200">KES {insurancePrice.toLocaleString()}</span>
+                  </div>
+                )}
+                {transferPrice > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Transfer</span>
+                    <span className="font-medium dark:text-gray-200">KES {transferPrice.toLocaleString()}</span>
+                  </div>
+                )}
+                {tourPrice > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-300">Guided Tour</span>
+                    <span className="font-medium dark:text-gray-200">KES {tourPrice.toLocaleString()}</span>
+                  </div>
+                )}
+                <div className="border-t dark:border-gray-700 pt-3 mt-3">
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-bold dark:text-white">Estimated Total</span>
+                    <span className="font-bold text-xl text-teal-600">
+                      KES {(subtotal > 0 ? subtotal : 0).toLocaleString()}
+                    </span>
+                  </div>
+                  {subtotal === 0 && (
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
+                      Select dates and accommodation to see pricing
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Security badge */}
+              <div className="mt-4 pt-4 border-t dark:border-gray-700 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <Shield className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                <span>Secure booking with free cancellation up to 24h before check-in</span>
+              </div>
+            </div>
+          </div>
+        )}
+        </div>
 
         {/* Navigation Buttons */}
         {currentStep > 1 && currentStep < 5 && (

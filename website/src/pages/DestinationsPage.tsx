@@ -4,7 +4,7 @@ import { SEOHead } from '../components/shared/SEOHead'
 import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
 import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
-import { Search, Filter, MapPin, Star } from 'lucide-react'
+import { Search, Filter, MapPin, Star, Heart } from 'lucide-react'
 import { destinationsApi } from '../services/api'
 
 const destinationTestimonials = [
@@ -203,20 +203,26 @@ export function DestinationsPage() {
               <div className="grid md:grid-cols-2 gap-8">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div key={i} className="card overflow-hidden animate-pulse flex flex-col dark:bg-gray-800">
-                    <div className="h-56 bg-gray-200 dark:bg-gray-700" />
-                    <div className="p-6 space-y-3">
-                      <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
+                    <div className="h-56 bg-gray-200 dark:bg-gray-700 relative">
+                      <div className="absolute top-4 right-4 w-16 h-7 bg-gray-300 dark:bg-gray-600 rounded-full" />
+                      <div className="absolute top-4 left-4 w-9 h-9 bg-gray-300 dark:bg-gray-600 rounded-full" />
+                    </div>
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded w-2/3" />
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-2/5" />
                       <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full" />
-                      <div className="grid grid-cols-2 gap-3 py-3">
-                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
-                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
-                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
-                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-4/5" />
+                      <div className="flex items-center gap-2 pt-1">
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20" />
+                        <div className="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full" />
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16" />
                       </div>
-                      <div className="flex justify-between items-center">
-                        <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3" />
-                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-1/4" />
+                      <div className="flex justify-between items-end pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <div className="space-y-1">
+                          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-10" />
+                          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-28" />
+                        </div>
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-24" />
                       </div>
                     </div>
                   </div>
@@ -243,73 +249,84 @@ export function DestinationsPage() {
                         <img
                           src={destination.images[0]}
                           alt={destination.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
                         />
                       ) : (
                         <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                           <MapPin className="w-16 h-16 text-white opacity-50" />
                         </div>
                       )}
-                      <div className="absolute top-4 right-4 bg-white rounded-full px-3 py-1 flex items-center gap-1">
-                        <Star className="w-4 h-4 text-amber-400 fill-current" />
-                        <span className="font-semibold text-sm">{destination.rating ?? 'N/A'}</span>
+                      {/* Gradient overlay for text readability */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                      {/* Rating badge */}
+                      <div className="absolute top-4 right-4 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-full px-3 py-1 flex items-center gap-1 shadow-sm">
+                        <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                        <span className="font-bold text-sm">{destination.rating ?? 'N/A'}</span>
                       </div>
-                      {destination.category && (
-                        <div className="absolute bottom-4 left-4 flex gap-2 flex-wrap">
-                          <span className="badge-primary text-xs">
+                      {/* Wishlist heart */}
+                      <button
+                        onClick={(e) => e.preventDefault()}
+                        className="absolute top-4 left-4 w-9 h-9 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-colors shadow-sm group/heart"
+                      >
+                        <Heart className="w-4.5 h-4.5 text-gray-600 dark:text-gray-300 group-hover/heart:text-red-500 transition-colors" />
+                      </button>
+                      {/* Category + Featured badges */}
+                      <div className="absolute bottom-4 left-4 flex gap-2 flex-wrap">
+                        {destination.category && (
+                          <span className="px-2.5 py-1 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full text-xs font-semibold text-gray-700 dark:text-gray-200 shadow-sm">
                             {destination.category}
                           </span>
-                          {destination.is_featured && (
-                            <span className="badge-primary text-xs bg-amber-100 text-amber-700">
-                              Featured
-                            </span>
-                          )}
-                        </div>
-                      )}
+                        )}
+                        {destination.is_featured && (
+                          <span className="px-2.5 py-1 bg-amber-400/90 backdrop-blur-sm rounded-full text-xs font-semibold text-amber-900 shadow-sm">
+                            Featured
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="p-6 flex flex-col flex-grow">
-                      <div className="flex items-start justify-between mb-2">
+                    <div className="p-5 flex flex-col flex-grow">
+                      <div className="flex items-start justify-between mb-1">
                         <div>
-                          <h3 className="text-xl font-semibold dark:text-white">{destination.name}</h3>
-                          <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                            <MapPin className="w-4 h-4" />
+                          <h3 className="text-lg font-bold dark:text-white leading-tight">{destination.name}</h3>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-0.5">
+                            <MapPin className="w-3.5 h-3.5" />
                             {destination.country}
                           </p>
                         </div>
                       </div>
-                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 flex-grow line-clamp-2">{destination.description}</p>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-3 flex-grow line-clamp-2">{destination.description}</p>
 
-                      <div className="grid grid-cols-2 gap-3 mb-4 py-3 border-t border-b border-gray-200 dark:border-gray-700">
-                        <div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Category</div>
-                          <div className="font-semibold text-sm dark:text-gray-200">{destination.category || 'General'}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Currency</div>
-                          <div className="font-semibold text-sm dark:text-gray-200">{destination.currency || 'KES'}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Rating</div>
-                          <div className="font-semibold text-sm dark:text-gray-200">{destination.rating ?? 'N/A'}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Reviews</div>
-                          <div className="font-semibold text-sm dark:text-gray-200">{destination.review_count ?? 0}</div>
-                        </div>
+                      {/* Key info at a glance - Booking.com style */}
+                      <div className="flex items-center gap-3 mb-3 text-xs text-gray-500 dark:text-gray-400">
+                        <span className="flex items-center gap-1">
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                          <span className="font-semibold text-gray-700 dark:text-gray-200">{destination.rating ?? 'N/A'}</span>
+                          <span>({destination.review_count ?? 0} reviews)</span>
+                        </span>
+                        {destination.category && (
+                          <>
+                            <span className="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full" />
+                            <span>{destination.category}</span>
+                          </>
+                        )}
                       </div>
 
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-end pt-3 border-t border-gray-100 dark:border-gray-700">
                         <div>
-                          <div className="text-3xl font-bold text-teal-600">
-                            KES {destination.price_per_night?.toLocaleString()}
+                          <div className="text-xs text-gray-500 dark:text-gray-400">From</div>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-2xl font-bold text-teal-600">
+                              KES {destination.price_per_night?.toLocaleString()}
+                            </span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">/night</span>
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">per night</div>
                         </div>
                         <Link
                           to={`/destinations/${destination.id}`}
-                          className="btn-primary text-sm"
+                          className="btn-primary text-sm px-5 py-2.5 shadow-sm hover:shadow-md transition-shadow"
                         >
-                          Details
+                          View Details
                         </Link>
                       </div>
                     </div>
