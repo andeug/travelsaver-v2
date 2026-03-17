@@ -18,6 +18,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
 import { ApiClient } from '../../services/api';
 import { StorageService } from '../../services/storage';
+import { ErrorFallback } from '../../components/ErrorFallback';
+import { SkeletonLoader } from '../../components/SkeletonLoader';
 
 const TIER_LEVELS = [
   { name: 'Bronze', minPoints: 0 },
@@ -30,8 +32,12 @@ export default function ProfileScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [profileError, setProfileError] = React.useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = React.useState(false);
 
   const refreshProfile = useCallback(async () => {
+    setProfileError(null);
+    setProfileLoading(true);
     try {
       const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
       if (meResponse.success && meResponse.data) {
@@ -47,8 +53,11 @@ export default function ProfileScreen() {
         };
         await StorageService.setSecure('user_data', JSON.stringify(freshUser));
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error('Profile refresh error:', e);
+      setProfileError(e.message || 'Failed to refresh profile');
+    } finally {
+      setProfileLoading(false);
     }
   }, []);
 
@@ -112,6 +121,21 @@ export default function ProfileScreen() {
     },
   ];
 
+  if (!user) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Profile</Text>
+        </View>
+        <ErrorFallback
+          message="Unable to load your profile. Please log in again."
+          icon="account-alert-outline"
+          onRetry={refreshProfile}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
@@ -119,6 +143,14 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl {...refreshControlProps} />}>
+        {/* Profile error banner */}
+        {profileError && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, backgroundColor: '#FEF3C7' }}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#92400E" />
+            <Text style={{ fontSize: 13, fontWeight: '600', color: '#92400E', flex: 1 }}>Could not refresh profile. Showing cached data.</Text>
+          </View>
+        )}
+
         {/* Profile Header */}
         <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
           <View style={styles.profileContent}>

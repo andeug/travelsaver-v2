@@ -17,6 +17,8 @@ import { COLORS, SHADOWS } from '../../constants/colors';
 import { BookingsService, Booking } from '../../services/bookings';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
+import { ErrorFallback } from '../../components/ErrorFallback';
+import { SkeletonLoader } from '../../components/SkeletonLoader';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All' },
@@ -126,9 +128,24 @@ export default function BookingsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={{ marginTop: 12, color: COLORS.gray500 }}>Loading bookings...</Text>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader variant="card" count={3} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && bookings.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['bottom']}>
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchBookings();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -178,14 +195,10 @@ export default function BookingsScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
       >
         {error ? (
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.error} />
-            <Text style={styles.emptyTitle}>Failed to Load</Text>
-            <Text style={styles.emptyText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={() => { fetchBookings(); }}>
-              <Text style={styles.retryBtnText}>Try Again</Text>
-            </TouchableOpacity>
-          </View>
+          <ErrorFallback
+            message={error}
+            onRetry={() => fetchBookings()}
+          />
         ) : filteredBookings.length === 0 ? (
           <View style={styles.emptyState}>
             <MaterialCommunityIcons name="clipboard-text-outline" size={48} color={COLORS.gray300} />

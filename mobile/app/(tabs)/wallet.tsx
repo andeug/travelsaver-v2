@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useWalletStore } from '../../stores/walletStore';
+import { ErrorFallback } from '../../components/ErrorFallback';
 
 export default function WalletScreen() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function WalletScreen() {
     currency,
     transactions,
     isLoading,
+    error: walletError,
     refreshWallet,
   } = useWalletStore();
 
@@ -51,6 +53,20 @@ export default function WalletScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={theme.primary} />
+      </SafeAreaView>
+    );
+  }
+
+  if (walletError && transactions.length === 0 && balance === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Wallet</Text>
+        </View>
+        <ErrorFallback
+          message={walletError}
+          onRetry={() => refreshWallet()}
+        />
       </SafeAreaView>
     );
   }

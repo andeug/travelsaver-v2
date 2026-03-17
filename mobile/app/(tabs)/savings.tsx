@@ -18,6 +18,8 @@ import { ApiClient } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useWalletStore } from '../../stores/walletStore';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
+import { ErrorFallback } from '../../components/ErrorFallback';
+import { SkeletonLoader } from '../../components/SkeletonLoader';
 
 export default function SavingsScreen() {
   const { theme } = useTheme();
@@ -28,16 +30,19 @@ export default function SavingsScreen() {
   const [goalName, setGoalName] = useState('');
   const [goalAmount, setGoalAmount] = useState('');
   const [creating, setCreating] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchGoals = useCallback(async () => {
+    setFetchError(null);
     try {
       const res = await ApiClient.get<any>('/savings');
       if (res.success && res.data) {
         const items = res.data.items || res.data || [];
         setGoals(Array.isArray(items) ? items : []);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error('Savings fetch error:', e);
+      setFetchError(e.message || 'Failed to load savings');
     } finally {
       setLoading(false);
     }
@@ -94,8 +99,33 @@ export default function SavingsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Savings</Text>
+        </View>
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader width="100%" height={120} borderRadius={16} />
+          <View style={{ marginTop: 16 }}>
+            <SkeletonLoader variant="list-item" count={3} />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (fetchError && goals.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Savings</Text>
+        </View>
+        <ErrorFallback
+          message={fetchError}
+          onRetry={() => {
+            setLoading(true);
+            fetchGoals();
+          }}
+        />
       </SafeAreaView>
     );
   }

@@ -23,6 +23,9 @@ import { SkeletonLoader } from '../../components/SkeletonLoader';
 import { EmptyState } from '../../components/EmptyState';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
+import { ErrorFallback } from '../../components/ErrorFallback';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { useDestinationsStore } from '../../stores/destinationsStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.7;
@@ -56,24 +59,48 @@ export default function HomeScreen() {
   const [savingsGoal, setSavingsGoal] = useState(0);
   const [destinations, setDestinations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
+  const [criticalError, setCriticalError] = useState(false);
+  const { isOnline } = useNetworkStatus();
+  const cachedDestinations = useDestinationsStore((s) => s.destinations);
 
   const fetchData = useCallback(async () => {
+    const errors: Record<string, string> = {};
+    let anySuccess = false;
+
+    // Fetch each section independently so partial failures don't crash the screen
     try {
-      const [, destRes, , savingsRes] = await Promise.all([
-        refreshWallet(),
-        ApiClient.get<any>('/destinations?limit=6&sort_by=popularity'),
-        getUnreadCount(),
-        ApiClient.get<any>('/savings'),
-      ]);
+      await refreshWallet();
+      anySuccess = true;
+    } catch (e) {
+      errors.wallet = 'Failed to load wallet';
+      console.error('Home wallet error:', e);
+    }
 
-      // Also fetch bookings
-      await fetchBookings().catch(() => {});
-
+    try {
+      const destRes = await ApiClient.get<any>('/destinations?limit=6&sort_by=popularity');
       if (destRes.success && destRes.data) {
         const items = destRes.data.items || destRes.data || [];
         setDestinations(Array.isArray(items) ? items.slice(0, 6) : []);
       }
+      anySuccess = true;
+    } catch (e) {
+      errors.destinations = 'Failed to load destinations';
+      // Fall back to cached destinations
+      if (cachedDestinations.length > 0) {
+        setDestinations(cachedDestinations.slice(0, 6));
+      }
+      console.error('Home destinations error:', e);
+    }
 
+    try {
+      await getUnreadCount();
+    } catch (e) {
+      console.error('Home notifications error:', e);
+    }
+
+    try {
+      const savingsRes = await ApiClient.get<any>('/savings');
       if (savingsRes.success && savingsRes.data) {
         const goals = savingsRes.data.items || savingsRes.data || [];
         if (Array.isArray(goals)) {
@@ -83,12 +110,23 @@ export default function HomeScreen() {
           setSavingsGoal(goalTotal);
         }
       }
+      anySuccess = true;
     } catch (e) {
-      console.error('Home fetch error:', e);
-    } finally {
-      setLoading(false);
+      errors.savings = 'Failed to load savings';
+      console.error('Home savings error:', e);
     }
-  }, [refreshWallet, getUnreadCount, fetchBookings]);
+
+    try {
+      await fetchBookings();
+    } catch (e) {
+      errors.bookings = 'Failed to load bookings';
+      console.error('Home bookings error:', e);
+    }
+
+    setSectionErrors(errors);
+    setCriticalError(!anySuccess && Object.keys(errors).length > 0);
+    setLoading(false);
+  }, [refreshWallet, getUnreadCount, fetchBookings, cachedDestinations]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -154,12 +192,41 @@ export default function HomeScreen() {
     );
   }
 
+  if (criticalError) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <ErrorFallback
+          message="Unable to load data. Please check your connection and try again."
+          onRetry={() => {
+            setLoading(true);
+            fetchData();
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl {...refreshControlProps} />}
       >
+        {/* Offline Banner */}
+        {!isOnline && (
+          <View style={styles.offlineBanner}>
+            <MaterialCommunityIcons name="wifi-off" size={16} color="#92400E" />
+            <Text style={styles.offlineBannerText}>You're offline — showing cached data</Text>
+          </View>
+        )}
+
+        {/* Section Error Banner */}
+        {Object.keys(sectionErrors).length > 0 && isOnline && (
+          <View style={styles.sectionErrorBanner}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#92400E" />
+            <Text style={styles.sectionErrorText}>Some sections failed to load. Pull to refresh.</Text>
+          </View>
+        )}
         {/* Header with greeting */}
         <View style={[styles.header, { backgroundColor: theme.surface }]}>
           <View>
@@ -615,4 +682,30 @@ const styles = StyleSheet.create({
   promoText: { flex: 1 },
   promoTitle: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
   promoSubtitle: { fontSize: 12, color: '#FFFFFFB0', lineHeight: 17 },
+
+  // Offline & Error Banners
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+  },
+  offlineBannerText: { fontSize: 13, fontWeight: '600', color: '#92400E', flex: 1 },
+  sectionErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+  },
+  sectionErrorText: { fontSize: 13, fontWeight: '600', color: '#92400E', flex: 1 },
 });

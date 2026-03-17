@@ -17,6 +17,7 @@ import { useNotificationsStore } from '../stores/notificationsStore';
 import { Notification } from '../services/notifications';
 import { useTheme } from '../contexts/ThemeContext';
 import { useRefreshControl } from '../hooks/useRefreshControl';
+import { ErrorFallback } from '../components/ErrorFallback';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -132,6 +133,7 @@ export default function NotificationsScreen() {
   const {
     notifications,
     isLoading,
+    error: notifError,
     fetchNotifications,
     markAsRead,
     markAllRead,
@@ -287,7 +289,12 @@ export default function NotificationsScreen() {
         </ScrollView>
       </View>
 
-      {isLoading && notifications.length === 0 ? (
+      {notifError && notifications.length === 0 ? (
+        <ErrorFallback
+          message={notifError}
+          onRetry={() => fetchNotifications(0)}
+        />
+      ) : isLoading && notifications.length === 0 ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>

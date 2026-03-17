@@ -15,6 +15,8 @@ import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ApiClient } from '../../services/api';
+import { ErrorFallback } from '../../components/ErrorFallback';
+import { SkeletonLoader } from '../../components/SkeletonLoader';
 
 const CATEGORIES = ['All', 'Beach', 'Mountain', 'City', 'Adventure', 'Cultural', 'Wildlife'];
 
@@ -27,8 +29,10 @@ export default function DestinationsScreen() {
   const [featured, setFeatured] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    setError(null);
     try {
       const params = new URLSearchParams();
       params.set('limit', '30');
@@ -48,8 +52,9 @@ export default function DestinationsScreen() {
         const items = featRes.data.items || featRes.data || [];
         setFeatured(Array.isArray(items) ? items.slice(0, 5) : []);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error('Destinations fetch error:', e);
+      setError(e.message || 'Failed to load destinations');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -66,8 +71,33 @@ export default function DestinationsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Destinations</Text>
+        </View>
+        <View style={{ padding: 16 }}>
+          <SkeletonLoader width="100%" height={44} borderRadius={12} />
+          <View style={{ marginTop: 16 }}>
+            <SkeletonLoader variant="card" count={3} />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && destinations.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Destinations</Text>
+        </View>
+        <ErrorFallback
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchData();
+          }}
+        />
       </SafeAreaView>
     );
   }
