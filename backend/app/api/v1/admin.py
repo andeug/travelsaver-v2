@@ -436,7 +436,22 @@ async def list_admin_themes(
     result = await db.execute(stmt)
     themes = result.scalars().all()
 
-    return themes
+    return [
+        {
+            "id": str(t.id),
+            "name": t.name,
+            "display_name": t.display_name,
+            "primary_color": t.primary_color,
+            "secondary_color": t.secondary_color,
+            "accent_color": t.accent_color,
+            "background_color": t.background_color,
+            "text_color": t.text_color,
+            "is_active": t.is_active,
+            "is_default": t.is_default,
+            "created_at": t.created_at.isoformat() if t.created_at else None,
+        }
+        for t in themes
+    ]
 
 
 @router.post("/themes/{theme_id}/set-default", status_code=status.HTTP_200_OK)
@@ -602,8 +617,12 @@ async def list_partners(
         except ValueError:
             pass
     if search:
+        from sqlalchemy import or_
         stmt = stmt.where(
-            TourismGuide.name.ilike(f"%{search}%")
+            or_(
+                TourismGuide.first_name.ilike(f"%{search}%"),
+                TourismGuide.last_name.ilike(f"%{search}%"),
+            )
         )
     stmt = stmt.offset(skip).limit(limit)
     result = await db.execute(stmt)
@@ -722,7 +741,7 @@ async def update_partner_status(
     try:
         guide.status = GuideStatus(new_status)
     except ValueError:
-        guide.status = GuideStatus.ACTIVE
+        guide.status = GuideStatus.AVAILABLE
     await db.commit()
     return {"message": f"Partner status updated to {new_status.lower()}"}
 

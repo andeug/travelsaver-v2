@@ -168,6 +168,108 @@ async def get_unread_count(
     return {"unread_count": count, "count": count}
 
 
+# ── Push token registration (must be before /{notification_id}) ────────────
+
+class PushTokenRequest(BaseModel):
+    token: str
+    platform: str = "expo"  # expo | apns | fcm
+
+
+@router.post("/push-token", status_code=status.HTTP_200_OK)
+async def register_push_token(
+    request: PushTokenRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Register or update the device push token for the authenticated user."""
+    if hasattr(current_user, 'push_token'):
+        current_user.push_token = request.token
+    else:
+        prefs = getattr(current_user, 'preferences', None) or {}
+        if isinstance(prefs, dict):
+            prefs['push_token'] = request.token
+            prefs['push_platform'] = request.platform
+            current_user.preferences = prefs
+
+    await db.commit()
+    return {"message": "Push token registered", "platform": request.platform}
+
+
+@router.delete("/push-token", status_code=status.HTTP_200_OK)
+async def unregister_push_token(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove the push token when the user logs out or disables notifications."""
+    if hasattr(current_user, 'push_token'):
+        current_user.push_token = None
+    else:
+        prefs = getattr(current_user, 'preferences', None) or {}
+        if isinstance(prefs, dict):
+            prefs.pop('push_token', None)
+            prefs.pop('push_platform', None)
+            current_user.preferences = prefs
+
+    await db.commit()
+    return {"message": "Push token removed"}
+
+
+# ── Notification preferences (must be before /{notification_id}) ───────────
+
+class NotificationPreferencesRequest(BaseModel):
+    push_enabled: Optional[bool] = None
+    email_enabled: Optional[bool] = None
+    booking_updates: Optional[bool] = None
+    wallet_updates: Optional[bool] = None
+    savings_reminders: Optional[bool] = None
+    promotions: Optional[bool] = None
+    community_updates: Optional[bool] = None
+
+
+@router.get("/preferences", status_code=status.HTTP_200_OK)
+async def get_notification_preferences(
+    current_user: User = Depends(get_current_user),
+):
+    """Return the user's notification preferences (defaults if not set)."""
+    defaults = {
+        "push_enabled": True,
+        "email_enabled": True,
+        "booking_updates": True,
+        "wallet_updates": True,
+        "savings_reminders": True,
+        "promotions": True,
+        "community_updates": True,
+    }
+    prefs = getattr(current_user, 'preferences', None) or {}
+    if isinstance(prefs, dict):
+        notif_prefs = prefs.get('notification_preferences', {})
+        return {**defaults, **notif_prefs}
+    return defaults
+
+
+@router.put("/preferences", status_code=status.HTTP_200_OK)
+async def update_notification_preferences(
+    request: NotificationPreferencesRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update the user's notification preferences."""
+    prefs = getattr(current_user, 'preferences', None) or {}
+    if not isinstance(prefs, dict):
+        prefs = {}
+
+    notif_prefs = prefs.get('notification_preferences', {})
+    updates = request.model_dump(exclude_none=True)
+    notif_prefs.update(updates)
+    prefs['notification_preferences'] = notif_prefs
+
+    if hasattr(current_user, 'preferences'):
+        current_user.preferences = prefs
+
+    await db.commit()
+    return notif_prefs
+
+
 @router.get("/{notification_id}", response_model=NotificationResponse)
 async def get_notification(
     notification_id: UUID,
@@ -247,114 +349,6 @@ async def delete_notification(
     return None
 
 
-# ── Push token registration ────────────────────────────────────────────────
-
-class PushTokenRequest(BaseModel):
-    token: str
-    platform: str = "expo"  # expo | apns | fcm
-
-
-@router.post("/push-token", status_code=status.HTTP_200_OK)
-async def register_push_token(
-    request: PushTokenRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Register or update the device push token for the authenticated user.
-
-    The token is stored on the User record so that server-side notification
-    dispatch can target this device. Idempotent — calling multiple times with
-    the same token is safe.
-    """
-    # Store token on the user record (uses push_token column if present,
-    # otherwise falls back to metadata storage via JSON field)
-    if hasattr(current_user, 'push_token'):
-        current_user.push_token = request.token
-    else:
-        # Fallback: store in a generic preferences JSON if the column is absent
-        prefs = getattr(current_user, 'preferences', None) or {}
-        if isinstance(prefs, dict):
-            prefs['push_token'] = request.token
-            prefs['push_platform'] = request.platform
-            current_user.preferences = prefs
-
-    await db.commit()
-    return {"message": "Push token registered", "platform": request.platform}
-
-
-@router.delete("/push-token", status_code=status.HTTP_200_OK)
-async def unregister_push_token(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Remove the push token when the user logs out or disables notifications."""
-    if hasattr(current_user, 'push_token'):
-        current_user.push_token = None
-    else:
-        prefs = getattr(current_user, 'preferences', None) or {}
-        if isinstance(prefs, dict):
-            prefs.pop('push_token', None)
-            prefs.pop('push_platform', None)
-            current_user.preferences = prefs
-
-    await db.commit()
-    return {"message": "Push token removed"}
-
-
-# ── Notification preferences ───────────────────────────────────────────────
-
-class NotificationPreferencesRequest(BaseModel):
-    push_enabled: Optional[bool] = None
-    email_enabled: Optional[bool] = None
-    booking_updates: Optional[bool] = None
-    wallet_updates: Optional[bool] = None
-    savings_reminders: Optional[bool] = None
-    promotions: Optional[bool] = None
-    community_updates: Optional[bool] = None
-
-
-@router.get("/preferences", status_code=status.HTTP_200_OK)
-async def get_notification_preferences(
-    current_user: User = Depends(get_current_user),
-):
-    """Return the user's notification preferences (defaults if not set)."""
-    defaults = {
-        "push_enabled": True,
-        "email_enabled": True,
-        "booking_updates": True,
-        "wallet_updates": True,
-        "savings_reminders": True,
-        "promotions": True,
-        "community_updates": True,
-    }
-    prefs = getattr(current_user, 'preferences', None) or {}
-    if isinstance(prefs, dict):
-        notif_prefs = prefs.get('notification_preferences', {})
-        return {**defaults, **notif_prefs}
-    return defaults
-
-
-@router.put("/preferences", status_code=status.HTTP_200_OK)
-async def update_notification_preferences(
-    request: NotificationPreferencesRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Update the user's notification preferences."""
-    prefs = getattr(current_user, 'preferences', None) or {}
-    if not isinstance(prefs, dict):
-        prefs = {}
-
-    notif_prefs = prefs.get('notification_preferences', {})
-    updates = request.model_dump(exclude_none=True)
-    notif_prefs.update(updates)
-    prefs['notification_preferences'] = notif_prefs
-
-    if hasattr(current_user, 'preferences'):
-        current_user.preferences = prefs
-
-    await db.commit()
-    return notif_prefs
 @router.delete("", status_code=status.HTTP_200_OK)
 async def delete_all_notifications(
     db: AsyncSession = Depends(get_db),
