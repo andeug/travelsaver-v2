@@ -12,25 +12,30 @@
 
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { NotificationsService } from '../services/notifications';
 import { useAppStore } from '../stores/appStore';
 
-// expo-notifications may be unavailable in Expo Go SDK 53+
+// Push notifications require a development build — Expo Go SDK 53 removed support.
+// Skip the entire module when running in Expo Go to avoid console errors.
+const IS_EXPO_GO = Constants.appOwnership === 'expo';
+
 let Notifications: typeof import('expo-notifications') | null = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  Notifications = require('expo-notifications');
-  // Configure how notifications appear when the app is in the foreground
-  Notifications?.setNotificationHandler?.({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-    }),
-  });
-} catch {
-  // Running in Expo Go or environment without push support — non-fatal
+if (!IS_EXPO_GO) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    Notifications = require('expo-notifications');
+    Notifications?.setNotificationHandler?.({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  } catch {
+    // Non-fatal — app works without push
+  }
 }
 
 /**
