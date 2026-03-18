@@ -7,11 +7,10 @@
  */
 
 import { useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
-  User,
   Mail,
   Phone,
   Shield,
@@ -21,7 +20,6 @@ import {
   PiggyBank,
   Briefcase,
   MessageSquare,
-  Activity,
   AlertTriangle,
   CheckCircle,
   XCircle,
@@ -33,19 +31,13 @@ import {
   Ban,
   UserCheck,
   Loader2,
-  Clock,
   Target,
   Zap,
   FileText,
-  RefreshCw,
-  Lock,
-  Unlock,
-  Trash2,
-  Eye,
   BarChart3,
 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
-import { usersApi, bookingsApi, walletApi, savingsApi, supportApi, communicationsApi, notificationsApi } from '../../services/api'
+import { usersApi, bookingsApi, walletApi, savingsApi, supportApi, communicationsApi } from '../../services/api'
 import { useSuperUser } from '../../contexts/SuperUserContext'
 
 /* ------------------------------------------------------------------ */
@@ -159,7 +151,6 @@ type Tab360 = (typeof TABS)[number]
 
 export default function Customer360Page() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { superUserMode } = useSuperUser()
 
@@ -219,10 +210,6 @@ export default function Customer360Page() {
   const statusMutation = useMutation({
     mutationFn: (is_active: boolean) => usersApi.changeStatus(id!, is_active),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['user', id] }),
-  })
-  const notifyMutation = useMutation({
-    mutationFn: (msg: string) => notificationsApi.broadcast({ title: 'Admin Message', message: msg }),
-    onSuccess: () => { setShowNotifyForm(false); setNotifyMsg('') },
   })
   const sendDirectMutation = useMutation({
     mutationFn: (msg: string) =>
