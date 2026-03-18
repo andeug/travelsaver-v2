@@ -147,9 +147,10 @@ export default function WeatherScreen() {
         })
       );
       setDestinations(results);
-      if (results.length > 0 && !selectedDest) {
-        setSelectedDest(results[0]);
-      }
+      setSelectedDest((prev) => {
+        if (prev) return prev;
+        return results.length > 0 ? results[0] : null;
+      });
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Failed to load weather';
       setError(message);
@@ -157,7 +158,7 @@ export default function WeatherScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedDest]);
+  }, []);
 
   useEffect(() => {
     fetchWeather();

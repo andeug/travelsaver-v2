@@ -17,6 +17,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
+import { AuthService } from '../../services/auth';
 import { BiometricService, BiometricStatus } from '../../services/biometric';
 import { StorageService } from '../../services/storage';
 import { getErrorMessage } from '../../services/api';
@@ -206,8 +207,13 @@ export default function LoginScreen() {
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Send Link',
-            onPress: () => {
-              Alert.alert('Email Sent', 'If that email is registered, you will receive a password reset link shortly.');
+            onPress: async () => {
+              try {
+                await AuthService.requestPasswordReset(email.trim().toLowerCase());
+                Alert.alert('Email Sent', 'If that email is registered, you will receive a password reset link shortly.');
+              } catch (error: any) {
+                Alert.alert('Reset Failed', getErrorMessage(error));
+              }
             },
           },
         ]

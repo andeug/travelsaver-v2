@@ -383,8 +383,8 @@ export default function CompareScreen() {
               style={[styles.bookBtn, { backgroundColor: theme.primary }]}
               onPress={() =>
                 router.push({
-                  pathname: '/booking/[id]' as const,
-                  params: { id: selected[bestIdx].id },
+                  pathname: '/booking',
+                  params: { destinationId: selected[bestIdx].id },
                 })
               }
             >

@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
   Animated,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -372,24 +373,35 @@ export default function RegisterScreen() {
                 )}
 
                 {/* Terms & Conditions */}
-                <TouchableOpacity
-                  style={styles.termsRow}
-                  onPress={() => setAcceptedTerms(!acceptedTerms)}
-                  disabled={isLoading}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
-                    {acceptedTerms && (
-                      <MaterialCommunityIcons name="check" size={14} color={COLORS.white} />
-                    )}
-                  </View>
+                <View style={styles.termsRow}>
+                  <TouchableOpacity
+                    onPress={() => setAcceptedTerms(!acceptedTerms)}
+                    disabled={isLoading}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
+                      {acceptedTerms && (
+                        <MaterialCommunityIcons name="check" size={14} color={COLORS.white} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
                   <Text style={styles.termsText}>
                     I agree to the{' '}
-                    <Text style={styles.termsLink}>Terms of Service</Text>
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() => Linking.openURL('https://travelsaver.app/terms')}
+                    >
+                      Terms of Service
+                    </Text>
                     {' '}and{' '}
-                    <Text style={styles.termsLink}>Privacy Policy</Text>
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() => Linking.openURL('https://travelsaver.app/privacy')}
+                    >
+                      Privacy Policy
+                    </Text>
                   </Text>
-                </TouchableOpacity>
+                </View>
 
                 <TouchableOpacity
                   onPress={handleStep1}

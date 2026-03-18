@@ -388,7 +388,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
-            onPress={() => router.push('/(tabs)/destinations')}
+            onPress={() => router.push('/profile/bookings')}
             accessibilityLabel={`Active bookings: ${activeBookings.length}`}
             accessibilityRole="button"
           >
@@ -533,7 +533,7 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   key={booking.id}
                   style={[styles.bookingRow, { borderBottomColor: theme.border }]}
-                  onPress={() => router.push(`/destination/${booking.destination_id}`)}
+                  onPress={() => router.push('/profile/bookings')}
                   activeOpacity={0.7}
                 >
                   <View style={[styles.bookingIcon, isUrgent && { backgroundColor: `${COLORS.accent}15` }]}>

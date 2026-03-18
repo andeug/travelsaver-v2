@@ -16,7 +16,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
-import { BookingsService, Destination } from '../../services/bookings';
+import { BookingsService } from '../../services/bookings';
 
 interface Participant {
   id: string;
@@ -115,15 +115,31 @@ export default function GroupBookingScreen() {
 
     setLoading(true);
     try {
-      // In a real app this would call BookingsService.createGroupBooking
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const customAmounts: Record<string, number> = {};
+      if (splitType === 'custom') {
+        participants.forEach((p) => {
+          if (p.amount) customAmounts[p.email] = p.amount;
+        });
+      }
+
+      await BookingsService.createGroupBooking({
+        destination_id: params.destination_id || '',
+        check_in: params.check_in || '',
+        check_out: params.check_out || '',
+        guests: parseInt(params.guests || '1', 10),
+        booking_type: params.booking_type || 'trip',
+        participant_emails: participants.map((p) => p.email),
+        split_type: splitType,
+        custom_amounts: splitType === 'custom' ? customAmounts : undefined,
+      });
+
       Alert.alert(
         'Group Booking Created!',
         'Invitations have been sent to all participants.',
         [
           {
             text: 'OK',
-            onPress: () => router.push('/profile/bookings'),
+            onPress: () => router.back(),
           },
         ]
       );

@@ -20,6 +20,7 @@ import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ApiClient } from '../../services/api';
+import { DestinationsService } from '../../services/destinations';
 import { ErrorFallback } from '../../components/ErrorFallback';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
 
@@ -59,6 +60,8 @@ export default function DestinationsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCategories, setShowCategories] = useState(true);
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Debounce search input - 400ms delay to reduce API calls
@@ -103,6 +106,49 @@ export default function DestinationsScreen() {
   }, [debouncedQuery]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Fetch wishlist on mount
+  useEffect(() => {
+    DestinationsService.getWishlist()
+      .then((items) => {
+        setWishlistIds(new Set(items.map((w) => w.destination_id)));
+      })
+      .catch(() => {
+        // Silently fail — user may not be logged in
+      });
+  }, []);
+
+  const toggleWishlist = async (destinationId: string) => {
+    const isWishlisted = wishlistIds.has(destinationId);
+    // Optimistic update
+    setWishlistIds((prev) => {
+      const next = new Set(prev);
+      if (isWishlisted) {
+        next.delete(destinationId);
+      } else {
+        next.add(destinationId);
+      }
+      return next;
+    });
+    try {
+      if (isWishlisted) {
+        await DestinationsService.removeFromWishlist(destinationId);
+      } else {
+        await DestinationsService.addToWishlist(destinationId);
+      }
+    } catch (_e) {
+      // Revert on failure
+      setWishlistIds((prev) => {
+        const next = new Set(prev);
+        if (isWishlisted) {
+          next.add(destinationId);
+        } else {
+          next.delete(destinationId);
+        }
+        return next;
+      });
+    }
+  };
 
   const filtered = destinations.filter(d => {
     if (selectedCategory === 'All') return true;
@@ -170,13 +216,16 @@ export default function DestinationsScreen() {
               </TouchableOpacity>
             ) : null}
           </View>
-          <TouchableOpacity style={[styles.filterButton, { backgroundColor: theme.primary }]}>
+          <TouchableOpacity
+            style={[styles.filterButton, { backgroundColor: theme.primary }]}
+            onPress={() => setShowCategories((prev) => !prev)}
+          >
             <MaterialCommunityIcons name="tune-vertical" size={20} color={COLORS.white} />
           </TouchableOpacity>
         </View>
 
         {/* Category chips with icons and colors */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.categoryContainer, { backgroundColor: theme.surface }]} contentContainerStyle={styles.categoryContent}>
+        {showCategories && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.categoryContainer, { backgroundColor: theme.surface }]} contentContainerStyle={styles.categoryContent}>
           {CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat;
             const config = CATEGORY_CONFIG[cat as CategoryKey];
@@ -211,7 +260,7 @@ export default function DestinationsScreen() {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </ScrollView>}
 
         {/* Featured section with wider cards and gradient */}
         {selectedCategory === 'All' && featured.length > 0 && (
@@ -245,8 +294,16 @@ export default function DestinationsScreen() {
                     </LinearGradient>
                   )}
                   {/* Wishlist heart icon */}
-                  <TouchableOpacity style={styles.wishlistIcon} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <MaterialCommunityIcons name="heart-outline" size={18} color={theme.textSecondary} />
+                  <TouchableOpacity
+                    style={styles.wishlistIcon}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    onPress={(e) => { e.stopPropagation(); toggleWishlist(dest.id); }}
+                  >
+                    <MaterialCommunityIcons
+                      name={wishlistIds.has(dest.id) ? 'heart' : 'heart-outline'}
+                      size={18}
+                      color={wishlistIds.has(dest.id) ? COLORS.error : theme.textSecondary}
+                    />
                   </TouchableOpacity>
                   <Text style={[styles.featuredName, { color: theme.text }]}>{dest.name}</Text>
                   <Text style={[styles.featuredCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
@@ -325,8 +382,13 @@ export default function DestinationsScreen() {
                       <TouchableOpacity
                         style={styles.destCardHeart}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        onPress={(e) => { e.stopPropagation(); toggleWishlist(dest.id); }}
                       >
-                        <MaterialCommunityIcons name="heart-outline" size={20} color="#FFFFFF" />
+                        <MaterialCommunityIcons
+                          name={wishlistIds.has(dest.id) ? 'heart' : 'heart-outline'}
+                          size={20}
+                          color={wishlistIds.has(dest.id) ? COLORS.error : '#FFFFFF'}
+                        />
                       </TouchableOpacity>
                       {isPopular && (
                         <View style={styles.destCardPopularBadge}>

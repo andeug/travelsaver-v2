@@ -13,6 +13,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -235,7 +236,19 @@ export default function CommunityScreen() {
           <Text style={styles.actionText}>{post.comments_count}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          activeOpacity={0.7}
+          onPress={async () => {
+            try {
+              await Share.share({
+                message: `${post.title}\n\n${post.content}\n\nShared from TravelSaver Community`,
+              });
+            } catch {
+              // User cancelled share
+            }
+          }}
+        >
           <MaterialCommunityIcons name="share-variant-outline" size={20} color={COLORS.gray500} />
           <Text style={styles.actionText}>Share</Text>
         </TouchableOpacity>

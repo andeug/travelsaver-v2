@@ -75,7 +75,7 @@ export default function ProfileScreen() {
   );
   const tierInfo = TIER_LEVELS[Math.max(currentTierIndex, 0)];
   const nextTierIndex = Math.min(currentTierIndex + 1, TIER_LEVELS.length - 1);
-  const points = user?.points || 3500;
+  const points = user?.points || 0;
   const pointsForNextTier =
     TIER_LEVELS[nextTierIndex].minPoints -
     TIER_LEVELS[Math.max(currentTierIndex, 0)].minPoints;
