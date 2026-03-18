@@ -201,6 +201,7 @@ class NotificationService:
         if not notif:
             return False
         notif.is_read = True
+        await self.db.flush()
         return True
 
     async def mark_all_read(self, user_id: uuid.UUID) -> int:

@@ -348,7 +348,13 @@ async def create_destination(
     new_destination = Destination(**destination.model_dump())
     db.add(new_destination)
     await db.commit()
-    await db.refresh(new_destination)
+
+    # Re-query with images eagerly loaded to avoid MissingGreenlet on serialization
+    stmt = select(Destination).where(Destination.id == new_destination.id).options(
+        selectinload(Destination.images)
+    )
+    result = await db.execute(stmt)
+    new_destination = result.scalars().first()
 
     # Invalidate destination list caches
     try:

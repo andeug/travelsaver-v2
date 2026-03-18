@@ -29,7 +29,7 @@ async def test_track_event(db: AsyncSession):
     )
     event = await svc.track_event(req)
     assert event.id is not None
-    assert event.event_type.value == "page_view"
+    assert (event.event_type.value if hasattr(event.event_type, 'value') else event.event_type) == "page_view"
     assert event.user_id == "user-abc"
     assert event.country == "Kenya"
 

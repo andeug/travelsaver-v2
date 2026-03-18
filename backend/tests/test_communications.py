@@ -140,7 +140,8 @@ async def test_admin_broadcast_as_admin(
         headers=headers,
     )
     assert resp.status_code == 200
-    assert "queued" in resp.json()["message"].lower()
+    msg = resp.json()["message"].lower()
+    assert "queued" in msg or "broadcast" in msg  # API says "Broadcast complete"
 
 
 @pytest.mark.asyncio

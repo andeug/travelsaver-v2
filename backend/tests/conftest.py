@@ -27,6 +27,17 @@ from app.models.content import Page, ThemeConfig
 from app.models.communication import NotificationPreference
 from app.main import app
 
+# ---------------------------------------------------------------------------
+# Disable rate limiting for the entire test session
+# ---------------------------------------------------------------------------
+from app.api import rate_limit as _rl
+_rl.auth_limiter.max_requests = 100_000
+_rl.sensitive_limiter.max_requests = 100_000
+_rl.read_limiter.max_requests = 100_000
+_rl.write_limiter.max_requests = 100_000
+_rl.admin_limiter.max_requests = 100_000
+_rl.upload_limiter.max_requests = 100_000
+
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
     "postgresql+asyncpg://travelsaver:travelsaver@localhost:5434/travelsaver_v2"

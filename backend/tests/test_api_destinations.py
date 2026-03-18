@@ -117,6 +117,7 @@ async def test_create_and_get_destination(client: AsyncClient, admin_user: User)
         "country": "Tanzania",
         "continent": "Africa",
         "description": "Created by admin test.",
+        "short_description": "Admin test destination.",
         "price_from": 12000.0,
     }
     resp = await client.post("/api/v1/destinations", json=payload, headers=headers)

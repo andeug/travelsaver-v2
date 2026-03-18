@@ -1124,9 +1124,10 @@ class BookingService:
 
     @staticmethod
     def _generate_reference(user_id: UUID) -> str:
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")[:18]  # include microseconds
         short_uid = user_id.hex[:8].upper()
-        return f"BK{ts}{short_uid}"
+        rand = secrets.token_hex(2).upper()
+        return f"BK{ts}{short_uid}{rand}"
 
     @staticmethod
     def _generate_invite_code() -> str:

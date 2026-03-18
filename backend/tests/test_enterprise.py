@@ -320,10 +320,11 @@ async def test_convert_missing_rate(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_global_search(
-    client: AsyncClient, test_destination: Destination
+    client: AsyncClient, test_destination: Destination, test_user: User
 ):
     """Search for the test destination by partial name."""
-    resp = await client.get("/api/v1/search?q=Maasai")
+    headers = auth_headers(test_user)
+    resp = await client.get("/api/v1/search?q=Maasai", headers=headers)
     assert resp.status_code == 200
     data = resp.json()
     assert data["query"] == "Maasai"
@@ -332,9 +333,10 @@ async def test_global_search(
 
 
 @pytest.mark.asyncio
-async def test_global_search_no_results(client: AsyncClient):
+async def test_global_search_no_results(client: AsyncClient, test_user: User):
     """Search for a non-existent term returns zero results."""
-    resp = await client.get("/api/v1/search?q=xyznonexistent12345")
+    headers = auth_headers(test_user)
+    resp = await client.get("/api/v1/search?q=xyznonexistent12345", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["total"] == 0
 

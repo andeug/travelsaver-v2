@@ -30,7 +30,7 @@ type CategoryKey = 'Beach' | 'Mountain' | 'City' | 'Adventure' | 'Cultural' | 'W
 
 const CATEGORY_CONFIG: Record<CategoryKey, { icon: string; color: string }> = {
   Beach: { icon: 'umbrella-beach', color: '#3B82F6' },
-  Mountain: { icon: 'mountain', color: '#10B981' },
+  Mountain: { icon: 'image-filter-hdr', color: '#10B981' },
   City: { icon: 'city', color: '#8B5CF6' },
   Adventure: { icon: 'hiking', color: '#F97316' },
   Cultural: { icon: 'temple-hindu', color: '#EF4444' },
