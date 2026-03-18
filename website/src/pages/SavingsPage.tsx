@@ -95,7 +95,7 @@ export function SavingsPage() {
     : []
 
   const createGoalMutation = useMutation({
-    mutationFn: (data: { name: string; description: string; target_amount: number; deadline: string }) =>
+    mutationFn: (data: { name: string; description: string; target_amount: number; deadline: string; auto_save?: boolean; auto_save_amount?: number }) =>
       savingsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['savings'] })
@@ -227,6 +227,10 @@ export function SavingsPage() {
       description: newGoalForm.description,
       target_amount: Number(newGoalForm.target_amount),
       deadline: newGoalForm.deadline,
+      ...(newGoalForm.auto_save && {
+        auto_save: true,
+        auto_save_amount: Number(newGoalForm.auto_save_amount) || 0,
+      }),
     })
   }
 
@@ -363,7 +367,7 @@ export function SavingsPage() {
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(stats.overallProgress, 100)}%` }}
                     transition={{ duration: 1, delay: 0.3 }}
-                    className="h-full bg-white dark:bg-gray-800 rounded-full"
+                    className="h-full bg-white rounded-full"
                   />
                 </div>
               </div>
@@ -518,7 +522,7 @@ export function SavingsPage() {
                   onClick={() => setGoalFilter(key as any)}
                   className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
                     goalFilter === key
-                      ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                      ? 'bg-white dark:bg-gray-700 text-teal-600 shadow-sm'
                       : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                   }`}
                 >

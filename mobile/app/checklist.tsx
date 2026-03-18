@@ -5,9 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   Share,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -183,6 +183,9 @@ export default function ChecklistScreen() {
     return { total, completed, percent: total > 0 ? Math.round((completed / total) * 100) : 0 };
   }, [categories]);
 
+  const [addingToCat, setAddingToCat] = useState<string | null>(null);
+  const [newItemLabel, setNewItemLabel] = useState('');
+
   // ── Toggle item ──
 
   const toggleItem = useCallback((catId: string, itemId: string) => {
@@ -197,6 +200,33 @@ export default function ChecklistScreen() {
                   : item
               ),
             }
+          : cat
+      )
+    );
+  }, []);
+
+  // ── Add item ──
+
+  const addItem = useCallback((catId: string, label: string) => {
+    if (!label.trim()) return;
+    setCategories((prev) =>
+      prev.map((cat) =>
+        cat.id === catId
+          ? { ...cat, items: [...cat.items, makeItem(label.trim())] }
+          : cat
+      )
+    );
+    setNewItemLabel('');
+    setAddingToCat(null);
+  }, []);
+
+  // ── Delete item ──
+
+  const deleteItem = useCallback((catId: string, itemId: string) => {
+    setCategories((prev) =>
+      prev.map((cat) =>
+        cat.id === catId
+          ? { ...cat, items: cat.items.filter((item) => item.id !== itemId) }
           : cat
       )
     );
@@ -327,6 +357,12 @@ export default function ChecklistScreen() {
                       key={item.id}
                       style={[styles.itemRow, { borderColor: theme.border }]}
                       onPress={() => toggleItem(cat.id, item.id)}
+                      onLongPress={() => {
+                        Alert.alert('Delete Item', `Remove "${item.label}"?`, [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Delete', style: 'destructive', onPress: () => deleteItem(cat.id, item.id) },
+                        ]);
+                      }}
                       activeOpacity={0.7}
                     >
                       <MaterialCommunityIcons
@@ -345,6 +381,42 @@ export default function ChecklistScreen() {
                       </Text>
                     </TouchableOpacity>
                   ))}
+
+                  {/* Add new item */}
+                  {addingToCat === cat.id ? (
+                    <View style={[styles.addItemRow, { borderColor: theme.border }]}>
+                      <TextInput
+                        style={[styles.addItemInput, { color: theme.text, borderColor: theme.border }]}
+                        placeholder="New item..."
+                        placeholderTextColor={theme.textSecondary}
+                        value={newItemLabel}
+                        onChangeText={setNewItemLabel}
+                        autoFocus
+                        onSubmitEditing={() => addItem(cat.id, newItemLabel)}
+                        returnKeyType="done"
+                      />
+                      <TouchableOpacity
+                        style={[styles.addItemConfirmBtn, { backgroundColor: COLORS.primary }]}
+                        onPress={() => addItem(cat.id, newItemLabel)}
+                      >
+                        <MaterialCommunityIcons name="check" size={18} color={COLORS.white} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.addItemCancelBtn, { borderColor: theme.border }]}
+                        onPress={() => { setAddingToCat(null); setNewItemLabel(''); }}
+                      >
+                        <MaterialCommunityIcons name="close" size={18} color={theme.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.addItemBtn}
+                      onPress={() => { setAddingToCat(cat.id); setNewItemLabel(''); }}
+                    >
+                      <MaterialCommunityIcons name="plus-circle-outline" size={20} color={COLORS.primary} />
+                      <Text style={[styles.addItemBtnText, { color: COLORS.primary }]}>Add item</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
             </View>
@@ -438,6 +510,49 @@ const styles = StyleSheet.create({
   },
   itemLabel: { flex: 1, fontSize: 15 },
   itemLabelCompleted: { textDecorationLine: 'line-through', opacity: 0.5 },
+
+  // Add item
+  addItemBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+  },
+  addItemBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  addItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  addItemInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+  addItemConfirmBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addItemCancelBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 
   // Reset button
   resetBtn: {

@@ -43,6 +43,7 @@ export function CookieConsent() {
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
                 We use cookies and similar technologies to personalize content, analyze traffic,
                 and improve our services. By clicking "Accept", you consent to our use of cookies.
+                Read our <a href="/privacy" className="text-teal-600 underline hover:text-teal-700">Privacy Policy</a> for more details.
               </p>
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">

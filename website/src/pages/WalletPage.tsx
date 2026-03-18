@@ -509,7 +509,7 @@ export function WalletPage() {
                 onClick={() => { setActiveTab(tab); setTxPage(1) }}
                 className={`flex-1 px-6 py-2.5 rounded-lg font-semibold text-sm capitalize transition-all ${
                   activeTab === tab
-                    ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                    ? 'bg-white dark:bg-gray-700 text-teal-600 shadow-sm'
                     : 'text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100'
                 }`}
               >
@@ -726,7 +726,7 @@ export function WalletPage() {
                             onClick={() => { setTxFilter(key as TxFilter); setTxPage(1) }}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                               txFilter === key
-                                ? 'bg-white dark:bg-gray-800 text-teal-600 shadow-sm'
+                                ? 'bg-white dark:bg-gray-700 text-teal-600 shadow-sm'
                                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                             }`}
                           >

@@ -33,6 +33,16 @@ const LANGUAGE_ICONS: Record<string, string> = {
   Arabic: 'AR',
 };
 
+const GUIDE_CATEGORIES = [
+  { id: 'all', label: 'All', icon: 'view-grid' as const },
+  { id: 'cultural', label: 'Cultural', icon: 'temple-buddhist' as const },
+  { id: 'adventure', label: 'Adventure', icon: 'hiking' as const },
+  { id: 'wildlife', label: 'Wildlife', icon: 'paw' as const },
+  { id: 'food', label: 'Food & Drink', icon: 'food-fork-drink' as const },
+  { id: 'history', label: 'History', icon: 'castle' as const },
+  { id: 'photography', label: 'Photography', icon: 'camera' as const },
+];
+
 export default function GuidesScreen() {
   const { theme } = useTheme();
   const router = useRouter();
@@ -43,6 +53,7 @@ export default function GuidesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGuide, setSelectedGuide] = useState<Guide | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
   const fetchGuides = useCallback(async () => {
     try {
@@ -98,6 +109,14 @@ export default function GuidesScreen() {
       ]
     );
   };
+
+  const filteredGuides = selectedCategory === 'all'
+    ? guides
+    : guides.filter((g) =>
+        g.specialties?.some((s) =>
+          s.toLowerCase().includes(selectedCategory.toLowerCase())
+        )
+      );
 
   const renderStars = (rating: number) => {
     const stars = [];
@@ -295,6 +314,36 @@ export default function GuidesScreen() {
             ) : null}
           </View>
 
+          {/* Category Filters */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryFilters}
+          >
+            {GUIDE_CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[
+                    styles.categoryChip,
+                    { backgroundColor: isActive ? COLORS.primary : theme.card, borderColor: isActive ? COLORS.primary : theme.border },
+                  ]}
+                  onPress={() => setSelectedCategory(cat.id)}
+                >
+                  <MaterialCommunityIcons
+                    name={cat.icon as any}
+                    size={14}
+                    color={isActive ? COLORS.white : theme.textSecondary}
+                  />
+                  <Text style={[styles.categoryChipText, { color: isActive ? COLORS.white : theme.text }]}>
+                    {cat.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
           {/* Featured Guides */}
           {!searchQuery && featured.length > 0 ? (
             <View style={[styles.featuredSection, { backgroundColor: theme.card }]}>
@@ -317,10 +366,10 @@ export default function GuidesScreen() {
               <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 {searchQuery ? 'Search Results' : 'All Guides'}
               </Text>
-              <Text style={[styles.resultCount, { color: theme.textSecondary }]}>{guides.length} guides</Text>
+              <Text style={[styles.resultCount, { color: theme.textSecondary }]}>{filteredGuides.length} guides</Text>
             </View>
 
-            {guides.length === 0 ? (
+            {filteredGuides.length === 0 ? (
               <View style={styles.emptyState}>
                 <MaterialCommunityIcons name="account-search" size={48} color={theme.textSecondary} />
                 <Text style={[styles.emptyTitle, { color: theme.text }]}>No guides found</Text>
@@ -330,7 +379,7 @@ export default function GuidesScreen() {
               </View>
             ) : (
               <View style={styles.guidesList}>
-                {guides.map(renderGuideCard)}
+                {filteredGuides.map(renderGuideCard)}
               </View>
             )}
           </View>
@@ -487,6 +536,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   searchInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
+
+  // Category filters
+  categoryFilters: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  categoryChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
 
   // Featured Section
   featuredSection: {
