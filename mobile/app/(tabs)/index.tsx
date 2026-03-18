@@ -599,7 +599,7 @@ export default function HomeScreen() {
                             COLORS.accent,
                         },
                       ]}>
-                        {booking.status === 'in_progress' ? 'In Progress' : booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                        {booking.status === 'in_progress' ? 'In Progress' : (booking.status ?? 'unknown').charAt(0).toUpperCase() + (booking.status ?? 'unknown').slice(1)}
                       </Text>
                     </View>
                   </View>

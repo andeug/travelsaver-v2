@@ -510,7 +510,7 @@ export default function CommunityTabScreen() {
                   <View style={[styles.storyRing, { borderColor: story.color }]}>
                     <View style={[styles.storyAvatar, { backgroundColor: `${story.color}20` }]}>
                       <Text style={[styles.storyInitial, { color: story.color }]}>
-                        {story.name.charAt(0)}
+                        {(story.name ?? '?').charAt(0)}
                       </Text>
                     </View>
                   </View>

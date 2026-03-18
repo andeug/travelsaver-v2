@@ -297,7 +297,7 @@ export default function WeatherScreen() {
                 <Text style={[styles.advisoryTitle, { color: theme.text }]}>{advisory.title}</Text>
                 <View style={[styles.severityBadge, { backgroundColor: `${severityColor}15` }]}>
                   <Text style={[styles.severityText, { color: severityColor }]}>
-                    {advisory.severity.toUpperCase()}
+                    {(advisory.severity ?? '').toUpperCase()}
                   </Text>
                 </View>
               </View>

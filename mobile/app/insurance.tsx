@@ -198,7 +198,7 @@ export default function InsuranceScreen() {
             <MaterialCommunityIcons name={icon} size={28} color={color} />
           </View>
           <View style={styles.planHeaderText}>
-            <Text style={[styles.planTier, { color: theme.text }]}>{plan.tier.charAt(0).toUpperCase() + plan.tier.slice(1)}</Text>
+            <Text style={[styles.planTier, { color: theme.text }]}>{(plan.tier ?? 'unknown').charAt(0).toUpperCase() + (plan.tier ?? 'unknown').slice(1)}</Text>
             <Text style={[styles.planCoverage, { color: theme.textSecondary }]}>{plan.coverage}</Text>
           </View>
         </View>
@@ -225,7 +225,7 @@ export default function InsuranceScreen() {
           style={[styles.purchaseButton, { backgroundColor: color }]}
           onPress={() => handlePurchase(plan.tier)}
         >
-          <Text style={styles.purchaseButtonText}>Get {plan.tier.charAt(0).toUpperCase() + plan.tier.slice(1)}</Text>
+          <Text style={styles.purchaseButtonText}>Get {(plan.tier ?? 'unknown').charAt(0).toUpperCase() + (plan.tier ?? 'unknown').slice(1)}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -249,7 +249,7 @@ export default function InsuranceScreen() {
               {plans.map((plan) => (
                 <View key={plan.tier} style={styles.compareCell}>
                   <Text style={[styles.compareHeaderText, { color: PLAN_COLORS[plan.tier] }]}>
-                    {plan.tier.charAt(0).toUpperCase() + plan.tier.slice(1)}
+                    {(plan.tier ?? 'unknown').charAt(0).toUpperCase() + (plan.tier ?? 'unknown').slice(1)}
                   </Text>
                 </View>
               ))}
@@ -300,11 +300,11 @@ export default function InsuranceScreen() {
         <View style={styles.policyHeader}>
           <View style={[styles.policyBadge, { backgroundColor: isActive ? `${COLORS.success}15` : `${theme.textSecondary}15` }]}>
             <Text style={[styles.policyBadgeText, { color: isActive ? COLORS.success : theme.textSecondary }]}>
-              {policy.status.toUpperCase()}
+              {(policy.status ?? '').toUpperCase()}
             </Text>
           </View>
           <Text style={[styles.policyTier, { color: theme.text }]}>
-            {policy.tier.charAt(0).toUpperCase() + policy.tier.slice(1)}
+            {(policy.tier ?? 'unknown').charAt(0).toUpperCase() + (policy.tier ?? 'unknown').slice(1)}
           </Text>
         </View>
         <View style={styles.policyDetails}>
@@ -337,7 +337,7 @@ export default function InsuranceScreen() {
             color: claim.status === 'approved' ? COLORS.success :
               claim.status === 'rejected' ? COLORS.error : COLORS.warning,
           }]}>
-            {claim.status.toUpperCase()}
+            {(claim.status ?? '').toUpperCase()}
           </Text>
         </View>
         <Text style={[styles.claimAmount, { color: theme.text }]}>KES {claim.amount.toLocaleString()}</Text>
