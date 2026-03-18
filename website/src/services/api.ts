@@ -47,7 +47,7 @@ export const authApi = {
   login: (email: string, password: string) => api.post('/auth/login', { email, password }),
   register: (data: { email: string; password: string; first_name: string; last_name: string }) => api.post('/auth/register', data),
   me: () => api.get('/auth/me'),
-  updateProfile: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) => api.put('/auth/profile', data),
+  updateProfile: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) => api.put('/users/me', data),
   changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
   socialLogin: (provider: string, idToken: string, name?: string, email?: string) =>
@@ -55,7 +55,7 @@ export const authApi = {
   setup2FA: () => api.post('/auth/2fa/setup'),
   verify2FA: (code: string) => api.post('/auth/2fa/verify', { code }),
   disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
-  deleteAccount: () => api.delete('/auth/account'),
+  deleteAccount: () => api.delete('/users/me'),
 }
 
 // Destinations
@@ -65,7 +65,7 @@ export const destinationsApi = {
   get: (id: string) => api.get(`/destinations/${id}`),
   search: (q: string) => api.get('/search', { params: { q, type: 'destination' } }),
   reviews: (id: string, params?: any) => api.get(`/destinations/${id}/reviews`, { params }),
-  addReview: (id: string, data: any) => api.post(`/destinations/${id}/reviews`, data),
+  addReview: (id: string, data: any) => api.post(`/destinations/${id}/reviews`, null, { params: data }),
 }
 
 // Bookings
@@ -109,8 +109,8 @@ export const savingsApi = {
   create: (data: any) => api.post('/savings', data),
   get: (id: string) => api.get(`/savings/${id}`),
   update: (id: string, data: any) => api.put(`/savings/${id}`, data),
-  deposit: (id: string, data: { amount: number }) => api.post(`/savings/${id}/deposit`, data),
-  withdraw: (id: string, data: { amount: number }) => api.post(`/savings/${id}/withdrawal`, data),
+  deposit: (id: string, data: { amount: number }) => api.post(`/savings/${id}/deposit`, null, { params: { amount: data.amount } }),
+  withdraw: (id: string, data: { amount: number }) => api.post(`/savings/${id}/withdrawal`, null, { params: { amount: data.amount } }),
   dashboard: () => api.get('/savings'),
 }
 

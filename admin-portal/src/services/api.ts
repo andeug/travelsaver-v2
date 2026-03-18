@@ -57,7 +57,7 @@ export const usersApi = {
   get: (id: string) => api.get(`/users/${id}`),
   getMe: () => api.get('/users/me'),
   update: (id: string, data: any) => api.put(`/users/${id}`, data),
-  changeRole: (id: string, role: string) => api.patch(`/users/${id}/role`, { role }),
+  changeRole: (id: string, role: string) => api.put(`/admin/users/${id}/role`, null, { params: { new_role: role } }),
   changeStatus: (id: string, is_active: boolean) => api.put(`/users/${id}/${is_active ? 'activate' : 'deactivate'}`),
   getActivity: (id: string, params?: any) => api.get(`/users/${id}/activity`, { params }),
   delete: (id: string) => api.delete(`/users/${id}`),
@@ -200,12 +200,12 @@ export const notificationsApi = {
 export const profileApi = {
   get: () => api.get('/auth/me'),
   update: (data: any) => api.put('/users/me', data),
-  updateAvatar: (formData: FormData) => api.put('/users/me/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
-  changePassword: (data: { current_password: string; new_password: string }) => api.put('/auth/change-password', data),
-  enable2FA: () => api.post('/auth/2fa/enable'),
+  updateAvatar: (formData: FormData) => api.post('/users/me/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
+  enable2FA: () => api.post('/auth/2fa/setup'),
   disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
-  getNotificationPrefs: () => api.get('/users/me/notification-preferences'),
-  updateNotificationPrefs: (data: any) => api.put('/users/me/notification-preferences', data),
+  getNotificationPrefs: () => api.get('/communications/preferences'),
+  updateNotificationPrefs: (data: any) => api.put('/communications/preferences', data),
 }
 
 // AI

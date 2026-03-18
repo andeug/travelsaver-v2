@@ -253,7 +253,7 @@ export default function SettingsPage() {
 
   const pwMutation = useMutation({
     mutationFn: (data: { current_password: string; new_password: string }) =>
-      profileApi.changePassword(data),
+      profileApi.changePassword({ old_password: data.current_password, new_password: data.new_password }),
     onSuccess: () => {
       setPwSuccess('Password changed successfully.')
       setPwError('')
