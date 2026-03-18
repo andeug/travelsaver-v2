@@ -45,135 +45,11 @@ const reportTypes: { id: ReportType; label: string; icon: typeof BarChart3; colo
   { id: 'payments', label: 'Payments', icon: CreditCard, color: 'text-orange-600' },
 ]
 
-const mockScheduledReports: ScheduledReport[] = [
-  { id: '1', name: 'Weekly Revenue Summary', type: 'revenue', frequency: 'weekly', email: 'admin@travelsaver.com', lastSent: '2026-03-10' },
-  { id: '2', name: 'Monthly User Growth', type: 'users', frequency: 'monthly', email: 'admin@travelsaver.com', lastSent: '2026-03-01' },
-  { id: '3', name: 'Daily Booking Report', type: 'bookings', frequency: 'daily', email: 'ops@travelsaver.com', lastSent: '2026-03-16' },
-]
-
-const mockRecentReports: RecentReport[] = [
-  { id: '1', name: 'Revenue Report - March 2026', type: 'revenue', generatedAt: '2026-03-16T14:30:00', size: '245 KB' },
-  { id: '2', name: 'User Growth Q1 2026', type: 'users', generatedAt: '2026-03-15T09:15:00', size: '128 KB' },
-  { id: '3', name: 'Bookings Summary - Feb 2026', type: 'bookings', generatedAt: '2026-03-01T08:00:00', size: '312 KB' },
-  { id: '4', name: 'Savings Performance - March', type: 'savings', generatedAt: '2026-03-14T11:45:00', size: '98 KB' },
-  { id: '5', name: 'Payment Reconciliation', type: 'payments', generatedAt: '2026-03-13T16:20:00', size: '456 KB' },
-]
-
-function generateMockMetrics(type: ReportType): { label: string; value: string }[] {
-  switch (type) {
-    case 'revenue':
-      return [
-        { label: 'Total Revenue', value: '$142,580' },
-        { label: 'Average Order Value', value: '$285' },
-        { label: 'Refunds', value: '$3,420' },
-        { label: 'Net Revenue', value: '$139,160' },
-        { label: 'Growth Rate', value: '+12.5%' },
-        { label: 'Transactions', value: '500' },
-      ]
-    case 'bookings':
-      return [
-        { label: 'Total Bookings', value: '1,245' },
-        { label: 'Confirmed', value: '1,089' },
-        { label: 'Pending', value: '98' },
-        { label: 'Cancelled', value: '58' },
-        { label: 'Completion Rate', value: '87.5%' },
-        { label: 'Avg Duration', value: '4.2 nights' },
-      ]
-    case 'users':
-      return [
-        { label: 'Total Users', value: '15,892' },
-        { label: 'New This Period', value: '1,234' },
-        { label: 'Active Users', value: '8,456' },
-        { label: 'Retention Rate', value: '72.3%' },
-        { label: 'Avg Session', value: '12 min' },
-        { label: 'Churn Rate', value: '4.2%' },
-      ]
-    case 'savings':
-      return [
-        { label: 'Total Saved', value: '$892,450' },
-        { label: 'Active Goals', value: '3,456' },
-        { label: 'Completed Goals', value: '890' },
-        { label: 'Avg Savings', value: '$258' },
-        { label: 'Group Savings', value: '$145,200' },
-        { label: 'Monthly Deposits', value: '$67,800' },
-      ]
-    case 'payments':
-      return [
-        { label: 'Total Volume', value: '$456,789' },
-        { label: 'M-Pesa', value: '$198,450' },
-        { label: 'Card', value: '$178,920' },
-        { label: 'Bank Transfer', value: '$79,419' },
-        { label: 'Success Rate', value: '96.8%' },
-        { label: 'Avg Processing', value: '2.3s' },
-      ]
-  }
-}
-
-function generateMockTableData(type: ReportType): { headers: string[]; rows: string[][] } {
-  switch (type) {
-    case 'revenue':
-      return {
-        headers: ['Date', 'Revenue', 'Orders', 'Avg Order', 'Refunds'],
-        rows: [
-          ['Mar 16', '$12,450', '42', '$296', '$120'],
-          ['Mar 15', '$10,890', '38', '$286', '$0'],
-          ['Mar 14', '$14,200', '48', '$295', '$280'],
-          ['Mar 13', '$9,780', '34', '$287', '$50'],
-          ['Mar 12', '$11,560', '40', '$289', '$0'],
-        ],
-      }
-    case 'bookings':
-      return {
-        headers: ['Date', 'New', 'Confirmed', 'Cancelled', 'Revenue'],
-        rows: [
-          ['Mar 16', '45', '38', '2', '$10,830'],
-          ['Mar 15', '52', '44', '3', '$12,540'],
-          ['Mar 14', '38', '32', '1', '$9,120'],
-          ['Mar 13', '41', '36', '2', '$10,260'],
-          ['Mar 12', '48', '42', '1', '$11,970'],
-        ],
-      }
-    case 'users':
-      return {
-        headers: ['Date', 'Signups', 'Active', 'Returning', 'Churn'],
-        rows: [
-          ['Mar 16', '89', '2,345', '1,890', '12'],
-          ['Mar 15', '76', '2,290', '1,845', '8'],
-          ['Mar 14', '92', '2,410', '1,920', '15'],
-          ['Mar 13', '68', '2,180', '1,780', '10'],
-          ['Mar 12', '81', '2,320', '1,870', '11'],
-        ],
-      }
-    case 'savings':
-      return {
-        headers: ['Date', 'Deposits', 'Withdrawals', 'New Goals', 'Completed'],
-        rows: [
-          ['Mar 16', '$8,450', '$2,100', '34', '8'],
-          ['Mar 15', '$7,890', '$1,890', '28', '5'],
-          ['Mar 14', '$9,120', '$2,340', '41', '12'],
-          ['Mar 13', '$6,780', '$1,560', '22', '3'],
-          ['Mar 12', '$8,200', '$2,010', '36', '7'],
-        ],
-      }
-    case 'payments':
-      return {
-        headers: ['Date', 'Volume', 'Transactions', 'Success Rate', 'Failures'],
-        rows: [
-          ['Mar 16', '$18,450', '156', '97.1%', '5'],
-          ['Mar 15', '$16,890', '142', '96.5%', '5'],
-          ['Mar 14', '$20,120', '168', '97.6%', '4'],
-          ['Mar 13', '$14,780', '124', '95.9%', '5'],
-          ['Mar 12', '$17,560', '148', '96.8%', '5'],
-        ],
-      }
-  }
-}
-
-function exportToCSV(type: ReportType, dateFrom: string, dateTo: string) {
-  const tableData = generateMockTableData(type)
+function exportToCSV(data: { headers: string[]; rows: string[][] }, type: string, dateFrom: string, dateTo: string) {
+  if (data.rows.length === 0) return
   const csvContent = [
-    tableData.headers.join(','),
-    ...tableData.rows.map((row) => row.join(',')),
+    data.headers.join(','),
+    ...data.rows.map((row) => row.join(',')),
   ].join('\n')
 
   const blob = new Blob([csvContent], { type: 'text/csv' })
@@ -190,7 +66,7 @@ export default function ReportsPage() {
   const [dateFrom, setDateFrom] = useState('2026-03-01')
   const [dateTo, setDateTo] = useState('2026-03-17')
   const [showPreview, setShowPreview] = useState(false)
-  const [scheduledReports, setScheduledReports] = useState<ScheduledReport[]>(mockScheduledReports)
+  const [scheduledReports, setScheduledReports] = useState<ScheduledReport[]>([])
   const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [newSchedule, setNewSchedule] = useState({
     name: '',
@@ -199,17 +75,21 @@ export default function ReportsPage() {
     email: '',
   })
 
-  const { data: _analyticsData, isLoading: _analyticsLoading } = useQuery({
+  const reportQuery = useQuery({
     queryKey: ['analytics-reports', selectedType, dateFrom, dateTo],
     queryFn: () => analyticsApi.reports({ type: selectedType, from: dateFrom, to: dateTo }),
-    enabled: false,
+    enabled: showPreview,
   })
 
+  const reportData = reportQuery.data?.data?.data ?? reportQuery.data?.data ?? {}
+  const metrics: { label: string; value: string }[] = reportData.metrics ?? reportData.summary ?? []
+  const tableData: { headers: string[]; rows: string[][] } = reportData.table ?? { headers: [], rows: [] }
+  const recentReports: RecentReport[] = reportData.recent ?? []
+
   const generateMutation = useMutation({
-    mutationFn: async (_params: { type: ReportType; from: string; to: string }) => {
-      // Simulate report generation
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      return { success: true }
+    mutationFn: async (params: { type: ReportType; from: string; to: string }) => {
+      const res = await analyticsApi.reports({ type: params.type, from: params.from, to: params.to })
+      return res.data
     },
     onSuccess: () => {
       setShowPreview(true)
@@ -238,8 +118,6 @@ export default function ReportsPage() {
     setScheduledReports(scheduledReports.filter((r) => r.id !== id))
   }
 
-  const metrics = generateMockMetrics(selectedType)
-  const tableData = generateMockTableData(selectedType)
   const selectedTypeInfo = reportTypes.find((t) => t.id === selectedType)
 
   return (
@@ -333,87 +211,117 @@ export default function ReportsPage() {
       {/* Report Preview */}
       {showPreview && (
         <>
-          {/* Key Metrics */}
-          <div className="card">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-secondary-900 dark:text-white flex items-center gap-2">
-                {selectedTypeInfo && <selectedTypeInfo.icon size={20} className="text-primary-700" />}
-                {selectedTypeInfo?.label} Report - Key Metrics
-              </h3>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => exportToCSV(selectedType, dateFrom, dateTo)}
-                  className="btn-secondary flex items-center gap-2 text-sm"
-                >
-                  <Download size={16} />
-                  CSV
-                </button>
-                <button className="btn-secondary flex items-center gap-2 text-sm" title="Coming soon">
-                  <FileText size={16} />
-                  PDF
-                </button>
-                <button className="btn-secondary flex items-center gap-2 text-sm" title="Coming soon">
-                  <FileSpreadsheet size={16} />
-                  Excel
-                </button>
+          {reportQuery.isLoading || generateMutation.isPending ? (
+            <div className="card flex items-center justify-center py-16">
+              <Loader2 size={32} className="animate-spin text-primary-700" />
+              <span className="ml-3 text-secondary-600 dark:text-gray-400">Generating report...</span>
+            </div>
+          ) : metrics.length === 0 && tableData.rows.length === 0 ? (
+            <div className="card">
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <FileText size={40} className="text-secondary-300 dark:text-secondary-600 mb-3" />
+                <p className="text-secondary-500 dark:text-gray-400 font-medium">No report data available</p>
+                <p className="text-secondary-400 dark:text-gray-500 text-sm mt-1">
+                  Select a date range and generate a report to see data here
+                </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {metrics.map((metric) => (
-                <div
-                  key={metric.label}
-                  className="p-4 bg-gray-50 dark:bg-secondary-700 rounded-lg text-center"
-                >
-                  <p className="text-xs text-secondary-500 dark:text-gray-400 mb-1">
-                    {metric.label}
-                  </p>
-                  <p className="text-lg font-bold text-secondary-900 dark:text-white">
-                    {metric.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Data Table */}
-          <div className="card">
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
-              Detailed Breakdown
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-secondary-700">
-                    {tableData.headers.map((header) => (
-                      <th
-                        key={header}
-                        className="text-left py-3 px-4 font-semibold text-secondary-700 dark:text-gray-300"
+          ) : (
+            <>
+              {/* Key Metrics */}
+              {metrics.length > 0 && (
+                <div className="card">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-bold text-secondary-900 dark:text-white flex items-center gap-2">
+                      {selectedTypeInfo && <selectedTypeInfo.icon size={20} className="text-primary-700" />}
+                      {selectedTypeInfo?.label} Report - Key Metrics
+                    </h3>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => exportToCSV(tableData, selectedType, dateFrom, dateTo)}
+                        disabled={tableData.rows.length === 0}
+                        className="btn-secondary flex items-center gap-2 text-sm disabled:opacity-50"
                       >
-                        {header}
-                      </th>
+                        <Download size={16} />
+                        CSV
+                      </button>
+                      <button className="btn-secondary flex items-center gap-2 text-sm" title="Coming soon">
+                        <FileText size={16} />
+                        PDF
+                      </button>
+                      <button className="btn-secondary flex items-center gap-2 text-sm" title="Coming soon">
+                        <FileSpreadsheet size={16} />
+                        Excel
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                    {metrics.map((metric) => (
+                      <div
+                        key={metric.label}
+                        className="p-4 bg-gray-50 dark:bg-secondary-700 rounded-lg text-center"
+                      >
+                        <p className="text-xs text-secondary-500 dark:text-gray-400 mb-1">
+                          {metric.label}
+                        </p>
+                        <p className="text-lg font-bold text-secondary-900 dark:text-white">
+                          {metric.value}
+                        </p>
+                      </div>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableData.rows.map((row, i) => (
-                    <tr
-                      key={i}
-                      className="border-b border-gray-100 dark:border-secondary-700 hover:bg-gray-50 dark:hover:bg-secondary-700/50"
-                    >
-                      {row.map((cell, j) => (
-                        <td
-                          key={j}
-                          className="py-3 px-4 text-secondary-900 dark:text-white"
-                        >
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Data Table */}
+              {tableData.headers.length > 0 && (
+                <div className="card">
+                  <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
+                    Detailed Breakdown
+                  </h3>
+                  {tableData.rows.length === 0 ? (
+                    <p className="text-secondary-500 dark:text-gray-400 text-sm text-center py-8">
+                      No detailed data available for this period
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-200 dark:border-secondary-700">
+                            {tableData.headers.map((header) => (
+                              <th
+                                key={header}
+                                className="text-left py-3 px-4 font-semibold text-secondary-700 dark:text-gray-300"
+                              >
+                                {header}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tableData.rows.map((row, i) => (
+                            <tr
+                              key={i}
+                              className="border-b border-gray-100 dark:border-secondary-700 hover:bg-gray-50 dark:hover:bg-secondary-700/50"
+                            >
+                              {row.map((cell, j) => (
+                                <td
+                                  key={j}
+                                  className="py-3 px-4 text-secondary-900 dark:text-white"
+                                >
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
 
@@ -490,33 +398,41 @@ export default function ReportsPage() {
           <FileText size={20} className="text-primary-700" />
           Recent Reports
         </h3>
-        <div className="space-y-3">
-          {mockRecentReports.map((report) => (
-            <div
-              key={report.id}
-              className="flex items-center justify-between p-4 border border-gray-200 dark:border-secondary-700 rounded-lg hover:bg-gray-50 dark:hover:bg-secondary-700/50 transition-all"
-            >
-              <div className="flex items-center gap-4">
-                <FileText size={18} className="text-secondary-500" />
-                <div>
-                  <p className="font-medium text-secondary-900 dark:text-white">
-                    {report.name}
-                  </p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400">
-                    Generated: {new Date(report.generatedAt).toLocaleString()} &middot; {report.size}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => exportToCSV(report.type, dateFrom, dateTo)}
-                className="btn-secondary flex items-center gap-2 text-sm"
+        {recentReports.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <FileText size={40} className="text-secondary-300 dark:text-secondary-600 mb-3" />
+            <p className="text-secondary-500 dark:text-gray-400 font-medium">No recent reports</p>
+            <p className="text-secondary-400 dark:text-gray-500 text-sm mt-1">Generate a report above to get started</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {recentReports.map((report) => (
+              <div
+                key={report.id}
+                className="flex items-center justify-between p-4 border border-gray-200 dark:border-secondary-700 rounded-lg hover:bg-gray-50 dark:hover:bg-secondary-700/50 transition-all"
               >
-                <Download size={16} />
-                Download
-              </button>
-            </div>
-          ))}
-        </div>
+                <div className="flex items-center gap-4">
+                  <FileText size={18} className="text-secondary-500" />
+                  <div>
+                    <p className="font-medium text-secondary-900 dark:text-white">
+                      {report.name}
+                    </p>
+                    <p className="text-xs text-secondary-500 dark:text-gray-400">
+                      Generated: {new Date(report.generatedAt).toLocaleString()} &middot; {report.size}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => exportToCSV(tableData, report.type, dateFrom, dateTo)}
+                  className="btn-secondary flex items-center gap-2 text-sm"
+                >
+                  <Download size={16} />
+                  Download
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Schedule Modal */}

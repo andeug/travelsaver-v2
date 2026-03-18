@@ -29,6 +29,7 @@ import {
   Comment,
   PostListFilters,
 } from '../../services/community';
+import { ApiClient } from '../../services/api';
 
 const SORT_OPTIONS: { label: string; value: 'recent' | 'popular' }[] = [
   { label: 'Recent', value: 'recent' },
@@ -72,6 +73,13 @@ function guessPostType(post: CommunityPost): string {
   return 'story';
 }
 
+interface StoryItem {
+  id: string;
+  name: string;
+  color: string;
+  location: string;
+}
+
 export default function CommunityTabScreen() {
   const { theme, isDark } = useTheme();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -79,6 +87,12 @@ export default function CommunityTabScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'recent' | 'popular'>('recent');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Stories & trending state
+  const [stories, setStories] = useState<StoryItem[]>(SEED_STORIES);
+  const [trendingTopics, setTrendingTopics] = useState<string[]>(SEED_TRENDING_TOPICS);
+  const [storiesAreSeed, setStoriesAreSeed] = useState(true);
+  const [trendingIsSeed, setTrendingIsSeed] = useState(true);
 
   // Create post modal
   const [showCreatePost, setShowCreatePost] = useState(false);
@@ -95,6 +109,42 @@ export default function CommunityTabScreen() {
   const [loadingComments, setLoadingComments] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
+
+  // Fetch stories from API, fall back to seed
+  const fetchStoriesAndTrending = useCallback(async () => {
+    // Try fetching stories
+    try {
+      const storiesResp = await ApiClient.get<any>('/community/stories');
+      if (storiesResp.success && storiesResp.data) {
+        const items = storiesResp.data.stories || storiesResp.data.items || storiesResp.data;
+        if (Array.isArray(items) && items.length > 0) {
+          setStories(items.map((s: any, i: number) => ({
+            id: s.id || String(i),
+            name: s.user_name || s.name || `User ${i + 1}`,
+            color: s.color || SEED_STORIES[i % SEED_STORIES.length].color,
+            location: s.location || s.destination_name || '',
+          })));
+          setStoriesAreSeed(false);
+        }
+      }
+    } catch {
+      // API unavailable, keep seed data
+    }
+
+    // Try fetching trending topics
+    try {
+      const trendingResp = await ApiClient.get<any>('/community/trending');
+      if (trendingResp.success && trendingResp.data) {
+        const topics = trendingResp.data.topics || trendingResp.data.items || trendingResp.data;
+        if (Array.isArray(topics) && topics.length > 0) {
+          setTrendingTopics(topics.map((t: any) => typeof t === 'string' ? t : t.name || t.topic || ''));
+          setTrendingIsSeed(false);
+        }
+      }
+    } catch {
+      // API unavailable, keep seed data
+    }
+  }, []);
 
   const fetchPosts = useCallback(async () => {
     try {
@@ -113,9 +163,13 @@ export default function CommunityTabScreen() {
 
   useEffect(() => {
     fetchPosts();
-  }, [fetchPosts]);
+    fetchStoriesAndTrending();
+  }, [fetchPosts, fetchStoriesAndTrending]);
 
-  const { refreshControlProps } = useRefreshControl(fetchPosts);
+  const { refreshControlProps } = useRefreshControl(async () => {
+    await fetchPosts();
+    await fetchStoriesAndTrending();
+  });
 
   // Filter posts by search query
   const filteredPosts = useMemo(() => {
@@ -445,13 +499,13 @@ export default function CommunityTabScreen() {
           refreshControl={<RefreshControl {...refreshControlProps} />}
         >
           {/* Stories Section */}
-          <View style={styles.storiesSection}>
+          <View style={[styles.storiesSection, storiesAreSeed && { opacity: 0.7 }]}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.storiesScroll}
             >
-              {SEED_STORIES.map((story) => (
+              {stories.map((story) => (
                 <TouchableOpacity key={story.id} style={styles.storyItem} activeOpacity={0.7}>
                   <View style={[styles.storyRing, { borderColor: story.color }]}>
                     <View style={[styles.storyAvatar, { backgroundColor: `${story.color}20` }]}>
@@ -469,14 +523,14 @@ export default function CommunityTabScreen() {
           </View>
 
           {/* Trending Topics */}
-          <View style={styles.trendingSection}>
+          <View style={[styles.trendingSection, trendingIsSeed && { opacity: 0.7 }]}>
             <Text style={[styles.trendingSectionTitle, { color: theme.text }]}>Trending</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.trendingScroll}
             >
-              {SEED_TRENDING_TOPICS.map((topic) => (
+              {trendingTopics.map((topic) => (
                 <TouchableOpacity
                   key={topic}
                   style={[styles.trendingChip, { backgroundColor: isDark ? theme.surface : COLORS.gray100, borderColor: theme.border }]}

@@ -261,8 +261,8 @@ export class BookingsService {
     const response = await ApiClient.get<any>(`/search?${params.toString()}`);
 
     if (!response.success || !response.data) {
-      // Return mock hotels if endpoint not available yet
-      return BookingsService.getMockHotels(destinationId);
+      // Return empty array — UI will show empty state
+      return [];
     }
 
     const items = response.data.items || response.data.hotels || response.data || [];
@@ -413,80 +413,6 @@ export class BookingsService {
   }
 
   // ── Fallback helpers ────────────────────────────────────────────────────
-
-  private static getMockHotels(destinationId: string): Hotel[] {
-    return [
-      {
-        id: `hotel-1-${destinationId}`,
-        name: 'Safari Lodge & Spa',
-        destination_id: destinationId,
-        star_rating: 5,
-        address: 'Main Gate Road',
-        image_url: undefined,
-        amenities: ['WiFi', 'Pool', 'Spa', 'Restaurant', 'Bar', 'Gym'],
-        price_per_night: 18500,
-        currency: 'KES',
-        rating: 4.8,
-        reviews_count: 324,
-        room_types: [
-          { id: 'rt-1', name: 'Standard Room', max_guests: 2, price_per_night: 18500 },
-          { id: 'rt-2', name: 'Deluxe Suite', max_guests: 3, price_per_night: 28000 },
-          { id: 'rt-3', name: 'Presidential Suite', max_guests: 4, price_per_night: 45000 },
-        ],
-      },
-      {
-        id: `hotel-2-${destinationId}`,
-        name: 'Garden View Resort',
-        destination_id: destinationId,
-        star_rating: 4,
-        address: 'Riverside Drive',
-        image_url: undefined,
-        amenities: ['WiFi', 'Pool', 'Restaurant', 'Parking'],
-        price_per_night: 12000,
-        currency: 'KES',
-        rating: 4.5,
-        reviews_count: 189,
-        room_types: [
-          { id: 'rt-4', name: 'Standard Room', max_guests: 2, price_per_night: 12000 },
-          { id: 'rt-5', name: 'Family Room', max_guests: 4, price_per_night: 18000 },
-        ],
-      },
-      {
-        id: `hotel-3-${destinationId}`,
-        name: 'Budget Explorer Inn',
-        destination_id: destinationId,
-        star_rating: 3,
-        address: 'Town Center',
-        image_url: undefined,
-        amenities: ['WiFi', 'Restaurant', 'Parking'],
-        price_per_night: 6500,
-        currency: 'KES',
-        rating: 4.1,
-        reviews_count: 92,
-        room_types: [
-          { id: 'rt-6', name: 'Single Room', max_guests: 1, price_per_night: 6500 },
-          { id: 'rt-7', name: 'Double Room', max_guests: 2, price_per_night: 9000 },
-        ],
-      },
-      {
-        id: `hotel-4-${destinationId}`,
-        name: 'Luxury Tented Camp',
-        destination_id: destinationId,
-        star_rating: 5,
-        address: 'Wildlife Reserve',
-        image_url: undefined,
-        amenities: ['WiFi', 'Pool', 'Spa', 'Restaurant', 'Game Drives', 'Butler Service'],
-        price_per_night: 35000,
-        currency: 'KES',
-        rating: 4.9,
-        reviews_count: 156,
-        room_types: [
-          { id: 'rt-8', name: 'Luxury Tent', max_guests: 2, price_per_night: 35000 },
-          { id: 'rt-9', name: 'Honeymoon Suite', max_guests: 2, price_per_night: 52000 },
-        ],
-      },
-    ];
-  }
 
   private static calculatePriceLocally(params: {
     check_in: string;

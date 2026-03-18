@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   User, Lock, Bell, Shield, LogOut, Edit2, Check, X, Loader2,
   Wallet, Target, Calendar, Star, Award, ChevronRight,
   CreditCard, ArrowUpRight, ArrowDownLeft, Trash2, Eye, EyeOff,
+  Smartphone,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
@@ -46,6 +47,18 @@ export function ProfilePage() {
   const [showOldPassword, setShowOldPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  // 2FA state
+  const [twoFAModalOpen, setTwoFAModalOpen] = useState(false)
+  const [twoFAQrUrl, setTwoFAQrUrl] = useState<string | null>(null)
+  const [twoFASecret, setTwoFASecret] = useState<string | null>(null)
+  const [twoFACode, setTwoFACode] = useState('')
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  const [twoFAError, setTwoFAError] = useState<string | null>(null)
+
+  const queryClient = useQueryClient()
 
   // API Queries
   const { data: walletData, isLoading: walletLoading, isError: walletError } = useQuery({
@@ -88,6 +101,50 @@ export function ProfilePage() {
       setPasswordSuccess(true)
       setPasswordForm({ old_password: '', new_password: '', confirm_password: '' })
       setTimeout(() => setPasswordSuccess(false), 3000)
+    },
+  })
+
+  // Profile edit mutation
+  const editProfileMutation = useMutation({
+    mutationFn: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) =>
+      authApi.updateProfile(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
+      setEditModalOpen(false)
+      // Reload to refresh user data from AuthContext
+      window.location.reload()
+    },
+  })
+
+  // 2FA setup mutation
+  const setup2FAMutation = useMutation({
+    mutationFn: () => authApi.setup2FA(),
+    onSuccess: (response) => {
+      const data = response.data
+      setTwoFAQrUrl(data?.qr_code_url || data?.qr_url || data?.otpauth_url || null)
+      setTwoFASecret(data?.secret || data?.manual_key || null)
+      setTwoFAError(null)
+    },
+    onError: (error: any) => {
+      setTwoFAError(error?.response?.data?.detail || 'Failed to set up 2FA. Please try again.')
+    },
+  })
+
+  // 2FA verify mutation
+  const verify2FAMutation = useMutation({
+    mutationFn: (code: string) => authApi.verify2FA(code),
+    onSuccess: () => {
+      setTwoFAEnabled(true)
+      setTwoFACode('')
+      setTwoFAError(null)
+      setTimeout(() => {
+        setTwoFAModalOpen(false)
+        setTwoFAQrUrl(null)
+        setTwoFASecret(null)
+      }, 2000)
+    },
+    onError: (error: any) => {
+      setTwoFAError(error?.response?.data?.detail || 'Invalid code. Please try again.')
     },
   })
 
@@ -650,7 +707,32 @@ export function ProfilePage() {
                 <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
                   Add an extra layer of security to protect your account and funds.
                 </p>
-                <button className="btn-secondary text-sm">Enable 2FA</button>
+                {twoFAEnabled ? (
+                  <div className="flex items-center gap-2 text-emerald-600 text-sm font-semibold">
+                    <Check className="w-5 h-5" />
+                    2FA is enabled on your account
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setTwoFAModalOpen(true)
+                      setTwoFAError(null)
+                      setTwoFACode('')
+                      setup2FAMutation.mutate()
+                    }}
+                    disabled={setup2FAMutation.isPending}
+                    className="btn-secondary text-sm flex items-center gap-2"
+                  >
+                    {setup2FAMutation.isPending ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Setting up...</>
+                    ) : (
+                      <>
+                        <Smartphone className="w-4 h-4" />
+                        Enable 2FA
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
               {/* Danger Zone */}
@@ -667,15 +749,39 @@ export function ProfilePage() {
                     <p className="text-red-700 dark:text-red-300 text-sm font-semibold mb-3">
                       Are you sure? All your data, savings goals, and bookings will be permanently deleted.
                     </p>
+                    {deleteError && (
+                      <p className="text-red-600 text-sm mb-3">{deleteError}</p>
+                    )}
                     <div className="flex gap-3">
                       <button
-                        onClick={() => setDeleteConfirmOpen(false)}
+                        onClick={() => { setDeleteConfirmOpen(false); setDeleteError(null) }}
+                        disabled={deleteLoading}
                         className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 rounded-lg text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-600"
                       >
                         Cancel
                       </button>
-                      <button className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700">
-                        Yes, Delete My Account
+                      <button
+                        onClick={async () => {
+                          setDeleteLoading(true)
+                          setDeleteError(null)
+                          try {
+                            await authApi.deleteAccount()
+                            logout()
+                            navigate('/login')
+                          } catch (err: any) {
+                            setDeleteError(err?.response?.data?.detail || 'Failed to delete account. Please try again.')
+                          } finally {
+                            setDeleteLoading(false)
+                          }
+                        }}
+                        disabled={deleteLoading}
+                        className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
+                      >
+                        {deleteLoading ? (
+                          <><Loader2 className="w-4 h-4 animate-spin" /> Deleting...</>
+                        ) : (
+                          'Yes, Delete My Account'
+                        )}
                       </button>
                     </div>
                   </div>
@@ -741,6 +847,109 @@ export function ProfilePage() {
         </motion.div>
       </div>
 
+      {/* 2FA Setup Modal */}
+      {twoFAModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6"
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold dark:text-white">Set Up Two-Factor Authentication</h2>
+              <button
+                onClick={() => {
+                  setTwoFAModalOpen(false)
+                  setTwoFAQrUrl(null)
+                  setTwoFASecret(null)
+                  setTwoFACode('')
+                  setTwoFAError(null)
+                }}
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {setup2FAMutation.isPending ? (
+              <div className="flex flex-col items-center py-8">
+                <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
+                <p className="text-sm text-gray-500 mt-3">Generating QR code...</p>
+              </div>
+            ) : twoFAEnabled ? (
+              <div className="text-center py-8">
+                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-8 h-8 text-emerald-600" />
+                </div>
+                <h3 className="text-lg font-bold text-emerald-600 mb-2">2FA Enabled Successfully</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Your account is now protected with two-factor authentication.</p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                    Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.), then enter the 6-digit code to verify.
+                  </p>
+
+                  {twoFAQrUrl ? (
+                    <div className="flex justify-center mb-4">
+                      <div className="bg-white p-3 rounded-lg border-2 border-gray-200">
+                        <img src={twoFAQrUrl} alt="2FA QR Code" className="w-48 h-48" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex justify-center mb-4">
+                      <div className="w-48 h-48 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                        <Smartphone className="w-12 h-12 text-gray-400" />
+                      </div>
+                    </div>
+                  )}
+
+                  {twoFASecret && (
+                    <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 mb-4">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Manual entry key:</p>
+                      <p className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-200 break-all select-all">{twoFASecret}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Verification Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    value={twoFACode}
+                    onChange={(e) => setTwoFACode(e.target.value.replace(/\D/g, ''))}
+                    className="input-field text-center text-2xl tracking-[0.5em] font-mono"
+                    placeholder="000000"
+                  />
+                </div>
+
+                {twoFAError && (
+                  <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                    {twoFAError}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => verify2FAMutation.mutate(twoFACode)}
+                  disabled={twoFACode.length !== 6 || verify2FAMutation.isPending}
+                  className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {verify2FAMutation.isPending ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Verifying...</>
+                  ) : (
+                    <><Shield className="w-4 h-4" /> Verify & Enable 2FA</>
+                  )}
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </div>
+      )}
+
       {/* Edit Profile Modal */}
       {editModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -761,7 +970,15 @@ export function ProfilePage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                setEditModalOpen(false)
+                const nameParts = editForm.name.trim().split(/\s+/)
+                const firstName = nameParts[0] || ''
+                const lastName = nameParts.slice(1).join(' ') || ''
+                editProfileMutation.mutate({
+                  first_name: firstName,
+                  last_name: lastName,
+                  email: editForm.email,
+                  phone: editForm.phone || undefined,
+                })
               }}
               className="space-y-4"
             >
@@ -793,6 +1010,11 @@ export function ProfilePage() {
                   placeholder="+254 700 000 000"
                 />
               </div>
+              {editProfileMutation.isError && (
+                <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                  {(editProfileMutation.error as any)?.response?.data?.detail || 'Failed to update profile.'}
+                </div>
+              )}
               <div className="flex gap-3 pt-4">
                 <button
                   type="button"
@@ -803,10 +1025,14 @@ export function ProfilePage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 btn-primary flex items-center justify-center gap-2"
+                  disabled={editProfileMutation.isPending}
+                  className="flex-1 btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <Check className="w-4 h-4" />
-                  Save Changes
+                  {editProfileMutation.isPending ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                  ) : (
+                    <><Check className="w-4 h-4" /> Save Changes</>
+                  )}
                 </button>
               </div>
             </form>

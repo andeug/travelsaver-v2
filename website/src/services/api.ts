@@ -47,10 +47,15 @@ export const authApi = {
   login: (email: string, password: string) => api.post('/auth/login', { email, password }),
   register: (data: { email: string; password: string; first_name: string; last_name: string }) => api.post('/auth/register', data),
   me: () => api.get('/auth/me'),
+  updateProfile: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) => api.put('/auth/profile', data),
   changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
   socialLogin: (provider: string, idToken: string, name?: string, email?: string) =>
     api.post('/auth/social', { provider, id_token: idToken, name, email }),
+  setup2FA: () => api.post('/auth/2fa/setup'),
+  verify2FA: (code: string) => api.post('/auth/2fa/verify', { code }),
+  disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
+  deleteAccount: () => api.delete('/auth/account'),
 }
 
 // Destinations

@@ -88,6 +88,9 @@ export const walletApi = {
   balance: () => api.get('/wallet/balance'),
   topUp: (data: any) => api.post('/wallet/top-up', data),
   transactions: (params?: any) => api.get('/wallet/history', { params }),
+  freeze: (walletId: string) => api.post(`/wallet/admin/${walletId}/freeze`),
+  unfreeze: (walletId: string) => api.post(`/wallet/admin/${walletId}/unfreeze`),
+  adjust: (data: { wallet_id: string; amount: number; reason: string }) => api.post('/wallet/admin/adjust', data),
 }
 
 // Savings

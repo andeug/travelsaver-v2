@@ -41,6 +41,7 @@ import {
   RefreshCw,
   Globe,
   BarChart3,
+  BarChart2,
 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
 import { adminApi, bookingsApi, supportApi, analyticsApi, destinationsApi } from '../services/api'
@@ -86,6 +87,14 @@ const SkeletonBlock = ({ className = '' }: { className?: string }) => (
 const SectionSpinner = () => (
   <div className="flex items-center justify-center py-8">
     <Loader2 size={24} className="animate-spin text-primary-700" />
+  </div>
+)
+
+const EmptyChartState = ({ message = 'No data yet' }: { message?: string }) => (
+  <div className="flex flex-col items-center justify-center py-12 text-center">
+    <BarChart2 size={40} className="text-secondary-300 dark:text-secondary-600 mb-3" />
+    <p className="text-secondary-500 dark:text-gray-400 font-medium">{message}</p>
+    <p className="text-secondary-400 dark:text-gray-500 text-sm mt-1">Data will appear once the platform is connected</p>
   </div>
 )
 
@@ -319,13 +328,9 @@ export default function DashboardPage() {
   const savingsChange = formatChange(savingsBalance, dd.prev_savings_balance)
 
   const trendsData = trendsQuery.data?.data ?? ({} as any)
-  const revenueChartData = trendsData.revenue?.length ? trendsData.revenue : generateMockRevenueData()
-  const bookingTrendsData = trendsData.booking_trends?.length
-    ? trendsData.booking_trends
-    : generateMockBookingTrends()
-  const userGrowthData = trendsData.user_growth?.length
-    ? trendsData.user_growth
-    : generateMockUserGrowth()
+  const revenueChartData: any[] = trendsData.revenue?.length ? trendsData.revenue : []
+  const bookingTrendsData: any[] = trendsData.booking_trends?.length ? trendsData.booking_trends : []
+  const userGrowthData: any[] = trendsData.user_growth?.length ? trendsData.user_growth : []
 
   const recentBookings = extractArray(bookingsQuery.data?.data)
   const supportTickets = extractArray(ticketsQuery.data?.data)
@@ -515,6 +520,8 @@ export default function DashboardPage() {
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
+          ) : revenueChartData.length === 0 ? (
+            <EmptyChartState message="No revenue data yet" />
           ) : (
             <ResponsiveContainer width="100%" height={320}>
               <AreaChart data={revenueChartData}>
@@ -625,6 +632,8 @@ export default function DashboardPage() {
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
+          ) : userGrowthData.length === 0 ? (
+            <EmptyChartState message="No user growth data yet" />
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={userGrowthData} barGap={4}>
@@ -714,6 +723,8 @@ export default function DashboardPage() {
         </div>
         {trendsQuery.isLoading ? (
           <SectionSpinner />
+        ) : bookingTrendsData.length === 0 ? (
+          <EmptyChartState message="No booking trend data yet" />
         ) : (
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={bookingTrendsData}>
@@ -1206,29 +1217,3 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-function generateMockRevenueData() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return months.map((month) => ({
-    month,
-    revenue: Math.floor(Math.random() * 500000) + 100000,
-    target: Math.floor(Math.random() * 500000) + 100000,
-  }))
-}
-
-function generateMockBookingTrends() {
-  return ['Week 1', 'Week 2', 'Week 3', 'Week 4'].map((week) => ({
-    week,
-    hotel: Math.floor(Math.random() * 30) + 10,
-    flights: Math.floor(Math.random() * 20) + 5,
-    car: Math.floor(Math.random() * 10) + 2,
-  }))
-}
-
-function generateMockUserGrowth() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
-  return months.map((month) => ({
-    month,
-    new_users: Math.floor(Math.random() * 200) + 50,
-    active_users: Math.floor(Math.random() * 500) + 200,
-  }))
-}

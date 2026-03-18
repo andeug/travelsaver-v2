@@ -70,57 +70,6 @@ interface PartnerFormData {
   commission_rate: number
 }
 
-/* ------------------------------------------------------------------ */
-/*  Mock Data                                                          */
-/* ------------------------------------------------------------------ */
-
-// @ts-ignore -- kept for local dev / seeding
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function generateMockPartners(): Partner[] {
-  const names = [
-    'Sarova Stanley Hotel', 'Diani Reef Beach Resort', 'Maasai Mara Safari Lodge',
-    'Jambo Tours & Travel', 'East Africa Shuttles', 'Kenyatta Conference Centre Hotel',
-    'Amboseli Serena Safari Lodge', 'Coastal Expeditions', 'Rift Valley Adventures',
-    'Nakuru Heights Hotel', 'Safari Link Transport', 'Watamu Beach Resort',
-    'Kilimanjaro Treks Ltd', 'Mombasa Express', 'Lake Naivasha Country Club',
-  ]
-  const types: PartnerType[] = ['hotel', 'tour', 'transport']
-  const statuses: PartnerStatus[] = ['active', 'active', 'active', 'pending', 'suspended']
-  const locations = [
-    'Nairobi', 'Diani Beach', 'Maasai Mara', 'Nairobi', 'Mombasa',
-    'Nairobi', 'Amboseli', 'Watamu', 'Nakuru', 'Nakuru',
-    'Nairobi', 'Watamu', 'Kilimanjaro', 'Mombasa', 'Naivasha',
-  ]
-
-  return names.map((name, i) => ({
-    id: `partner-${String(i + 1).padStart(3, '0')}`,
-    name,
-    type: types[i % types.length],
-    status: statuses[i % statuses.length],
-    location: locations[i],
-    rating: parseFloat((3.5 + Math.random() * 1.5).toFixed(1)),
-    bookings_count: Math.floor(Math.random() * 500) + 20,
-    email: `info@${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.co.ke`,
-    phone: `+254 7${Math.floor(10000000 + Math.random() * 90000000)}`,
-    description: `${name} is a premier ${types[i % types.length]} partner offering excellent services across Kenya.`,
-    commission_rate: parseFloat((5 + Math.random() * 15).toFixed(1)),
-    contract_start: '2025-01-15',
-    contract_end: '2026-12-31',
-    revenue_generated: Math.floor(Math.random() * 5000000) + 100000,
-    response_time: `${Math.floor(Math.random() * 4) + 1}h ${Math.floor(Math.random() * 59)}m`,
-    cancellation_rate: parseFloat((Math.random() * 10).toFixed(1)),
-    created_at: new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
-  }))
-}
-
-function generatePerformanceData() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return months.map((month) => ({
-    month,
-    bookings: Math.floor(Math.random() * 60) + 10,
-    revenue: Math.floor(Math.random() * 500000) + 50000,
-  }))
-}
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -335,19 +284,12 @@ function PartnerDetail({
   onUpdateCommission: (id: string, rate: number) => void
 }) {
   const [newCommission, setNewCommission] = useState(partner.commission_rate)
-  const performanceData = useMemo(() => generatePerformanceData(), [])
 
-  const bookingHistory = useMemo(
-    () =>
-      Array.from({ length: 5 }, (_, i) => ({
-        id: `BK-${String(1000 + i).padStart(4, '0')}`,
-        guest: `Guest ${i + 1}`,
-        date: new Date(Date.now() - i * 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-        amount: Math.floor(Math.random() * 50000) + 5000,
-        status: ['completed', 'confirmed', 'pending'][i % 3],
-      })),
-    [],
-  )
+  // Performance data would come from the partner's API endpoint
+  const performanceData: any[] = []
+
+  // Booking history would come from the partner's bookings endpoint
+  const bookingHistory: any[] = []
 
   return (
     <tr>
@@ -423,16 +365,22 @@ function PartnerDetail({
             <h4 className="text-sm font-semibold text-secondary-900 dark:text-white uppercase tracking-wide mb-3">
               Monthly Performance
             </h4>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={performanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="bookings" stroke="#0f766e" strokeWidth={2} name="Bookings" dot={false} />
-                <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} name="Revenue (KES)" dot={false} yAxisId={0} />
-              </LineChart>
-            </ResponsiveContainer>
+            {performanceData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <p className="text-secondary-500 dark:text-gray-400 text-sm">No performance data available yet</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={performanceData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Line type="monotone" dataKey="bookings" stroke="#0f766e" strokeWidth={2} name="Bookings" dot={false} />
+                  <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} name="Revenue (KES)" dot={false} yAxisId={0} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </div>
 
           {/* Booking History */}
@@ -440,44 +388,50 @@ function PartnerDetail({
             <h4 className="text-sm font-semibold text-secondary-900 dark:text-white uppercase tracking-wide mb-3">
               Recent Bookings
             </h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100 dark:bg-secondary-700">
-                  <tr>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">ID</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Guest</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Date</th>
-                    <th className="px-4 py-2 text-right text-xs font-semibold text-secondary-600 dark:text-gray-400">Amount</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-secondary-700">
-                  {bookingHistory.map((b) => (
-                    <tr key={b.id}>
-                      <td className="px-4 py-2 font-mono text-primary-700 dark:text-primary-400">{b.id}</td>
-                      <td className="px-4 py-2 text-secondary-700 dark:text-gray-300">{b.guest}</td>
-                      <td className="px-4 py-2 text-secondary-500 dark:text-gray-400">{b.date}</td>
-                      <td className="px-4 py-2 text-right font-medium text-secondary-900 dark:text-white">
-                        KES {b.amount.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                            b.status === 'completed'
-                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                              : b.status === 'confirmed'
-                                ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-                          }`}
-                        >
-                          {b.status}
-                        </span>
-                      </td>
+            {bookingHistory.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <p className="text-secondary-500 dark:text-gray-400 text-sm">No booking history available yet</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100 dark:bg-secondary-700">
+                    <tr>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">ID</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Guest</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Date</th>
+                      <th className="px-4 py-2 text-right text-xs font-semibold text-secondary-600 dark:text-gray-400">Amount</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-secondary-600 dark:text-gray-400">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-secondary-700">
+                    {bookingHistory.map((b: any) => (
+                      <tr key={b.id}>
+                        <td className="px-4 py-2 font-mono text-primary-700 dark:text-primary-400">{b.id}</td>
+                        <td className="px-4 py-2 text-secondary-700 dark:text-gray-300">{b.guest}</td>
+                        <td className="px-4 py-2 text-secondary-500 dark:text-gray-400">{b.date}</td>
+                        <td className="px-4 py-2 text-right font-medium text-secondary-900 dark:text-white">
+                          KES {b.amount.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              b.status === 'completed'
+                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                : b.status === 'confirmed'
+                                  ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Admin Actions */}
@@ -635,30 +589,54 @@ export default function PartnersPage() {
     })
   }, [filteredPartners])
 
-  const handleAddPartner = (_data: PartnerFormData) => {
-    // In production, this would call an API
-    refetch()
+  const handleAddPartner = async (formData: PartnerFormData) => {
+    try {
+      await adminApi.createPartner(formData)
+      refetch()
+    } catch (err) {
+      console.error('Failed to add partner:', err)
+    }
   }
 
-  const handleApprove = (_id: string) => {
-    // In production, API call to approve partner
-    refetch()
+  const handleApprove = async (id: string) => {
+    try {
+      await adminApi.updatePartnerStatus(id, { status: 'active' })
+      refetch()
+    } catch (err) {
+      console.error('Failed to approve partner:', err)
+    }
   }
 
-  const handleSuspend = (_id: string) => {
-    // In production, API call to suspend partner
-    refetch()
+  const handleSuspend = async (id: string) => {
+    try {
+      await adminApi.updatePartnerStatus(id, { status: 'suspended' })
+      refetch()
+    } catch (err) {
+      console.error('Failed to suspend partner:', err)
+    }
   }
 
-  const handleUpdateCommission = (_id: string, _rate: number) => {
-    // In production, API call to update commission
-    refetch()
+  const handleUpdateCommission = async (id: string, rate: number) => {
+    try {
+      await adminApi.updatePartnerStatus(id, { commission_rate: rate })
+      refetch()
+    } catch (err) {
+      console.error('Failed to update commission:', err)
+    }
   }
 
-  const handleBulkApprove = () => {
-    // In production, API calls to approve all selected pending partners
-    setSelectedIds(new Set())
-    refetch()
+  const handleBulkApprove = async () => {
+    try {
+      await Promise.all(
+        Array.from(selectedIds)
+          .filter((id) => allPartners.find((p) => p.id === id && p.status === 'pending'))
+          .map((id) => adminApi.updatePartnerStatus(id, { status: 'active' })),
+      )
+      setSelectedIds(new Set())
+      refetch()
+    } catch (err) {
+      console.error('Failed to bulk approve partners:', err)
+    }
   }
 
   return (
@@ -834,7 +812,8 @@ export default function PartnersPage() {
         ) : filteredPartners.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16">
             <Building2 size={40} className="text-secondary-300 dark:text-secondary-600 mb-3" />
-            <p className="text-secondary-500 dark:text-gray-400">No partners found.</p>
+            <p className="text-secondary-500 dark:text-gray-400 font-medium">No partners registered yet</p>
+            <p className="text-secondary-400 dark:text-gray-500 text-sm mt-1">Click "Add Partner" to register your first partner</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

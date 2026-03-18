@@ -187,10 +187,16 @@ export default function AccommodationScreen() {
         {filteredHotels.length === 0 ? (
           <View style={styles.emptyState}>
             <MaterialCommunityIcons name="office-building-outline" size={48} color={COLORS.gray300} />
-            <Text style={styles.emptyText}>No hotels match your criteria</Text>
-            <TouchableOpacity onPress={() => setStarFilter(0)}>
-              <Text style={styles.clearFilter}>Clear filters</Text>
-            </TouchableOpacity>
+            <Text style={styles.emptyText}>
+              {hotels.length === 0
+                ? 'No hotels available for this destination'
+                : 'No hotels match your criteria'}
+            </Text>
+            {starFilter !== 0 && (
+              <TouchableOpacity onPress={() => setStarFilter(0)}>
+                <Text style={styles.clearFilter}>Clear filters</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           filteredHotels.map((hotel) => {

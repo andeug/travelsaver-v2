@@ -31,6 +31,7 @@ import {
   RefreshCw,
   Printer,
   FileSpreadsheet,
+  BarChart2,
 } from 'lucide-react'
 import { format, subDays, subMonths } from 'date-fns'
 import { analyticsApi, destinationsApi } from '../../services/api'
@@ -79,6 +80,14 @@ const PIE_COLORS = ['#0f766e', '#14b8a6', '#f59e0b', '#ef4444', '#6366f1', '#8b5
 const SectionSpinner = () => (
   <div className="flex items-center justify-center py-8">
     <Loader2 size={24} className="animate-spin text-primary-700" />
+  </div>
+)
+
+const EmptyChartState = ({ message = 'No data available' }: { message?: string }) => (
+  <div className="flex flex-col items-center justify-center py-12 text-center">
+    <BarChart2 size={40} className="text-secondary-300 dark:text-secondary-600 mb-3" />
+    <p className="text-secondary-500 dark:text-gray-400 font-medium">{message}</p>
+    <p className="text-secondary-400 dark:text-gray-500 text-sm mt-1">Connect your analytics to see real data</p>
   </div>
 )
 
@@ -232,22 +241,16 @@ export default function AnalyticsPage() {
   const avgOrderValue = dashboard.avg_order_value ?? dashboard.aov ?? 0
   const newUsers = dashboard.new_users ?? 0
 
-  // Charts
-  const revenueLineData = trends.revenue ?? trends.line_data ?? trends.metrics ?? generateMockRevenueLine()
-  const bookingStackedData = trends.booking_trends ?? trends.booking_types_over_time ?? generateMockBookingStacked()
-  const bookingTypeData = trends.booking_distribution ?? trends.booking_types ?? generateMockBookingTypes()
-  const userSourceData = trends.user_sources ?? trends.acquisition_sources ?? generateMockUserSources()
-  const savingsData = trends.savings_trend ?? trends.savings ?? generateMockSavingsData()
-  const paymentMethodData = trends.payment_methods ?? generateMockPaymentMethods()
+  // Charts - use empty arrays when API returns no data
+  const revenueLineData: any[] = trends.revenue ?? trends.line_data ?? trends.metrics ?? []
+  const bookingStackedData: any[] = trends.booking_trends ?? trends.booking_types_over_time ?? []
+  const bookingTypeData: any[] = trends.booking_distribution ?? trends.booking_types ?? []
+  const userSourceData: any[] = trends.user_sources ?? trends.acquisition_sources ?? []
+  const savingsData: any[] = trends.savings_trend ?? trends.savings ?? []
+  const paymentMethodData: any[] = trends.payment_methods ?? []
 
-  // Funnel data
-  const funnelData = trends.funnel ?? dashboard.funnel ?? [
-    { name: 'Visitors', value: dashboard.visitors ?? 10000 },
-    { name: 'Sign-ups', value: dashboard.signups ?? 2500 },
-    { name: 'Bookings Started', value: dashboard.bookings_started ?? 800 },
-    { name: 'Bookings Completed', value: totalBookings || 350 },
-    { name: 'Repeat Customers', value: dashboard.repeat_customers ?? 120 },
-  ]
+  // Funnel data - only show if API provides it
+  const funnelData: any[] = trends.funnel ?? dashboard.funnel ?? []
 
   // Top destinations
   const topDests = (() => {
@@ -256,13 +259,8 @@ export default function AnalyticsPage() {
     return items
   })()
 
-  // Bottom stats
-  const bottomStats = dashboard.bottom_stats ?? [
-    { label: 'Bounce Rate', value: dashboard.bounce_rate ?? '42%', trend: dashboard.bounce_rate_trend ?? '-2.1%' },
-    { label: 'Avg Session', value: dashboard.avg_session ?? '4m 32s', trend: dashboard.avg_session_trend ?? '+0.5m' },
-    { label: 'Mobile Traffic', value: dashboard.mobile_traffic ?? '68%', trend: dashboard.mobile_traffic_trend ?? '+3%' },
-    { label: 'Return Rate', value: dashboard.return_rate ?? '28%', trend: dashboard.return_rate_trend ?? '+1.5%' },
-  ]
+  // Bottom stats - only show if API provides data
+  const bottomStats: any[] = dashboard.bottom_stats ?? []
 
   const handleRefresh = () => {
     dashboardQuery.refetch()
@@ -416,6 +414,8 @@ export default function AnalyticsPage() {
         </div>
         {isLoading ? (
           <SectionSpinner />
+        ) : revenueLineData.length === 0 ? (
+          <EmptyChartState message="No revenue data available" />
         ) : (
           <ResponsiveContainer width="100%" height={350}>
             <AreaChart data={revenueLineData}>
@@ -463,6 +463,8 @@ export default function AnalyticsPage() {
           </div>
           {isLoading ? (
             <SectionSpinner />
+          ) : bookingStackedData.length === 0 ? (
+            <EmptyChartState message="No booking trend data available" />
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={bookingStackedData}>
@@ -485,6 +487,8 @@ export default function AnalyticsPage() {
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">Booking Distribution</h3>
           {isLoading ? (
             <SectionSpinner />
+          ) : bookingTypeData.length === 0 ? (
+            <EmptyChartState message="No booking distribution data" />
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
@@ -516,6 +520,8 @@ export default function AnalyticsPage() {
           <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">Revenue by Payment Method</h3>
           {isLoading ? (
             <SectionSpinner />
+          ) : paymentMethodData.length === 0 ? (
+            <EmptyChartState message="No payment method data" />
           ) : (
             <>
               <ResponsiveContainer width="100%" height={220}>
@@ -574,6 +580,8 @@ export default function AnalyticsPage() {
           </div>
           {isLoading ? (
             <SectionSpinner />
+          ) : userSourceData.length === 0 ? (
+            <EmptyChartState message="No user acquisition data" />
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={userSourceData} layout="vertical">
@@ -593,6 +601,8 @@ export default function AnalyticsPage() {
         <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">User Acquisition Funnel</h3>
         {isLoading ? (
           <SectionSpinner />
+        ) : funnelData.length === 0 ? (
+          <EmptyChartState message="No funnel data available" />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Visual funnel representation */}
@@ -758,6 +768,8 @@ export default function AnalyticsPage() {
         <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">Savings Analytics</h3>
         {isLoading ? (
           <SectionSpinner />
+        ) : savingsData.length === 0 ? (
+          <EmptyChartState message="No savings data available" />
         ) : (
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart data={savingsData}>
@@ -780,78 +792,20 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Bottom Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {bottomStats.map((stat: any, i: number) => (
-          <div key={i} className="card">
-            <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">{stat.label}</p>
-            <p className="text-2xl font-bold text-secondary-900 dark:text-white">{stat.value}</p>
-            <p className={`text-xs mt-2 font-medium ${String(stat.trend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
-              {stat.trend} vs prior period
-            </p>
-          </div>
-        ))}
-      </div>
+      {bottomStats.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {bottomStats.map((stat: any, i: number) => (
+            <div key={i} className="card">
+              <p className="text-secondary-500 dark:text-gray-400 text-sm mb-2">{stat.label}</p>
+              <p className="text-2xl font-bold text-secondary-900 dark:text-white">{stat.value}</p>
+              <p className={`text-xs mt-2 font-medium ${String(stat.trend).startsWith('-') ? 'text-red-600' : 'text-green-600'}`}>
+                {stat.trend} vs prior period
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  Mock Data Generators (used when API returns empty)                 */
-/* ------------------------------------------------------------------ */
-
-function generateMockRevenueLine() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return months.map((date) => ({
-    date,
-    revenue: Math.floor(Math.random() * 500000) + 100000,
-    bookings: Math.floor(Math.random() * 100) + 20,
-  }))
-}
-
-function generateMockBookingStacked() {
-  return ['Week 1', 'Week 2', 'Week 3', 'Week 4'].map((week) => ({
-    week,
-    hotel: Math.floor(Math.random() * 30) + 10,
-    flights: Math.floor(Math.random() * 20) + 5,
-    car: Math.floor(Math.random() * 10) + 2,
-    package: Math.floor(Math.random() * 15) + 3,
-  }))
-}
-
-function generateMockBookingTypes() {
-  return [
-    { name: 'Hotel', value: 45 },
-    { name: 'Flights', value: 25 },
-    { name: 'Package', value: 20 },
-    { name: 'Car Rental', value: 10 },
-  ]
-}
-
-function generateMockUserSources() {
-  return [
-    { source: 'Organic Search', users: 3200 },
-    { source: 'Social Media', users: 2100 },
-    { source: 'Referral', users: 1500 },
-    { source: 'Direct', users: 1200 },
-    { source: 'Email', users: 800 },
-    { source: 'Paid Ads', users: 600 },
-  ]
-}
-
-function generateMockSavingsData() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
-  return months.map((month) => ({
-    month,
-    total_savings: Math.floor(Math.random() * 1000000) + 500000,
-    goals_created: Math.floor(Math.random() * 50) + 10,
-  }))
-}
-
-function generateMockPaymentMethods() {
-  return [
-    { method: 'M-Pesa', revenue: 2800000 },
-    { method: 'Card', revenue: 1500000 },
-    { method: 'Wallet', revenue: 900000 },
-    { method: 'Bank Transfer', revenue: 450000 },
-  ]
-}

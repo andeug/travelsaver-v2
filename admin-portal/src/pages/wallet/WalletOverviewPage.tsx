@@ -27,7 +27,7 @@ import {
   Unlock,
   ArrowUpDown,
 } from 'lucide-react'
-import { walletApi } from '../../services/api'
+import { walletApi, paymentsApi } from '../../services/api'
 
 function formatKES(amount: number): string {
   return `KES ${Math.abs(amount).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -38,12 +38,18 @@ const TIER_COLORS = ['#0f766e', '#14b8a6', '#f59e0b', '#6366f1', '#ef4444']
 export default function WalletOverviewPage() {
   const [showFreezeModal, setShowFreezeModal] = useState(false)
   const [showAdjustModal, setShowAdjustModal] = useState(false)
+  const [showRefundModal, setShowRefundModal] = useState(false)
   const [freezeWalletId, setFreezeWalletId] = useState('')
   const [adjustWalletId, setAdjustWalletId] = useState('')
   const [adjustAmount, setAdjustAmount] = useState('')
   const [adjustReason, setAdjustReason] = useState('')
+  const [refundWalletId, setRefundWalletId] = useState('')
+  const [refundAmount, setRefundAmount] = useState('')
+  const [refundReason, setRefundReason] = useState('')
+  const [actionLoading, setActionLoading] = useState(false)
+  const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['wallet-transactions'],
     queryFn: () => walletApi.transactions({ limit: 100 }),
   })
@@ -143,6 +149,82 @@ export default function WalletOverviewPage() {
 
     return [...large, ...rapid].slice(0, 10)
   }, [transactions])
+
+  const handleFreeze = async () => {
+    if (!freezeWalletId.trim()) return
+    setActionLoading(true)
+    setActionMessage(null)
+    try {
+      await walletApi.freeze(freezeWalletId.trim())
+      setActionMessage({ type: 'success', text: `Wallet ${freezeWalletId} frozen successfully` })
+      setFreezeWalletId('')
+      refetch()
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.response?.data?.detail ?? err.message ?? 'Failed to freeze wallet' })
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleUnfreeze = async () => {
+    if (!freezeWalletId.trim()) return
+    setActionLoading(true)
+    setActionMessage(null)
+    try {
+      await walletApi.unfreeze(freezeWalletId.trim())
+      setActionMessage({ type: 'success', text: `Wallet ${freezeWalletId} unfrozen successfully` })
+      setFreezeWalletId('')
+      refetch()
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.response?.data?.detail ?? err.message ?? 'Failed to unfreeze wallet' })
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleAdjust = async () => {
+    if (!adjustWalletId.trim() || !adjustAmount || !adjustReason.trim()) return
+    setActionLoading(true)
+    setActionMessage(null)
+    try {
+      await walletApi.adjust({
+        wallet_id: adjustWalletId.trim(),
+        amount: parseFloat(adjustAmount),
+        reason: adjustReason.trim(),
+      })
+      setActionMessage({ type: 'success', text: `Adjustment of KES ${adjustAmount} applied to wallet ${adjustWalletId}` })
+      setAdjustWalletId('')
+      setAdjustAmount('')
+      setAdjustReason('')
+      refetch()
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.response?.data?.detail ?? err.message ?? 'Failed to apply adjustment' })
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleRefund = async () => {
+    if (!refundWalletId.trim() || !refundAmount || !refundReason.trim()) return
+    setActionLoading(true)
+    setActionMessage(null)
+    try {
+      await paymentsApi.adminRefund({
+        wallet_id: refundWalletId.trim(),
+        amount: parseFloat(refundAmount),
+        reason: refundReason.trim(),
+      })
+      setActionMessage({ type: 'success', text: `Refund of KES ${refundAmount} sent to wallet ${refundWalletId}` })
+      setRefundWalletId('')
+      setRefundAmount('')
+      setRefundReason('')
+      refetch()
+    } catch (err: any) {
+      setActionMessage({ type: 'error', text: err?.response?.data?.detail ?? err.message ?? 'Failed to send refund' })
+    } finally {
+      setActionLoading(false)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -455,10 +537,19 @@ export default function WalletOverviewPage() {
         )}
       </div>
 
+      {/* Action Status Message */}
+      {actionMessage && (
+        <div className={`card border-2 ${actionMessage.type === 'success' ? 'border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/20' : 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20'}`}>
+          <p className={`text-sm font-medium ${actionMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
+            {actionMessage.text}
+          </p>
+        </div>
+      )}
+
       {/* Admin Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button
-          onClick={() => setShowFreezeModal(!showFreezeModal)}
+          onClick={() => { setShowFreezeModal(!showFreezeModal); setShowAdjustModal(false); setShowRefundModal(false); setActionMessage(null) }}
           className="card text-center hover:shadow-lg transition-all p-6 cursor-pointer"
         >
           <Lock size={32} className="mx-auto text-orange-600 mb-3" />
@@ -468,7 +559,7 @@ export default function WalletOverviewPage() {
           </p>
         </button>
         <button
-          onClick={() => setShowAdjustModal(!showAdjustModal)}
+          onClick={() => { setShowAdjustModal(!showAdjustModal); setShowFreezeModal(false); setShowRefundModal(false); setActionMessage(null) }}
           className="card text-center hover:shadow-lg transition-all p-6 cursor-pointer"
         >
           <CreditCard size={32} className="mx-auto text-primary-700 mb-3" />
@@ -477,7 +568,10 @@ export default function WalletOverviewPage() {
             Manually credit or debit a wallet
           </p>
         </button>
-        <button className="card text-center hover:shadow-lg transition-all p-6 cursor-pointer">
+        <button
+          onClick={() => { setShowRefundModal(!showRefundModal); setShowFreezeModal(false); setShowAdjustModal(false); setActionMessage(null) }}
+          className="card text-center hover:shadow-lg transition-all p-6 cursor-pointer"
+        >
           <Send size={32} className="mx-auto text-primary-700 mb-3" />
           <p className="font-semibold text-secondary-900 dark:text-white">Send Refund</p>
           <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
@@ -509,16 +603,24 @@ export default function WalletOverviewPage() {
               />
             </div>
             <div className="flex gap-3">
-              <button className="btn-primary flex items-center gap-2 flex-1">
-                <Lock size={16} />
+              <button
+                onClick={handleFreeze}
+                disabled={actionLoading || !freezeWalletId.trim()}
+                className="btn-primary flex items-center gap-2 flex-1 disabled:opacity-50"
+              >
+                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
                 Freeze Wallet
               </button>
-              <button className="btn-secondary flex items-center gap-2 flex-1">
-                <Unlock size={16} />
+              <button
+                onClick={handleUnfreeze}
+                disabled={actionLoading || !freezeWalletId.trim()}
+                className="btn-secondary flex items-center gap-2 flex-1 disabled:opacity-50"
+              >
+                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <Unlock size={16} />}
                 Unfreeze Wallet
               </button>
               <button
-                onClick={() => setShowFreezeModal(false)}
+                onClick={() => { setShowFreezeModal(false); setActionMessage(null) }}
                 className="btn-ghost border border-gray-300 dark:border-secondary-600 px-4"
               >
                 Cancel
@@ -575,9 +677,83 @@ export default function WalletOverviewPage() {
               />
             </div>
             <div className="flex gap-3">
-              <button className="btn-primary flex-1">Apply Adjustment</button>
               <button
-                onClick={() => setShowAdjustModal(false)}
+                onClick={handleAdjust}
+                disabled={actionLoading || !adjustWalletId.trim() || !adjustAmount || !adjustReason.trim()}
+                className="btn-primary flex-1 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {actionLoading && <Loader2 size={16} className="animate-spin" />}
+                Apply Adjustment
+              </button>
+              <button
+                onClick={() => { setShowAdjustModal(false); setActionMessage(null) }}
+                className="btn-ghost border border-gray-300 dark:border-secondary-600 px-4"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Send Refund Modal */}
+      {showRefundModal && (
+        <div className="card border-2 border-green-300 dark:border-green-600">
+          <div className="flex items-center gap-3 mb-4">
+            <Send size={20} className="text-green-600" />
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+              Send Refund
+            </h3>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
+                Wallet ID or User ID
+              </label>
+              <input
+                type="text"
+                value={refundWalletId}
+                onChange={(e) => setRefundWalletId(e.target.value)}
+                placeholder="Enter wallet or user ID..."
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
+                Refund Amount (KES)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                placeholder="Enter refund amount..."
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
+                Reason
+              </label>
+              <textarea
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+                placeholder="Provide a reason for this refund..."
+                className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                rows={3}
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={handleRefund}
+                disabled={actionLoading || !refundWalletId.trim() || !refundAmount || !refundReason.trim()}
+                className="btn-primary flex-1 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {actionLoading && <Loader2 size={16} className="animate-spin" />}
+                Send Refund
+              </button>
+              <button
+                onClick={() => { setShowRefundModal(false); setActionMessage(null) }}
                 className="btn-ghost border border-gray-300 dark:border-secondary-600 px-4"
               >
                 Cancel
