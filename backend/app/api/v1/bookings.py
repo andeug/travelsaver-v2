@@ -14,8 +14,8 @@ from app.models.booking import (
     Booking,
     BookingType,
 )
-from app.models.user import User
-from app.api.deps import get_current_user
+from app.models.user import User, UserRole
+from app.api.deps import get_current_user, require_role
 from app.services.booking_service import (
     BookingService,
     CreateBookingRequest,
@@ -651,3 +651,25 @@ async def list_group_participants(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     return {"participants": participants}
+
+
+# ── Admin booking endpoints ────────────────────────────────────────────────
+
+@router.get("/admin/users/{user_id}")
+async def admin_list_user_bookings(
+    user_id: UUID,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    status: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: list bookings for a specific user."""
+    service = BookingService(db)
+    bookings, total = await service.list_bookings(
+        user_id,
+        status=status,
+        skip=skip,
+        limit=limit,
+    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(b) for b in bookings]}

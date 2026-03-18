@@ -9,8 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models.user import User
-from app.api.deps import get_current_user
+from app.models.user import User, UserRole
+from app.api.deps import get_current_user, require_role
 from app.services.savings_service import (
     SavingsService,
     SavingsError,
@@ -318,3 +318,25 @@ async def disable_auto_save(
 
     await db.commit()
     return {"message": "Auto-save disabled successfully"}
+
+
+# ── Admin savings endpoints ────────────────────────────────────────────────
+
+@router.get("/admin/users/{user_id}")
+async def admin_list_user_savings(
+    user_id: UUID,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    completed_only: bool = False,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: list savings goals for a specific user."""
+    service = SavingsService(db)
+    goals, total = await service.list_goals(
+        user_id,
+        completed_only=completed_only,
+        skip=skip,
+        limit=limit,
+    )
+    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(g) for g in goals]}

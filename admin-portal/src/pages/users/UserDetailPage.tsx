@@ -187,19 +187,19 @@ export default function UserDetailPage() {
 
   const { data: bookingsData, isLoading: bookingsLoading } = useQuery({
     queryKey: ['user-bookings', id],
-    queryFn: () => bookingsApi.list({ user_id: id, limit: 20 }),
+    queryFn: () => bookingsApi.adminUserBookings(id!, { limit: 20 }),
     enabled: !!id,
   })
 
   const { data: walletData, isLoading: walletLoading } = useQuery({
     queryKey: ['user-wallet', id],
-    queryFn: () => walletApi.transactions({ user_id: id, limit: 10 }),
+    queryFn: () => walletApi.adminUserHistory(id!, { limit: 10 }),
     enabled: !!id,
   })
 
   const { data: savingsData, isLoading: savingsLoading } = useQuery({
     queryKey: ['user-savings', id],
-    queryFn: () => savingsApi.list({ user_id: id, limit: 10 }),
+    queryFn: () => savingsApi.adminUserSavings(id!, { limit: 10 }),
     enabled: !!id,
   })
 

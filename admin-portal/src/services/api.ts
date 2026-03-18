@@ -81,6 +81,7 @@ export const bookingsApi = {
   cancel: (id: string) => api.put(`/bookings/${id}/cancel`),
   hotel: (id: string) => api.get(`/bookings/${id}/hotel`),
   flight: (id: string) => api.get(`/bookings/${id}/flight`),
+  adminUserBookings: (userId: string, params?: any) => api.get(`/bookings/admin/users/${userId}`, { params }),
 }
 
 // Wallet
@@ -92,6 +93,8 @@ export const walletApi = {
   freeze: (walletId: string) => api.post(`/wallet/admin/${walletId}/freeze`),
   unfreeze: (walletId: string) => api.post(`/wallet/admin/${walletId}/unfreeze`),
   adjust: (data: { wallet_id: string; amount: number; reason: string }) => api.post('/wallet/admin/adjust', data),
+  adminGetUserWallet: (userId: string) => api.get(`/wallet/admin/users/${userId}`),
+  adminUserHistory: (userId: string, params?: any) => api.get(`/wallet/admin/users/${userId}/history`, { params }),
 }
 
 // Savings
@@ -99,6 +102,7 @@ export const savingsApi = {
   list: (params?: any) => api.get('/savings', { params }),
   get: (id: string) => api.get(`/savings/${id}`),
   create: (data: any) => api.post('/savings', data),
+  adminUserSavings: (userId: string, params?: any) => api.get(`/savings/admin/users/${userId}`, { params }),
 }
 
 // Guides

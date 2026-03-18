@@ -4,7 +4,6 @@ import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useNotificationsStore } from '../../stores/notificationsStore';
 import { useBookingsStore } from '../../stores/bookingsStore';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -39,7 +38,6 @@ function WalletTabButton({ children, onPress, accessibilityState }: any) {
   const insets = useSafeAreaInsets();
 
   const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onPress?.();
   };
 
@@ -95,10 +93,6 @@ export default function TabsLayout() {
     return () => clearInterval(interval);
   }, [getUnreadCount]);
 
-  const handleTabPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
-
   return (
     <Tabs
       screenOptions={{
@@ -153,9 +147,6 @@ export default function TabsLayout() {
             lineHeight: 18,
           },
         }}
-        listeners={{
-          tabPress: handleTabPress,
-        }}
       />
 
       {/* Tab 2: Explore (Destinations) */}
@@ -166,9 +157,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <MaterialCommunityIcons name={focused ? 'map-search' : 'map-search-outline'} size={size} color={color} />
           ),
-        }}
-        listeners={{
-          tabPress: handleTabPress,
         }}
       />
 
@@ -190,9 +178,6 @@ export default function TabsLayout() {
             <MaterialCommunityIcons name={focused ? 'piggy-bank' : 'piggy-bank-outline'} size={size} color={color} />
           ),
         }}
-        listeners={{
-          tabPress: handleTabPress,
-        }}
       />
 
       {/* Tab 5: Profile */}
@@ -203,9 +188,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <MaterialCommunityIcons name={focused ? 'account-circle' : 'account-circle-outline'} size={size} color={color} />
           ),
-        }}
-        listeners={{
-          tabPress: handleTabPress,
         }}
       />
 

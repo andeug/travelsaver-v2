@@ -8,9 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sqlalchemy import select
+
 from app.core.database import get_db
-from app.models.user import User
-from app.api.deps import get_current_user
+from app.models.user import User, UserRole
+from app.models.savings import Wallet
+from app.api.deps import get_current_user, require_role
 from app.services.wallet_service import (
     WalletService,
     WalletError,
@@ -310,3 +313,117 @@ async def unfreeze_wallet(
 
     await db.commit()
     return {"message": "Wallet unfrozen successfully"}
+
+
+# ── Admin wallet management endpoints ────────────────────────────────────────
+
+@router.post("/admin/{wallet_id}/freeze", status_code=status.HTTP_200_OK)
+async def admin_freeze_wallet(
+    wallet_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: freeze a specific wallet by wallet ID."""
+    stmt = select(Wallet).where(Wallet.id == wallet_id)
+    result = await db.execute(stmt)
+    wallet = result.scalars().first()
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+    service = WalletService(db)
+    try:
+        await service.freeze_wallet(wallet.user_id, admin_id=current_user.id)
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
+    await db.commit()
+    return {"message": "Wallet frozen successfully", "wallet_id": str(wallet_id)}
+
+
+@router.post("/admin/{wallet_id}/unfreeze", status_code=status.HTTP_200_OK)
+async def admin_unfreeze_wallet(
+    wallet_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: unfreeze a specific wallet by wallet ID."""
+    stmt = select(Wallet).where(Wallet.id == wallet_id)
+    result = await db.execute(stmt)
+    wallet = result.scalars().first()
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+    service = WalletService(db)
+    try:
+        await service.unfreeze_wallet(wallet.user_id, admin_id=current_user.id)
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
+    await db.commit()
+    return {"message": "Wallet unfrozen successfully", "wallet_id": str(wallet_id)}
+
+
+@router.get("/admin/users/{user_id}", status_code=status.HTTP_200_OK)
+async def admin_get_user_wallet(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: get wallet details for a specific user."""
+    service = WalletService(db)
+    wallet = await service.get_or_create_wallet(user_id)
+    await db.commit()
+    return to_dict(wallet)
+
+
+@router.get("/admin/users/{user_id}/history", status_code=status.HTTP_200_OK)
+async def admin_get_user_wallet_history(
+    user_id: UUID,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    transaction_type: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: get transaction history for a specific user's wallet."""
+    service = WalletService(db)
+    try:
+        transactions, total = await service.get_transaction_history(
+            user_id,
+            transaction_type=transaction_type,
+            skip=skip,
+            limit=limit,
+        )
+    except WalletError as e:
+        raise _wallet_error_to_http(e)
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "items": [to_dict(t) for t in transactions],
+    }
+
+
+class AdminAdjustWalletRequest(BaseModel):
+    wallet_id: str
+    amount: float
+    reason: str
+
+
+@router.post("/admin/adjust", status_code=status.HTTP_200_OK)
+async def admin_adjust_wallet(
+    request: AdminAdjustWalletRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Admin: adjust a wallet balance by wallet ID."""
+    import uuid as _uuid_mod
+    try:
+        wid = _uuid_mod.UUID(request.wallet_id)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid wallet_id")
+    stmt = select(Wallet).where(Wallet.id == wid)
+    result = await db.execute(stmt)
+    wallet = result.scalars().first()
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+    wallet.balance += request.amount
+    await db.commit()
+    return {"message": f"Balance adjusted by {request.amount:,.2f}", "new_balance": wallet.balance, "wallet_id": str(wid)}
