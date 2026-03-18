@@ -20,6 +20,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { BiometricService, BiometricStatus } from '../../services/biometric';
 import { StorageService } from '../../services/storage';
 import { getErrorMessage } from '../../services/api';
+import {
+  useGoogleAuth,
+  extractGoogleToken,
+  signInWithApple,
+  authenticateWithBackend,
+} from '../../services/socialAuth';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
@@ -34,6 +40,11 @@ export default function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [biometricStatus, setBiometricStatus] = useState<BiometricStatus | null>(null);
   const [biometricLoading, setBiometricLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
+
+  // Google Auth hook (must be called at top level)
+  const { request: googleRequest, response: googleResponse, promptAsync: googlePromptAsync } = useGoogleAuth();
 
   // Validation state
   const [emailTouched, setEmailTouched] = useState(false);
@@ -51,6 +62,35 @@ export default function LoginScreen() {
     }).start();
   }, [fadeAnim]);
 
+  // Handle Google auth response when it arrives
+  useEffect(() => {
+    if (!googleResponse) return;
+
+    const handleGoogleResponse = async () => {
+      setGoogleLoading(true);
+      try {
+        const result = extractGoogleToken(googleResponse);
+        if (!result) {
+          // User cancelled or no token — silently ignore cancellation
+          if (googleResponse.type === 'cancel' || googleResponse.type === 'dismiss') {
+            return;
+          }
+          Alert.alert('Google Sign-In', 'Could not retrieve authentication token.');
+          return;
+        }
+
+        await authenticateWithBackend(result);
+        router.replace('/(tabs)');
+      } catch (error: any) {
+        Alert.alert('Google Sign-In Failed', getErrorMessage(error));
+      } finally {
+        setGoogleLoading(false);
+      }
+    };
+
+    handleGoogleResponse();
+  }, [googleResponse]);
+
   const emailError = emailTouched && email.length > 0 && !EMAIL_REGEX.test(email)
     ? 'Enter a valid email address'
     : '';
@@ -65,7 +105,32 @@ export default function LoginScreen() {
     try {
       const token = await BiometricService.loginWithBiometric();
       if (token) {
+        // Store the auth token so the AuthContext bootstrapAsync can find it
         await StorageService.setSecure('auth_token', token);
+
+        // Ensure user_data is present so AuthContext.bootstrapAsync recognises
+        // the session on re-mount. The biometric token is the same access_token
+        // that was stored when biometric login was first enabled, and user_data
+        // should already be persisted from the original login. If for some reason
+        // it's missing, create a minimal placeholder — bootstrapAsync will
+        // validate via /auth/me in the background anyway.
+        const existingUserData = await StorageService.getSecure('user_data');
+        if (!existingUserData) {
+          const placeholder = JSON.stringify({
+            id: '',
+            email: '',
+            name: '',
+            tier: 'bronze',
+            totalSavings: 0,
+            tripsCount: 0,
+            points: 0,
+          });
+          await StorageService.setSecure('user_data', placeholder);
+        }
+
+        // Navigate with replace so the AuthProvider re-mounts the tabs layout.
+        // The AuthContext bootstrapAsync will detect the stored auth_token and
+        // user_data, set isSignedIn=true, and validate the token in background.
         router.replace('/(tabs)');
       } else {
         Alert.alert('Biometric Login', 'Authentication failed or was cancelled.');
@@ -92,6 +157,43 @@ export default function LoginScreen() {
       router.replace('/(tabs)');
     } catch (error: any) {
       Alert.alert('Login Failed', getErrorMessage(error));
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!googleRequest) {
+      Alert.alert('Google Sign-In', 'Google authentication is not configured yet.');
+      return;
+    }
+    setGoogleLoading(true);
+    try {
+      await googlePromptAsync();
+      // The response is handled by the useEffect above
+    } catch (error: any) {
+      setGoogleLoading(false);
+      Alert.alert('Google Sign-In Failed', getErrorMessage(error));
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    if (Platform.OS !== 'ios') {
+      Alert.alert('Apple Sign-In', 'Apple Sign-In is only available on iOS devices.');
+      return;
+    }
+    setAppleLoading(true);
+    try {
+      const result = await signInWithApple();
+      if (!result) {
+        // User cancelled — do nothing
+        return;
+      }
+
+      await authenticateWithBackend(result);
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      Alert.alert('Apple Sign-In Failed', getErrorMessage(error));
+    } finally {
+      setAppleLoading(false);
     }
   };
 
@@ -293,30 +395,46 @@ export default function LoginScreen() {
 
             <View style={styles.socialButtons}>
               <TouchableOpacity
-                style={styles.socialButton}
-                disabled={isLoading}
+                style={[styles.socialButton, googleLoading && styles.socialButtonLoading]}
+                disabled={isLoading || googleLoading || appleLoading}
+                onPress={handleGoogleSignIn}
                 activeOpacity={0.7}
               >
-                <MaterialCommunityIcons
-                  name="google"
-                  size={24}
-                  color={COLORS.gray700}
-                />
-                <Text style={styles.socialButtonText}>Google</Text>
+                {googleLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.gray700} />
+                ) : (
+                  <>
+                    <MaterialCommunityIcons
+                      name="google"
+                      size={24}
+                      color={COLORS.gray700}
+                    />
+                    <Text style={styles.socialButtonText}>Google</Text>
+                  </>
+                )}
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.socialButton}
-                disabled={isLoading}
-                activeOpacity={0.7}
-              >
-                <MaterialCommunityIcons
-                  name="apple"
-                  size={24}
-                  color={COLORS.gray700}
-                />
-                <Text style={styles.socialButtonText}>Apple</Text>
-              </TouchableOpacity>
+              {Platform.OS === 'ios' && (
+                <TouchableOpacity
+                  style={[styles.socialButton, appleLoading && styles.socialButtonLoading]}
+                  disabled={isLoading || googleLoading || appleLoading}
+                  onPress={handleAppleSignIn}
+                  activeOpacity={0.7}
+                >
+                  {appleLoading ? (
+                    <ActivityIndicator size="small" color={COLORS.gray700} />
+                  ) : (
+                    <>
+                      <MaterialCommunityIcons
+                        name="apple"
+                        size={24}
+                        color={COLORS.gray700}
+                      />
+                      <Text style={styles.socialButtonText}>Apple</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Sign Up Link */}
@@ -509,6 +627,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
+  },
+  socialButtonLoading: {
+    opacity: 0.7,
   },
   socialButtonText: {
     fontSize: 14,

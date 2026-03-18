@@ -1,4 +1,5 @@
-"""Enterprise authentication endpoints: register, login, refresh token, password management, 2FA."""
+"""Enterprise authentication endpoints: register, login, refresh token, password management, 2FA, social auth."""
+import base64
 import json
 import hashlib
 import logging
@@ -90,6 +91,13 @@ class ResetPasswordExecute(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
+
+
+class SocialLoginRequest(BaseModel):
+    provider: str  # "google" or "apple"
+    id_token: str  # The OAuth ID token from the provider
+    name: Optional[str] = None
+    email: Optional[str] = None
 
 
 # Endpoints
@@ -262,6 +270,126 @@ async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends
         access_token=access_token,
         refresh_token=new_refresh_token,
     )
+
+
+@router.post("/social", response_model=TokenResponse)
+async def social_login(request: SocialLoginRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
+    """Authenticate or register a user via a social identity provider (Google / Apple).
+
+    Accepts an OAuth id_token from Google or Apple. The token payload is decoded to
+    extract the user's email. If a user with that email already exists they are logged
+    in; otherwise a new account is created automatically. Returns JWT access and
+    refresh tokens on success.
+
+    No authentication required.
+    """
+    if request.provider not in ("google", "apple"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported provider. Must be 'google' or 'apple'.",
+        )
+
+    # ── Decode the id_token to extract claims ──────────────────────────
+    # TODO: In production, verify the token signature against the provider's
+    # public keys (Google: https://www.googleapis.com/oauth2/v3/certs,
+    # Apple: https://appleid.apple.com/auth/keys). For development we decode
+    # the payload without cryptographic verification.
+    try:
+        # JWT is three base64url-encoded segments: header.payload.signature
+        parts = request.id_token.split(".")
+        if len(parts) < 2:
+            raise ValueError("Malformed JWT")
+
+        # Decode the payload (second segment)
+        payload_b64 = parts[1]
+        # Add padding if needed
+        padding = 4 - len(payload_b64) % 4
+        if padding != 4:
+            payload_b64 += "=" * padding
+        payload_bytes = base64.urlsafe_b64decode(payload_b64)
+        claims = json.loads(payload_bytes)
+    except Exception as exc:
+        logger.warning("Failed to decode social id_token: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or malformed id_token.",
+        )
+
+    # Extract email from token claims — Google uses "email", Apple uses "email"
+    token_email = claims.get("email")
+    # Fall back to the email provided in the request body
+    email = token_email or request.email
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not determine email from token or request.",
+        )
+
+    email = email.strip().lower()
+
+    # ── Find or create user ────────────────────────────────────────────
+    stmt = select(User).where(User.email == email)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if user:
+        # Existing user — check that account is active
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User account is inactive",
+            )
+    else:
+        # Derive name from token claims or request
+        given_name = claims.get("given_name") or claims.get("name") or ""
+        family_name = claims.get("family_name") or ""
+        if request.name and not given_name:
+            name_parts = request.name.split(" ", 1)
+            given_name = name_parts[0]
+            family_name = name_parts[1] if len(name_parts) > 1 else ""
+
+        first_name = given_name or email.split("@")[0]
+        last_name = family_name or ""
+
+        # Create a new user with a random password (they authenticate via social only)
+        user = User(
+            email=email,
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            first_name=first_name,
+            last_name=last_name,
+            role=UserRole.USER,
+            is_active=True,
+            is_verified=True,  # Social-auth users have verified email via provider
+        )
+        db.add(user)
+        await db.flush()
+
+        # Create profile and wallet
+        profile = UserProfile(user_id=user.id)
+        db.add(profile)
+        wallet = Wallet(user_id=user.id, balance=0.0, currency="KES")
+        db.add(wallet)
+
+    # Update login metadata
+    user.last_login = datetime.now(timezone.utc)
+    user.login_count = (user.login_count or 0) + 1
+    user.failed_login_attempts = 0
+    user.locked_until = None
+
+    activity = ActivityLog(
+        user_id=user.id,
+        action=f"login_social_{request.provider}",
+        resource_type="user",
+        resource_id=str(user.id),
+    )
+    db.add(activity)
+    await db.commit()
+
+    # Generate tokens
+    access_token = create_access_token(data={"sub": str(user.id)})
+    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.get("/me")

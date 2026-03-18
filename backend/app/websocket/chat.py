@@ -124,7 +124,11 @@ async def chat_websocket(
 
             msg_type = data.get("type", "text")
 
-            if msg_type == "pong":
+            if msg_type == "ping":
+                # Client heartbeat ping — respond with pong
+                await websocket.send_json({"type": "pong"})
+
+            elif msg_type == "pong":
                 # Heartbeat pong — update last-seen timestamp
                 ws_manager.record_pong(user_id, websocket)
 
@@ -175,6 +179,9 @@ async def chat_websocket(
                     )
                     continue
 
+                local_id = data.get("local_id")
+                encrypted = data.get("encrypted", False)
+
                 # Persist to DB
                 stored = await _persist_message(
                     session_id=session_id,
@@ -183,20 +190,42 @@ async def chat_websocket(
                     message_type=msg_type,
                 )
 
-                # Send acknowledgement to the sender
-                await websocket.send_json(
-                    {"type": "message_ack", "message_id": stored["id"]}
-                )
+                # Send acknowledgement to the sender (include local_id for optimistic UI matching)
+                ack = {
+                    "type": "message_ack",
+                    "message_id": stored["id"],
+                }
+                if local_id:
+                    ack["local_id"] = local_id
+                await websocket.send_json(ack)
 
                 # Forward the message to all other participants in the session
+                forwarded = {
+                    "type": "message",
+                    "message_type": msg_type,
+                    "encrypted": encrypted,
+                    **stored,
+                }
+                if local_id:
+                    forwarded["local_id"] = local_id
                 await ws_manager.send_to_session(
                     session_id,
+                    forwarded,
+                    exclude_websocket=websocket,
+                )
+
+                # Also echo the full stored message back to the sender so they see it
+                # confirmed (useful when there's no other participant yet)
+                await websocket.send_json(
                     {
                         "type": "message",
                         "message_type": msg_type,
+                        "sender": "user",
+                        "sender_name": None,
+                        "encrypted": encrypted,
+                        "local_id": local_id,
                         **stored,
-                    },
-                    exclude_websocket=websocket,
+                    }
                 )
 
             else:

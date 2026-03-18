@@ -36,7 +36,8 @@
         }
       ],
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-web-browser"
     ],
     "updates": {
       "enabled": false
