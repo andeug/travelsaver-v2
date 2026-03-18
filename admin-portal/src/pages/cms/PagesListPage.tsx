@@ -121,7 +121,7 @@ export default function PagesListPage() {
   })
 
   const _rawPages = data?.data
-  const pages: CMSPage[] = (Array.isArray(_rawPages) ? _rawPages : (_rawPages?.items ?? _rawPages?.data ?? [])) as CMSPage[]
+  const pages: CMSPage[] = (Array.isArray(_rawPages) ? _rawPages : (_rawPages?.items ?? [])) as CMSPage[]
 
   const filteredPages = pages.filter(
     (page) => filterStatus === 'all' || page.status === filterStatus

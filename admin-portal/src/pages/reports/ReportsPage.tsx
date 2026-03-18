@@ -63,8 +63,12 @@ function exportToCSV(data: { headers: string[]; rows: string[][] }, type: string
 
 export default function ReportsPage() {
   const [selectedType, setSelectedType] = useState<ReportType>('revenue')
-  const [dateFrom, setDateFrom] = useState('2026-03-01')
-  const [dateTo, setDateTo] = useState('2026-03-17')
+  const [dateFrom, setDateFrom] = useState(() => {
+    const d = new Date()
+    d.setDate(1)
+    return d.toISOString().split('T')[0]
+  })
+  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0])
   const [showPreview, setShowPreview] = useState(false)
   const [scheduledReports, setScheduledReports] = useState<ScheduledReport[]>([])
   const [showScheduleModal, setShowScheduleModal] = useState(false)

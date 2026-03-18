@@ -58,7 +58,7 @@ export default function WalletOverviewPage() {
   const transactions = Array.isArray(_rawTxns) ? _rawTxns : (_rawTxns?.items ?? _rawTxns?.data ?? [])
 
   const isIncome = (type: string) =>
-    ['credit', 'deposit', 'refund', 'top-up', 'topup'].includes(type)
+    ['top_up', 'transfer_in', 'refund'].includes(type)
 
   // System wallet stats
   const totalDeposits = transactions

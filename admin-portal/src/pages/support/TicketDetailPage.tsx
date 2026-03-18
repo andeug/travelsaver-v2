@@ -44,9 +44,9 @@ export default function TicketDetailPage() {
     },
   })
 
-  const ticket = ticketData?.data?.data ?? ticketData?.data
-  const _rawMessages = messagesData?.data?.data ?? messagesData?.data
-  const messages = Array.isArray(_rawMessages) ? _rawMessages : (_rawMessages?.items ?? _rawMessages?.data ?? [])
+  const ticket = ticketData?.data
+  const _rawMessages = messagesData?.data
+  const messages = Array.isArray(_rawMessages) ? _rawMessages : (_rawMessages?.items ?? [])
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {

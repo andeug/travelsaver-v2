@@ -21,8 +21,8 @@ export default function TicketsListPage() {
       }),
   })
 
-  const rawTickets = data?.data?.data ?? data?.data
-  const tickets = Array.isArray(rawTickets) ? rawTickets : (rawTickets?.items ?? rawTickets?.tickets ?? [])
+  const rawTickets = data?.data
+  const tickets = Array.isArray(rawTickets) ? rawTickets : (rawTickets?.items ?? [])
 
   const filteredTickets = tickets.filter((ticket: any) => {
     if (!searchTerm) return true

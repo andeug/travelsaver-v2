@@ -14,7 +14,7 @@ import {
   Eye,
   Flag,
 } from 'lucide-react'
-import { communityApi } from '../../services/api'
+import { communityApi, communicationsApi } from '../../services/api'
 
 interface WarningEntry {
   userId: string
@@ -119,13 +119,23 @@ export default function ModerationPage() {
     }
   }
 
-  const handleWarnUser = (postId: string, authorId: string) => {
+  const handleWarnUser = async (postId: string, authorId: string) => {
     if (!warningText.trim()) return
     const newWarning: WarningEntry = {
       userId: authorId,
       reason: warningText,
       date: new Date().toISOString(),
       postId,
+    }
+    // Persist warning notification to backend
+    try {
+      await communicationsApi.adminSend({
+        user_id: authorId,
+        message: `Warning: ${warningText}`,
+        type: 'warning',
+      })
+    } catch {
+      // Non-fatal: still record locally
     }
     setWarningsHistory((prev) => [newWarning, ...prev])
     setWarningText('')

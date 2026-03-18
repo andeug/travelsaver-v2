@@ -689,3 +689,31 @@ async def update_partner_status(
         guide.status = GuideStatus.ACTIVE
     await db.commit()
     return {"message": f"Partner status updated to {new_status.lower()}"}
+
+
+@router.put("/partners/{partner_id}/commission")
+async def update_partner_commission(
+    partner_id: str,
+    data: dict,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Update partner commission rate."""
+    from app.models.guide import TourismGuide
+    try:
+        pid = UUID(partner_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid partner ID")
+
+    result = await db.execute(select(TourismGuide).where(TourismGuide.id == pid))
+    guide = result.scalar_one_or_none()
+    if not guide:
+        raise HTTPException(status_code=404, detail="Partner not found")
+
+    commission_rate = data.get("commission_rate")
+    if commission_rate is None:
+        raise HTTPException(status_code=400, detail="commission_rate is required")
+    # Store commission as hourly_rate (cents equivalent)
+    guide.hourly_rate = float(commission_rate) * 100
+    await db.commit()
+    return {"message": f"Commission rate updated to {commission_rate}%", "commission_rate": commission_rate}

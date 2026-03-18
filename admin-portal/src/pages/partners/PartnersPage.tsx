@@ -618,7 +618,7 @@ export default function PartnersPage() {
 
   const handleUpdateCommission = async (id: string, rate: number) => {
     try {
-      await adminApi.updatePartnerStatus(id, { commission_rate: rate })
+      await adminApi.updatePartnerCommission(id, rate)
       refetch()
     } catch (err) {
       console.error('Failed to update commission:', err)

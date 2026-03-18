@@ -169,6 +169,7 @@ export const adminApi = {
   partners: (params?: any) => api.get('/admin/partners', { params }),
   createPartner: (data: any) => api.post('/admin/partners', data),
   updatePartnerStatus: (id: string, data: any) => api.put(`/admin/partners/${id}/status`, data),
+  updatePartnerCommission: (id: string, commission_rate: number) => api.put(`/admin/partners/${id}/commission`, { commission_rate }),
 }
 
 // Rewards

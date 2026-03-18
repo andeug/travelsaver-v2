@@ -46,7 +46,7 @@ export default function FAQPage() {
   })
 
   const _rawFaqs = data?.data
-  const faqs = Array.isArray(_rawFaqs) ? _rawFaqs : (_rawFaqs?.items ?? _rawFaqs?.data ?? [])
+  const faqs = Array.isArray(_rawFaqs) ? _rawFaqs : (_rawFaqs?.items ?? [])
 
   const filteredFAQs = faqs.filter(
     (faq: any) =>
