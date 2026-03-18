@@ -10,7 +10,7 @@ interface CompareDestination {
   id: string
   name: string
   country: string
-  price_per_night: number
+  price_from: number
   rating: number
   images?: string[]
   description?: string
@@ -65,7 +65,7 @@ export function ComparePage() {
   const bestValue = useMemo(() => {
     if (filledSlots.length < 2) return null
     return filledSlots.reduce((best, dest) =>
-      dest.price_per_night < best.price_per_night ? dest : best
+      dest.price_from < best.price_from ? dest : best
     )
   }, [filledSlots])
 
@@ -112,7 +112,7 @@ export function ComparePage() {
       filledSlots.forEach((dest) => {
         const slotKey = `slot${compareSlots.indexOf(dest)}` as keyof typeof row
         const basePrice = row[slotKey] as number
-        const multiplier = dest.price_per_night / 100
+        const multiplier = dest.price_from / 100
         entry[dest.name] = Math.round(basePrice * multiplier)
       })
       return entry
@@ -196,7 +196,7 @@ export function ComparePage() {
                     {/* Price */}
                     <div className="bg-teal-50 dark:bg-teal-900/20 rounded-xl p-3 text-center">
                       <div className="text-2xl font-bold text-teal-700 dark:text-teal-400">
-                        KES {slot.price_per_night?.toLocaleString()}
+                        KES {slot.price_from?.toLocaleString()}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">per night</div>
                     </div>
@@ -339,7 +339,7 @@ export function ComparePage() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold dark:text-white">{dest.name}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{dest.country} -- KES {dest.price_per_night?.toLocaleString()}/night</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{dest.country} -- KES {dest.price_from?.toLocaleString()}/night</p>
                         </div>
                         {alreadyAdded && <span className="ml-auto text-xs text-gray-400">Added</span>}
                       </button>

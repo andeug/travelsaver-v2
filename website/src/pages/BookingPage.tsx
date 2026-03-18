@@ -78,7 +78,7 @@ export function BookingPage() {
   const visibleSteps = steps.slice(0, 4)
 
   const destName = destination?.name ? `${destination.name}, ${destination.country}` : formData.destination
-  const basePrice = destination?.price_per_night ?? 5000
+  const basePrice = destination?.price_from ?? 5000
 
   const hotels = [
     {
@@ -197,9 +197,9 @@ export function BookingPage() {
     createBooking.mutate({
       destination_id: destinationId || undefined,
       booking_type: 'hotel',
-      check_in_date: formData.startDate,
-      check_out_date: formData.endDate,
-      num_guests: formData.travelers,
+      start_date: formData.startDate,
+      end_date: formData.endDate,
+      travelers_count: formData.travelers,
       total_amount: totalPrice,
       currency: 'KES',
       payment_method: formData.paymentMethod,

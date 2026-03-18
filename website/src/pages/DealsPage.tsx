@@ -12,7 +12,7 @@ interface Deal {
   id: string
   name: string
   country: string
-  price_per_night: number
+  price_from: number
   original_price: number
   discount: number
   rating: number
@@ -128,7 +128,7 @@ export function DealsPage() {
   const deals: Deal[] = useMemo(() => {
     return allDestinations.map((dest, index) => ({
       ...dest,
-      original_price: Math.round(dest.price_per_night * (1.15 + Math.random() * 0.35)),
+      original_price: Math.round(dest.price_from * (1.15 + Math.random() * 0.35)),
       discount: Math.round(15 + Math.random() * 35),
       is_flash_sale: index < 3,
       continent: getContinentFromCountry(dest.country),
@@ -139,11 +139,11 @@ export function DealsPage() {
     let result = deals.filter(deal => {
       const matchesType = typeFilter === 'all' || getCategoryType(deal.category) === typeFilter
       const matchesContinent = continentFilter === 'all' || getContinentFromCountry(deal.country) === continentFilter
-      const matchesBudget = deal.price_per_night >= budgetRange[0] && deal.price_per_night <= budgetRange[1]
+      const matchesBudget = deal.price_from >= budgetRange[0] && deal.price_from <= budgetRange[1]
       return matchesType && matchesContinent && matchesBudget
     })
     // Sort by price lowest first
-    result.sort((a, b) => a.price_per_night - b.price_per_night)
+    result.sort((a, b) => a.price_from - b.price_from)
     return result
   }, [deals, typeFilter, continentFilter, budgetRange])
 
@@ -221,7 +221,7 @@ export function DealsPage() {
                   <h3 className="font-bold dark:text-white">{deal.name}</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{deal.country}</p>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-bold text-red-600 dark:text-red-400">KES {deal.price_per_night.toLocaleString()}</span>
+                    <span className="text-xl font-bold text-red-600 dark:text-red-400">KES {deal.price_from.toLocaleString()}</span>
                     <span className="text-sm text-gray-400 line-through">KES {deal.original_price.toLocaleString()}</span>
                   </div>
                   <Link
@@ -436,7 +436,7 @@ export function DealsPage() {
 
                   {/* Price */}
                   <div className="flex items-baseline gap-2 mb-4">
-                    <span className="text-2xl font-bold text-teal-600 dark:text-teal-400">KES {deal.price_per_night.toLocaleString()}</span>
+                    <span className="text-2xl font-bold text-teal-600 dark:text-teal-400">KES {deal.price_from.toLocaleString()}</span>
                     <span className="text-sm text-gray-400 line-through">KES {deal.original_price.toLocaleString()}</span>
                     <span className="text-xs text-gray-400">/ night</span>
                   </div>
