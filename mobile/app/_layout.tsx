@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, StatusBar } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { View, Text, StyleSheet, StatusBar, Animated } from 'react-native';
 import { Stack } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -16,34 +16,39 @@ function OfflineBanner() {
   const { theme } = useTheme();
   const { pendingCount } = useOfflineQueue();
 
-  if (isOnline && pendingCount === 0) {
-    return null;
-  }
+  const visible = !isOnline || pendingCount > 0;
+  const translateY = useRef(new Animated.Value(-50)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
 
-  if (!isOnline) {
-    return (
-      <View style={[styles.offlineBanner, { backgroundColor: theme.textSecondary }]}>
-        <MaterialCommunityIcons name="wifi-off" size={16} color="#FFFFFF" />
-        <Text style={styles.offlineBannerText}>
-          You are offline. Some features may be unavailable.
-        </Text>
-      </View>
-    );
-  }
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(translateY, {
+        toValue: visible ? 0 : -50,
+        duration: 280,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacity, {
+        toValue: visible ? 1 : 0,
+        duration: 280,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible]);
 
-  // Back online but still replaying queued actions
-  if (pendingCount > 0) {
-    return (
-      <View style={[styles.offlineBanner, { backgroundColor: '#0F766E' }]}>
-        <MaterialCommunityIcons name="cloud-sync" size={16} color="#FFFFFF" />
-        <Text style={styles.offlineBannerText}>
-          Syncing {pendingCount} pending action{pendingCount !== 1 ? 's' : ''}…
-        </Text>
-      </View>
-    );
-  }
+  if (!visible) return null;
 
-  return null;
+  const bgColor = !isOnline ? theme.textSecondary : '#0F766E';
+  const icon = !isOnline ? 'wifi-off' : 'cloud-sync';
+  const message = !isOnline
+    ? 'You are offline. Some features may be unavailable.'
+    : `Syncing ${pendingCount} pending action${pendingCount !== 1 ? 's' : ''}…`;
+
+  return (
+    <Animated.View style={[styles.offlineBanner, { backgroundColor: bgColor, opacity, transform: [{ translateY }] }]}>
+      <MaterialCommunityIcons name={icon} size={16} color="#FFFFFF" />
+      <Text style={styles.offlineBannerText}>{message}</Text>
+    </Animated.View>
+  );
 }
 
 function AppServices() {

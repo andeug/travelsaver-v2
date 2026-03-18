@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Dimensions,
   Platform,
   Image,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -64,6 +65,11 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { theme, isDark } = useTheme();
+
+  // Page entry animations
+  const headerAnim = useRef(new Animated.Value(0)).current;
+  const contentAnim = useRef(new Animated.Value(0)).current;
+  const contentTranslate = useRef(new Animated.Value(20)).current;
   const walletBalance = useWalletStore((s) => s.balance);
   const walletCurrency = useWalletStore((s) => s.currency);
   const walletTransactions = useWalletStore((s) => s.transactions);
@@ -147,6 +153,17 @@ export default function HomeScreen() {
   }, [refreshWallet, getUnreadCount, fetchBookings, cachedDestinations]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Run entry animation once data loads
+  useEffect(() => {
+    if (!loading) {
+      Animated.parallel([
+        Animated.timing(headerAnim, { toValue: 1, duration: 350, useNativeDriver: true }),
+        Animated.timing(contentAnim, { toValue: 1, duration: 450, delay: 100, useNativeDriver: true }),
+        Animated.timing(contentTranslate, { toValue: 0, duration: 450, delay: 100, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [loading]);
 
   const { refreshControlProps } = useRefreshControl(fetchData);
 
@@ -293,7 +310,8 @@ export default function HomeScreen() {
             <Text style={styles.sectionErrorText}>Some sections failed to load. Pull to refresh.</Text>
           </View>
         )}
-        {/* Gradient Header */}
+        {/* Gradient Header — fades in */}
+        <Animated.View style={{ opacity: headerAnim }}>
         <LinearGradient
           colors={[COLORS.primary, COLORS.primaryLight]}
           start={{ x: 0, y: 0 }}
@@ -345,6 +363,10 @@ export default function HomeScreen() {
             <Text style={styles.searchPlaceholder}>Search destinations, guides, deals...</Text>
           </TouchableOpacity>
         </LinearGradient>
+        </Animated.View>
+
+        {/* Remaining content fades + slides up */}
+        <Animated.View style={{ opacity: contentAnim, transform: [{ translateY: contentTranslate }] }}>
 
         {/* Quick Stats Row */}
         <View style={[styles.statsRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
@@ -689,6 +711,7 @@ export default function HomeScreen() {
         </TouchableOpacity>
 
         <View style={{ height: 30 }} />
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );

@@ -157,10 +157,12 @@ export default function RegisterScreen() {
       });
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert(
-        'Registration Failed',
-        error.message || 'An error occurred during registration'
-      );
+      const msg =
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        error?.message ||
+        'An error occurred during registration';
+      Alert.alert('Registration Failed', typeof msg === 'string' ? msg : JSON.stringify(msg));
     }
   };
 

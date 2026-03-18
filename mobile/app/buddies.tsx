@@ -171,10 +171,10 @@ export default function BuddiesScreen() {
 
       <View style={styles.buddyCardFooter}>
         <View style={styles.buddyTags}>
-          {item.budget_max > 0 && (
+          {(item.budget_max ?? 0) > 0 && (
             <View style={[styles.tagChip, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
               <Text style={[styles.tagText, { color: theme.textSecondary }]}>
-                Budget: ${item.budget_min}-${item.budget_max}
+                Budget: ${item.budget_min ?? 0}-${item.budget_max ?? 0}
               </Text>
             </View>
           )}
@@ -234,8 +234,8 @@ export default function BuddiesScreen() {
 
         {/* Compatibility Score */}
         <View style={styles.scoreContainer}>
-          <Text style={[styles.scoreValue, { color: getCompatibilityColor(match.match_score) }]}>
-            {Math.round(match.match_score)}%
+          <Text style={[styles.scoreValue, { color: getCompatibilityColor(match.match_score ?? 0) }]}>
+            {Math.round(match.match_score ?? 0)}%
           </Text>
           <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>Match</Text>
         </View>
@@ -252,7 +252,7 @@ export default function BuddiesScreen() {
             styles.statusText,
             { color: match.status === 'accepted' ? COLORS.success : COLORS.accent },
           ]}>
-            {match.status === 'accepted' ? 'Connected' : match.status.charAt(0).toUpperCase() + match.status.slice(1)}
+            {match.status === 'accepted' ? 'Connected' : (match.status ?? 'pending').charAt(0).toUpperCase() + (match.status ?? 'pending').slice(1)}
           </Text>
         </View>
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ImageSourcePropType,
+  Animated,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../constants/colors';
@@ -40,11 +41,23 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
       ? { uri: image }
       : (image as ImageSourcePropType);
 
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, tension: 300, friction: 10 }).start();
+  };
+  const handlePressOut = () => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, tension: 300, friction: 10 }).start();
+  };
+
   return (
+    <Animated.View style={{ transform: [{ scale }] }}>
     <TouchableOpacity
       style={[styles.card, compact && styles.compactCard]}
       onPress={onPress}
-      activeOpacity={0.7}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      activeOpacity={1}
       accessibilityLabel={`${name}, ${country}. ${currency}${price} per night. Rating ${rating.toFixed(1)}${reviewCount > 0 ? `, ${reviewCount} reviews` : ''}`}
       accessibilityRole="button"
     >
@@ -81,6 +94,7 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
         </View>
       </View>
     </TouchableOpacity>
+    </Animated.View>
   );
 };
 
