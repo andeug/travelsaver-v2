@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AdminLayout from './components/layout/AdminLayout'
+import { SuperUserProvider } from './contexts/SuperUserContext'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; errorInfo: string }> {
   state = { error: null as Error | null, errorInfo: '' }
@@ -50,6 +51,7 @@ const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage')
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage'))
 const UsersListPage = React.lazy(() => import('./pages/users/UsersListPage'))
 const UserDetailPage = React.lazy(() => import('./pages/users/UserDetailPage'))
+const Customer360Page = React.lazy(() => import('./pages/users/Customer360Page'))
 const BookingsPage = React.lazy(() => import('./pages/bookings/BookingsPage'))
 const BookingDetailPage = React.lazy(() => import('./pages/bookings/BookingDetailPage'))
 const SavingsOverviewPage = React.lazy(() => import('./pages/savings/SavingsOverviewPage'))
@@ -164,6 +166,7 @@ function AppRoutes() {
           {/* Users */}
           <Route path="users" element={<UsersListPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
+          <Route path="users/:id/360" element={<Customer360Page />} />
 
           {/* Bookings */}
           <Route path="bookings" element={<BookingsPage />} />
@@ -224,9 +227,11 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <SuperUserProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </SuperUserProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

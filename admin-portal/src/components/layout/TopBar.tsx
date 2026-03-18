@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Search, Bell, Menu, LogOut, Settings, Moon, Sun, Check, CheckCheck, ExternalLink } from 'lucide-react'
+import { Search, Bell, Menu, LogOut, Settings, Moon, Sun, Check, CheckCheck, ExternalLink, Zap } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
+import { useSuperUser } from '../../contexts/SuperUserContext'
 import { notificationsApi } from '../../services/api'
 import type { Theme } from '../../contexts/ThemeContext'
 
@@ -52,6 +53,7 @@ interface TopBarProps {
 export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps) {
   const { user, logout } = useAuth()
   const { theme, setTheme } = useTheme()
+  const { superUserMode, toggleSuperUserMode, canEnableSuperUser } = useSuperUser()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -275,6 +277,22 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
             </div>
           )}
         </div>
+
+        {/* Super User Mode Toggle */}
+        {canEnableSuperUser && (
+          <button
+            onClick={toggleSuperUserMode}
+            title={superUserMode ? 'Disable Super User mode' : 'Enable Super User mode'}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+              superUserMode
+                ? 'bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/30'
+                : 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+            }`}
+          >
+            <Zap size={13} />
+            {superUserMode ? 'Super User ON' : 'Super User'}
+          </button>
+        )}
 
         {/* Quick Dark Mode Toggle */}
         <button

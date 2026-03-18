@@ -33,6 +33,7 @@ import {
 import * as Dialog from '@radix-ui/react-dialog'
 import { format, formatDistanceToNow } from 'date-fns'
 import { usersApi, bookingsApi, walletApi, savingsApi, supportApi, communicationsApi } from '../../services/api'
+import { useSuperUser } from '../../contexts/SuperUserContext'
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -170,6 +171,7 @@ export default function UserDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { canEnableSuperUser } = useSuperUser()
   const [activeTab, setActiveTab] = useState<Tab>('Overview')
   const [showRoleModal, setShowRoleModal] = useState(false)
   const [newRole, setNewRole] = useState('')
@@ -315,6 +317,17 @@ export default function UserDetailPage() {
           <ArrowLeft size={20} />
         </Link>
         <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">User Profile</h1>
+        <div className="ml-auto">
+          {canEnableSuperUser && (
+            <Link
+              to={`/users/${id}/360`}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 border border-purple-300 dark:border-purple-700 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors"
+            >
+              <Smartphone size={13} />
+              360 View
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Risk Banner */}

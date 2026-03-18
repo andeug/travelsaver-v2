@@ -21,6 +21,8 @@ from app.models.analytics import (
     EventType,
     InsightType,
 )
+from app.models.booking import Booking, BookingStatus
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +61,10 @@ class TrendData(BaseModel):
     daily_counts: list[dict[str, Any]]
     start_date: datetime
     end_date: datetime
+    # Fields expected by the admin portal DashboardPage charts
+    revenue: list[dict[str, Any]] = []
+    booking_trends: list[dict[str, Any]] = []
+    user_growth: list[dict[str, Any]] = []
 
 
 class RevenueAnalytics(BaseModel):
@@ -264,13 +270,60 @@ class AnalyticsService:
             for e in events
         })
 
-        # Daily counts
+        # Daily event counts
         day_counts: dict[str, int] = {}
         for e in events:
             day_key = e.created_at.strftime("%Y-%m-%d") if e.created_at else "unknown"
             day_counts[day_key] = day_counts.get(day_key, 0) + 1
 
         daily_counts = [{"date": k, "count": v} for k, v in sorted(day_counts.items())]
+
+        # ── Revenue trend (daily paid_amount sums from bookings) ─────────────
+        booking_stmt = select(Booking).where(Booking.created_at >= start_date)
+        bookings = (await self.db.execute(booking_stmt)).scalars().all()
+
+        rev_by_day: dict[str, float] = {}
+        booking_type_by_day: dict[str, dict[str, int]] = {}
+        for b in bookings:
+            day_key = b.created_at.strftime("%Y-%m-%d") if b.created_at else "unknown"
+            rev_by_day[day_key] = rev_by_day.get(day_key, 0.0) + float(b.paid_amount or 0)
+            bt = b.booking_type.value if hasattr(b.booking_type, "value") else str(b.booking_type or "other")
+            if day_key not in booking_type_by_day:
+                booking_type_by_day[day_key] = {}
+            booking_type_by_day[day_key][bt] = booking_type_by_day[day_key].get(bt, 0) + 1
+
+        revenue = [{"date": k, "revenue": round(v, 2)} for k, v in sorted(rev_by_day.items())]
+
+        # Aggregate by week for booking trends chart (frontend uses `week` key)
+        week_bookings: dict[str, dict[str, int]] = {}
+        for day_key, types in sorted(booking_type_by_day.items()):
+            try:
+                dt = datetime.fromisoformat(day_key)
+                # ISO week label e.g. "2026-W01"
+                week_label = dt.strftime("%Y-W%V")
+            except ValueError:
+                week_label = day_key
+            if week_label not in week_bookings:
+                week_bookings[week_label] = {"week": week_label, "hotel": 0, "flights": 0, "car": 0, "other": 0}
+            for btype, cnt in types.items():
+                mapped = "hotel" if "hotel" in btype else "flights" if "flight" in btype else "car" if "car" in btype else "other"
+                week_bookings[week_label][mapped] = week_bookings[week_label].get(mapped, 0) + cnt
+
+        booking_trends = list(week_bookings.values())
+
+        # ── User growth (new registrations + active counts per month) ─────────
+        user_stmt = select(User).where(User.created_at >= start_date)
+        users = (await self.db.execute(user_stmt)).scalars().all()
+
+        month_new: dict[str, int] = {}
+        for u in users:
+            month_key = u.created_at.strftime("%b %Y") if u.created_at else "unknown"
+            month_new[month_key] = month_new.get(month_key, 0) + 1
+
+        user_growth = [
+            {"month": k, "new_users": v, "active_users": v}  # active_users approximated as new; real value needs session data
+            for k, v in sorted(month_new.items(), key=lambda x: x[0])
+        ]
 
         return TrendData(
             period_days=days,
@@ -279,6 +332,9 @@ class AnalyticsService:
             daily_counts=daily_counts,
             start_date=start_date,
             end_date=end_date,
+            revenue=revenue,
+            booking_trends=booking_trends,
+            user_growth=user_growth,
         )
 
     # ------------------------------------------------------------------

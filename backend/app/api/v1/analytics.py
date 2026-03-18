@@ -324,10 +324,15 @@ async def get_dashboard_stats(
 @router.get("/dashboard/trends")
 async def get_trends(
     days: int = Query(30, ge=1, le=365),
+    period: Optional[str] = Query(None),  # frontend sends 'today'|'7d'|'30d'|'90d'
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.DATA_ANALYST, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
     """Get trend analysis data."""
+    # Map period string to days if provided
+    if period:
+        _period_map = {"today": 1, "7d": 7, "30d": 30, "90d": 90}
+        days = _period_map.get(period, days)
     service = AnalyticsService(db)
     trend_data = await service.get_trends(days=days)
     return trend_data.model_dump()
