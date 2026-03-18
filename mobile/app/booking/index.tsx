@@ -225,24 +225,24 @@ export default function BookingStartScreen() {
       } else {
         // Fallback destinations
         setDestinations([
-          { id: 'dest-1', name: 'Maasai Mara', country: 'Kenya', base_price: 45000, currency: 'KES', rating: 4.9 },
-          { id: 'dest-2', name: 'Diani Beach', country: 'Kenya', base_price: 32000, currency: 'KES', rating: 4.7 },
-          { id: 'dest-3', name: 'Mount Kenya', country: 'Kenya', base_price: 28000, currency: 'KES', rating: 4.6 },
-          { id: 'dest-4', name: 'Amboseli National Park', country: 'Kenya', base_price: 38000, currency: 'KES', rating: 4.8 },
-          { id: 'dest-5', name: 'Lake Nakuru', country: 'Kenya', base_price: 25000, currency: 'KES', rating: 4.5 },
-          { id: 'dest-6', name: 'Zanzibar', country: 'Tanzania', base_price: 65000, currency: 'KES', rating: 4.8 },
-          { id: 'dest-7', name: 'Serengeti', country: 'Tanzania', base_price: 85000, currency: 'KES', rating: 4.9 },
-          { id: 'dest-8', name: 'Cape Town', country: 'South Africa', base_price: 120000, currency: 'KES', rating: 4.7 },
+          { id: 'dest-1', name: 'Maasai Mara', country: 'Kenya', price_from: 45000, currency: 'KES', rating: 4.9 },
+          { id: 'dest-2', name: 'Diani Beach', country: 'Kenya', price_from: 32000, currency: 'KES', rating: 4.7 },
+          { id: 'dest-3', name: 'Mount Kenya', country: 'Kenya', price_from: 28000, currency: 'KES', rating: 4.6 },
+          { id: 'dest-4', name: 'Amboseli National Park', country: 'Kenya', price_from: 38000, currency: 'KES', rating: 4.8 },
+          { id: 'dest-5', name: 'Lake Nakuru', country: 'Kenya', price_from: 25000, currency: 'KES', rating: 4.5 },
+          { id: 'dest-6', name: 'Zanzibar', country: 'Tanzania', price_from: 65000, currency: 'KES', rating: 4.8 },
+          { id: 'dest-7', name: 'Serengeti', country: 'Tanzania', price_from: 85000, currency: 'KES', rating: 4.9 },
+          { id: 'dest-8', name: 'Cape Town', country: 'South Africa', price_from: 120000, currency: 'KES', rating: 4.7 },
         ]);
       }
     } catch (e) {
       console.error('Failed to load destinations:', e);
       setDestinations([
-        { id: 'dest-1', name: 'Maasai Mara', country: 'Kenya', base_price: 45000, currency: 'KES', rating: 4.9 },
-        { id: 'dest-2', name: 'Diani Beach', country: 'Kenya', base_price: 32000, currency: 'KES', rating: 4.7 },
-        { id: 'dest-3', name: 'Mount Kenya', country: 'Kenya', base_price: 28000, currency: 'KES', rating: 4.6 },
-        { id: 'dest-4', name: 'Amboseli National Park', country: 'Kenya', base_price: 38000, currency: 'KES', rating: 4.8 },
-        { id: 'dest-5', name: 'Lake Nakuru', country: 'Kenya', base_price: 25000, currency: 'KES', rating: 4.5 },
+        { id: 'dest-1', name: 'Maasai Mara', country: 'Kenya', price_from: 45000, currency: 'KES', rating: 4.9 },
+        { id: 'dest-2', name: 'Diani Beach', country: 'Kenya', price_from: 32000, currency: 'KES', rating: 4.7 },
+        { id: 'dest-3', name: 'Mount Kenya', country: 'Kenya', price_from: 28000, currency: 'KES', rating: 4.6 },
+        { id: 'dest-4', name: 'Amboseli National Park', country: 'Kenya', price_from: 38000, currency: 'KES', rating: 4.8 },
+        { id: 'dest-5', name: 'Lake Nakuru', country: 'Kenya', price_from: 25000, currency: 'KES', rating: 4.5 },
       ]);
     } finally {
       setLoadingDest(false);
@@ -528,9 +528,9 @@ export default function BookingStartScreen() {
                       <Text style={styles.destItemName}>{item.name}</Text>
                       <Text style={styles.destItemCountry}>{item.country}</Text>
                     </View>
-                    {item.base_price && (
+                    {item.price_from && (
                       <Text style={styles.destItemPrice}>
-                        From {item.currency || 'KES'} {item.base_price.toLocaleString()}
+                        From {item.currency || 'KES'} {item.price_from.toLocaleString()}
                       </Text>
                     )}
                     {item.rating && (
