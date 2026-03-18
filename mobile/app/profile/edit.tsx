@@ -199,7 +199,7 @@ export default function EditProfileScreen() {
         type: 'image/jpeg',
       } as any);
 
-      const response = await fetch(`${API_CONFIG.BASE_URL}/auth/profile/avatar`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/users/me/avatar`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -286,23 +286,20 @@ export default function EditProfileScreen() {
 
     setSaving(true);
     try {
+      // Map form fields to match backend UserProfileUpdate schema (PUT /users/me)
       const profileData: Record<string, any> = {
-        name: `${form.firstName.trim()} ${form.lastName.trim()}`,
+        full_name: `${form.firstName.trim()} ${form.lastName.trim()}`,
         phone: form.countryCode + form.phone,
         country: form.country,
         city: form.city,
         nationality: form.nationality,
         passport_number: form.passportNumber,
-        bio: form.bio,
         date_of_birth: form.dateOfBirth?.toISOString().split('T')[0] || null,
-        preferences: {
-          travelTypes: form.travelPreferences,
-          budgetRange: user?.preferences?.budgetRange || [0, 10000],
-        },
+        travel_preferences: JSON.stringify(form.travelPreferences),
       };
 
       if (form.avatar) {
-        profileData.avatar = form.avatar;
+        profileData.avatar_url = form.avatar;
       }
 
       await updateUser(profileData as any);

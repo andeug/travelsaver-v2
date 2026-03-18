@@ -216,21 +216,35 @@ export class AuthService {
   /**
    * Update profile
    */
-  static async updateProfile(data: Partial<User>): Promise<User | null> {
+  static async updateProfile(data: Record<string, any>): Promise<User | null> {
     try {
-      const response = await ApiClient.put<User>('/auth/profile', data);
+      const response = await ApiClient.put<any>('/users/me', data);
 
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Profile update failed');
       }
 
+      // Map backend response back to local User shape
+      const d = response.data;
+      const profile = d.profile || {};
+      const updatedUser: User = {
+        id: d.id || '',
+        email: d.email || '',
+        name: d.full_name || `${d.first_name || ''} ${d.last_name || ''}`.trim(),
+        avatar: profile.avatar_url || d.avatar_url,
+        tier: profile.tier || d.tier || 'bronze',
+        totalSavings: profile.total_savings || d.total_savings || 0,
+        tripsCount: d.trips_count || 0,
+        points: profile.points_balance || d.points_balance || 0,
+      };
+
       // Update cached user data
       await StorageService.setSecure(
         'user_data',
-        JSON.stringify(response.data)
+        JSON.stringify(updatedUser)
       );
 
-      return response.data;
+      return updatedUser;
     } catch (error) {
       console.error('Profile update error:', error);
       throw error;

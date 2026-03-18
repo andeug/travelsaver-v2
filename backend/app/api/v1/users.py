@@ -1,10 +1,11 @@
 """Enterprise user management endpoints: CRUD, profile, activity logs."""
+import os
 import uuid
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
@@ -47,6 +48,7 @@ def to_dict(obj, exclude: set = None):
 
 # Request/Response Schemas
 class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = None  # Updates User.first_name / last_name
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
     country: Optional[str] = None
@@ -167,13 +169,21 @@ async def update_my_profile(
     db: AsyncSession = Depends(get_db),
 ):
     """Update current user's profile."""
+    update_data = update.model_dump(exclude_unset=True)
+
+    # Handle full_name: update User model's first_name / last_name
+    full_name = update_data.pop("full_name", None)
+    if full_name:
+        parts = full_name.strip().split(" ", 1)
+        current_user.first_name = parts[0]
+        current_user.last_name = parts[1] if len(parts) > 1 else ""
+
     # Update user profile
     profile = current_user.profile
     if not profile:
         profile = UserProfile(user_id=current_user.id)
         db.add(profile)
 
-    update_data = update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         if hasattr(profile, field):
             setattr(profile, field, value)
@@ -188,6 +198,54 @@ async def update_my_profile(
     d = to_dict(refreshed_user)
     d["profile"] = to_dict(refreshed_user.profile) if refreshed_user.profile else None
     return d
+
+
+@router.post("/me/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Upload avatar image for the current user."""
+    # Validate file type
+    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File type {file.content_type} not allowed. Allowed: {', '.join(allowed_types)}",
+        )
+
+    # Validate file size (max 5MB)
+    contents = await file.read()
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File size exceeds 5MB limit",
+        )
+
+    # Save file to uploads directory
+    upload_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), "uploads", "avatars")
+    os.makedirs(upload_dir, exist_ok=True)
+
+    ext = file.filename.rsplit(".", 1)[-1] if file.filename and "." in file.filename else "jpg"
+    filename = f"{current_user.id}_{uuid.uuid4().hex[:8]}.{ext}"
+    filepath = os.path.join(upload_dir, filename)
+
+    with open(filepath, "wb") as f:
+        f.write(contents)
+
+    avatar_url = f"/uploads/avatars/{filename}"
+
+    # Update profile
+    profile = current_user.profile
+    if not profile:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+
+    profile.avatar_url = avatar_url
+    await db.commit()
+
+    return {"avatar_url": avatar_url}
 
 
 @router.get("/preferences", response_model=UserPreferencesResponse)

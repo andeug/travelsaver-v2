@@ -205,9 +205,29 @@ export class BookingsService {
 
   /**
    * Create a new booking
+   *
+   * Maps the mobile-friendly field names to the backend BookingCreate schema:
+   *   check_in -> start_date, check_out -> end_date, guests -> travelers_count
    */
   static async create(data: CreateBookingRequest): Promise<Booking> {
-    const response = await ApiClient.post<Booking>('/bookings', data);
+    // Calculate a fallback total_amount from dates if not provided
+    const checkIn = new Date(data.check_in);
+    const checkOut = new Date(data.check_out);
+    const nights = Math.max(1, Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24)));
+    const fallbackTotal = nights * 15000; // default price per night
+
+    const backendPayload: Record<string, any> = {
+      destination_id: data.destination_id || undefined,
+      booking_type: data.booking_type || 'trip',
+      start_date: data.check_in,
+      end_date: data.check_out,
+      travelers_count: data.guests || 1,
+      total_amount: fallbackTotal,
+      special_requests: data.notes || undefined,
+      payment_method: data.payment_method || undefined,
+    };
+
+    const response = await ApiClient.post<Booking>('/bookings', backendPayload);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to create booking');
