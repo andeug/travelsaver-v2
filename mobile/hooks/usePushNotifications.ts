@@ -11,20 +11,27 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { Platform, Alert } from 'react-native';
-import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { NotificationsService } from '../services/notifications';
 import { useAppStore } from '../stores/appStore';
 
-// Configure how notifications appear when the app is in the foreground
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// expo-notifications may be unavailable in Expo Go SDK 53+
+let Notifications: typeof import('expo-notifications') | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  Notifications = require('expo-notifications');
+  // Configure how notifications appear when the app is in the foreground
+  Notifications?.setNotificationHandler?.({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  });
+} catch {
+  // Running in Expo Go or environment without push support — non-fatal
+}
 
 /**
  * Map a notification payload to a navigation route.
@@ -54,10 +61,15 @@ function getRouteFromNotification(data?: Record<string, any>): string | null {
 export function usePushNotifications(): void {
   const router = useRouter();
   const isOnline = useAppStore((s) => s.isOnline);
-  const notificationListener = useRef<Notifications.Subscription>();
-  const responseListener = useRef<Notifications.Subscription>();
+  const notificationListener = useRef<any>();
+  const responseListener = useRef<any>();
 
   useEffect(() => {
+    // Push notifications not supported in this environment (e.g. Expo Go SDK 53+)
+    if (!Notifications || typeof Notifications.getPermissionsAsync !== 'function') {
+      return;
+    }
+
     // Android requires a notification channel
     if (Platform.OS === 'android') {
       Notifications.setNotificationChannelAsync('default', {
@@ -70,11 +82,11 @@ export function usePushNotifications(): void {
 
     const registerPushToken = async () => {
       try {
-        const { status: existingStatus } = await Notifications.getPermissionsAsync();
+        const { status: existingStatus } = await Notifications!.getPermissionsAsync();
         let finalStatus = existingStatus;
 
         if (existingStatus !== 'granted') {
-          const { status } = await Notifications.requestPermissionsAsync();
+          const { status } = await Notifications!.requestPermissionsAsync();
           finalStatus = status;
         }
 
@@ -84,7 +96,7 @@ export function usePushNotifications(): void {
         }
 
         // Get Expo push token
-        const tokenData = await Notifications.getExpoPushTokenAsync({
+        const tokenData = await Notifications!.getExpoPushTokenAsync({
           projectId: undefined, // Uses app.json projectId automatically
         });
 
@@ -100,35 +112,39 @@ export function usePushNotifications(): void {
     registerPushToken();
 
     // Handle notifications received while app is in foreground
-    notificationListener.current = Notifications.addNotificationReceivedListener(
-      (_notification) => {
-        // Notification is already shown by the handler above; nothing extra needed
-      }
-    );
+    if (typeof Notifications.addNotificationReceivedListener === 'function') {
+      notificationListener.current = Notifications.addNotificationReceivedListener(
+        (_notification) => {
+          // Notification is already shown by the handler above; nothing extra needed
+        }
+      );
+    }
 
     // Handle notification taps (app was backgrounded/closed)
-    responseListener.current = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data as Record<string, any> | undefined;
-        const route = getRouteFromNotification(data);
-        if (route) {
-          // Small delay to allow app to fully mount before navigating
-          setTimeout(() => {
-            try {
-              router.push(route as any);
-            } catch {
-              // Ignore navigation errors (e.g. if screen doesn't exist)
-            }
-          }, 300);
+    if (typeof Notifications.addNotificationResponseReceivedListener === 'function') {
+      responseListener.current = Notifications.addNotificationResponseReceivedListener(
+        (response: any) => {
+          const data = response.notification.request.content.data as Record<string, any> | undefined;
+          const route = getRouteFromNotification(data);
+          if (route) {
+            // Small delay to allow app to fully mount before navigating
+            setTimeout(() => {
+              try {
+                router.push(route as any);
+              } catch {
+                // Ignore navigation errors (e.g. if screen doesn't exist)
+              }
+            }, 300);
+          }
         }
-      }
-    );
+      );
+    }
 
     return () => {
-      if (notificationListener.current) {
+      if (notificationListener.current && typeof Notifications?.removeNotificationSubscription === 'function') {
         Notifications.removeNotificationSubscription(notificationListener.current);
       }
-      if (responseListener.current) {
+      if (responseListener.current && typeof Notifications?.removeNotificationSubscription === 'function') {
         Notifications.removeNotificationSubscription(responseListener.current);
       }
     };

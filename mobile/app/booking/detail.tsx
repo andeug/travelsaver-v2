@@ -245,7 +245,7 @@ export default function BookingDetailScreen() {
               <Text style={[styles.heroTitle, { color: theme.text }]}>{bookingData.destination_name}</Text>
               <View style={[styles.statusBadge, { backgroundColor: statusColor.bg }]}>
                 <Text style={[styles.statusBadgeText, { color: statusColor.text }]}>
-                  {bookingData.status.charAt(0).toUpperCase() + bookingData.status.slice(1).replace('_', ' ')}
+                  {(bookingData.status ?? 'unknown').charAt(0).toUpperCase() + (bookingData.status ?? 'unknown').slice(1).replace('_', ' ')}
                 </Text>
               </View>
             </View>
@@ -326,7 +326,7 @@ export default function BookingDetailScreen() {
               <View style={[styles.paidBadge]}>
                 <MaterialCommunityIcons name="check-circle" size={14} color={COLORS.success} />
                 <Text style={styles.paidBadgeText}>
-                  {bookingData.payment_status.charAt(0).toUpperCase() + bookingData.payment_status.slice(1)}
+                  {(bookingData.payment_status ?? 'unknown').charAt(0).toUpperCase() + (bookingData.payment_status ?? 'unknown').slice(1)}
                 </Text>
               </View>
             </View>
