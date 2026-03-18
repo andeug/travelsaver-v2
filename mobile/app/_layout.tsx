@@ -8,27 +8,48 @@ import { AuthProvider } from '../contexts/AuthContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { usePushNotifications } from '../hooks/usePushNotifications';
+import { useOfflineQueue } from '../hooks/useOfflineQueue';
 
 function OfflineBanner() {
   const { isOnline } = useNetworkStatus();
   const { theme } = useTheme();
+  const { pendingCount } = useOfflineQueue();
 
-  if (isOnline) {
+  if (isOnline && pendingCount === 0) {
     return null;
   }
 
-  return (
-    <View style={[styles.offlineBanner, { backgroundColor: theme.textSecondary }]}>
-      <MaterialCommunityIcons
-        name="wifi-off"
-        size={16}
-        color="#FFFFFF"
-      />
-      <Text style={styles.offlineBannerText}>
-        You are offline. Some features may be unavailable.
-      </Text>
-    </View>
-  );
+  if (!isOnline) {
+    return (
+      <View style={[styles.offlineBanner, { backgroundColor: theme.textSecondary }]}>
+        <MaterialCommunityIcons name="wifi-off" size={16} color="#FFFFFF" />
+        <Text style={styles.offlineBannerText}>
+          You are offline. Some features may be unavailable.
+        </Text>
+      </View>
+    );
+  }
+
+  // Back online but still replaying queued actions
+  if (pendingCount > 0) {
+    return (
+      <View style={[styles.offlineBanner, { backgroundColor: '#0F766E' }]}>
+        <MaterialCommunityIcons name="cloud-sync" size={16} color="#FFFFFF" />
+        <Text style={styles.offlineBannerText}>
+          Syncing {pendingCount} pending action{pendingCount !== 1 ? 's' : ''}…
+        </Text>
+      </View>
+    );
+  }
+
+  return null;
+}
+
+function AppServices() {
+  // Initialise push notifications and offline queue — hooks only, no UI
+  usePushNotifications();
+  return null;
 }
 
 function ThemedStack() {
@@ -77,6 +98,7 @@ function AppContent() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <AppServices />
         <ThemedStack />
       </AuthProvider>
     </ThemeProvider>
