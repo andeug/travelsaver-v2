@@ -66,10 +66,10 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const { theme, isDark } = useTheme();
 
-  // Page entry animations
-  const headerAnim = useRef(new Animated.Value(0)).current;
-  const contentAnim = useRef(new Animated.Value(0)).current;
-  const contentTranslate = useRef(new Animated.Value(20)).current;
+  // Page entry animations — start at 1 so content is visible even if animation never fires
+  const headerAnim = useRef(new Animated.Value(1)).current;
+  const contentAnim = useRef(new Animated.Value(1)).current;
+  const contentTranslate = useRef(new Animated.Value(0)).current;
   const walletBalance = useWalletStore((s) => s.balance);
   const walletCurrency = useWalletStore((s) => s.currency);
   const walletTransactions = useWalletStore((s) => s.transactions);

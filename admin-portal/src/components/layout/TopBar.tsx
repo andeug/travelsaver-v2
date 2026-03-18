@@ -72,7 +72,10 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
     staleTime: 15000,
   })
 
-  const notifications: Notification[] = notifData?.data?.results || notifData?.data || []
+  const _notifRaw = notifData?.data
+  const notifications: Notification[] = Array.isArray(_notifRaw)
+    ? _notifRaw
+    : (_notifRaw?.items ?? _notifRaw?.results ?? [])
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
   // Mark single as read
