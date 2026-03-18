@@ -48,6 +48,7 @@ export const authApi = {
   getMe: () => api.get('/auth/me'),
   refresh: (token: string) => api.post('/auth/refresh', { refresh_token: token }),
   verify2FA: (temp_token: string, code: string) => api.post('/auth/2fa/validate', { temp_token, code }),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
 }
 
 // Users
@@ -118,6 +119,8 @@ export const supportApi = {
   getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
   faqs: (params?: any) => api.get('/support/faqs', { params }),
   createFaq: (data: any) => api.post('/support/faqs', data),
+  updateFaq: (id: string, data: any) => api.put(`/support/faqs/${id}`, data),
+  deleteFaq: (id: string) => api.delete(`/support/faqs/${id}`),
   chatSessions: (params?: any) => api.get('/support/chat/sessions', { params }),
   getChatSession: (id: string) => api.get(`/support/chat/sessions/${id}`),
   getChatMessages: (id: string) => api.get(`/support/chat/sessions/${id}/messages`),
@@ -178,6 +181,8 @@ export const communityApi = {
   posts: (params?: any) => api.get('/community/posts', { params }),
   getPost: (id: string) => api.get(`/community/posts/${id}`),
   approvePost: (id: string) => api.put(`/community/posts/${id}/approve`),
+  rejectPost: (id: string) => api.put(`/community/posts/${id}/reject`),
+  deletePost: (id: string) => api.delete(`/community/posts/${id}`),
   featurePost: (id: string) => api.put(`/community/posts/${id}/feature`),
 }
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, ChevronDown, Loader2, X } from 'lucide-react'
+import { Plus, ChevronDown, Loader2, X, Trash2 } from 'lucide-react'
 import { supportApi } from '../../services/api'
 
 export default function FAQPage() {
@@ -8,6 +8,8 @@ export default function FAQPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddForm, setShowAddForm] = useState(false)
   const [newFaq, setNewFaq] = useState({ question: '', answer: '', category: '', order: 0 })
+  const [editingFaq, setEditingFaq] = useState<{ id: string; question: string; answer: string; category: string; order: number } | null>(null)
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const queryClient = useQueryClient()
 
   const { data, isLoading, error } = useQuery({
@@ -22,6 +24,24 @@ export default function FAQPage() {
       queryClient.invalidateQueries({ queryKey: ['faqs'] })
       setShowAddForm(false)
       setNewFaq({ question: '', answer: '', category: '', order: 0 })
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { question: string; answer: string; category: string; order: number } }) =>
+      supportApi.updateFaq(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      setEditingFaq(null)
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => supportApi.deleteFaq(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      setDeleteConfirmId(null)
+      if (expandedId === deleteConfirmId) setExpandedId(null)
     },
   })
 
@@ -241,11 +261,17 @@ export default function FAQPage() {
                         <div className="px-6 py-4 bg-gray-50 dark:bg-secondary-700/50 border-t border-gray-200 dark:border-secondary-700">
                           <p className="text-secondary-700 dark:text-gray-300 mb-4">{faq.answer}</p>
                           <div className="flex items-center gap-2">
-                            <button className="text-sm text-primary-700 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
+                            <button
+                              onClick={() => setEditingFaq({ id: faq.id, question: faq.question, answer: faq.answer, category: faq.category ?? '', order: faq.order ?? 0 })}
+                              className="text-sm text-primary-700 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 font-medium"
+                            >
                               Edit
                             </button>
                             <span className="text-gray-300 dark:text-gray-600">|</span>
-                            <button className="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium">
+                            <button
+                              onClick={() => setDeleteConfirmId(faq.id)}
+                              className="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium"
+                            >
                               Delete
                             </button>
                           </div>
@@ -321,6 +347,131 @@ export default function FAQPage() {
           <p className="text-secondary-500 dark:text-gray-500 text-sm">
             {searchTerm ? 'Try adjusting your search.' : 'Click "Add FAQ" to create one.'}
           </p>
+        </div>
+      )}
+
+      {/* Edit FAQ Modal */}
+      {editingFaq && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-secondary-800 rounded-xl shadow-xl p-6 max-w-lg w-full mx-4">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mb-4">
+              Edit FAQ
+            </h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                  Question
+                </label>
+                <input
+                  type="text"
+                  value={editingFaq.question}
+                  onChange={(e) => setEditingFaq({ ...editingFaq, question: e.target.value })}
+                  className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                  Answer
+                </label>
+                <textarea
+                  value={editingFaq.answer}
+                  onChange={(e) => setEditingFaq({ ...editingFaq, answer: e.target.value })}
+                  className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                  rows={4}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    value={editingFaq.category}
+                    onChange={(e) => setEditingFaq({ ...editingFaq, category: e.target.value })}
+                    className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
+                    Order
+                  </label>
+                  <input
+                    type="number"
+                    value={editingFaq.order}
+                    onChange={(e) => setEditingFaq({ ...editingFaq, order: parseInt(e.target.value) || 0 })}
+                    className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 mt-6">
+              <button
+                onClick={() => {
+                  if (editingFaq.question && editingFaq.answer) {
+                    updateMutation.mutate({
+                      id: editingFaq.id,
+                      data: { question: editingFaq.question, answer: editingFaq.answer, category: editingFaq.category, order: editingFaq.order },
+                    })
+                  }
+                }}
+                disabled={updateMutation.isPending}
+                className="btn-primary"
+              >
+                {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </button>
+              <button
+                onClick={() => setEditingFaq(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+            </div>
+            {updateMutation.isError && (
+              <p className="text-red-600 dark:text-red-400 text-sm mt-2">
+                Failed to update FAQ.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Delete FAQ Confirmation */}
+      {deleteConfirmId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-secondary-800 rounded-xl shadow-xl p-6 max-w-md mx-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                <Trash2 size={20} className="text-red-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-secondary-900 dark:text-white">Delete FAQ</h3>
+                <p className="text-sm text-secondary-500 dark:text-gray-400">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setDeleteConfirmId(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (deleteConfirmId) deleteMutation.mutate(deleteConfirmId)
+                }}
+                disabled={deleteMutation.isPending}
+                className="px-4 py-2 text-sm font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors"
+              >
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+            {deleteMutation.isError && (
+              <p className="text-red-600 dark:text-red-400 text-sm mt-2">Failed to delete FAQ.</p>
+            )}
+          </div>
         </div>
       )}
     </div>

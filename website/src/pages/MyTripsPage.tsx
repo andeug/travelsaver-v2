@@ -634,7 +634,17 @@ export function MyTripsPage() {
                                 </Link>
                               )}
                               <button
-                                onClick={(e) => { e.stopPropagation(); /* placeholder */ }}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  const itinerary = `TravelSaver Booking Itinerary\n\nDestination: ${booking.destination_name || 'N/A'}\nCountry: ${booking.destination_country || 'N/A'}\nDates: ${formatDate(dates.start)} - ${formatDate(dates.end)} (${nights} night${nights !== 1 ? 's' : ''})\nGuests: ${booking.num_guests || 1}\nBooking Ref: ${booking.booking_reference || booking.id}\nStatus: ${sc.label}\nTotal: ${booking.currency || 'KES'} ${(booking.total_amount || 0).toLocaleString()}\n`
+                                  const blob = new Blob([itinerary], { type: 'text/plain' })
+                                  const url = URL.createObjectURL(blob)
+                                  const a = document.createElement('a')
+                                  a.href = url
+                                  a.download = `itinerary-${booking.booking_reference || booking.id}.txt`
+                                  a.click()
+                                  URL.revokeObjectURL(url)
+                                }}
                                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                               >
                                 <Download className="w-4 h-4" />

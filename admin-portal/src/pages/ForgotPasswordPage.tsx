@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, ArrowLeft } from 'lucide-react'
+import { authApi } from '../services/api'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -11,8 +12,11 @@ export default function ForgotPasswordPage() {
     e.preventDefault()
     setIsLoading(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      await authApi.forgotPassword(email)
+    } catch {
+      // Silently succeed even if API fails - don't reveal whether email exists
+    }
 
     setIsSubmitted(true)
     setIsLoading(false)

@@ -52,6 +52,21 @@ export default function ModerationPage() {
     },
   })
 
+  const rejectMutation = useMutation({
+    mutationFn: (id: string) => communityApi.rejectPost(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['community-posts'] })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => communityApi.deletePost(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['community-posts'] })
+      if (selectedPost) setSelectedPost(null)
+    },
+  })
+
   const _rawPosts = data?.data
   const posts = Array.isArray(_rawPosts) ? _rawPosts : (_rawPosts?.items ?? _rawPosts?.data ?? [])
 
@@ -228,6 +243,8 @@ export default function ModerationPage() {
                     <CheckCircle size={16} className="text-green-600" />
                   </button>
                   <button
+                    onClick={() => deleteMutation.mutate(String(post.id))}
+                    disabled={deleteMutation.isPending}
                     className="p-1.5 bg-red-100 dark:bg-red-900 rounded-lg hover:bg-red-200 dark:hover:bg-red-800 transition-all"
                     title="Remove"
                   >
@@ -508,18 +525,26 @@ export default function ModerationPage() {
                     Contact Author
                   </button>
                   <button
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      rejectMutation.mutate(String(post.id))
+                    }}
+                    disabled={rejectMutation.isPending}
                     className="btn-ghost border border-red-300 dark:border-red-600 text-red-600 flex items-center justify-center gap-2 text-sm"
                   >
                     <Ban size={16} />
-                    Reject Post
+                    {rejectMutation.isPending ? 'Rejecting...' : 'Reject Post'}
                   </button>
                   <button
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      deleteMutation.mutate(String(post.id))
+                    }}
+                    disabled={deleteMutation.isPending}
                     className="btn-ghost border border-red-300 dark:border-red-600 text-red-600 flex items-center justify-center gap-2 text-sm"
                   >
                     <Trash2 size={16} />
-                    Delete Post
+                    {deleteMutation.isPending ? 'Deleting...' : 'Delete Post'}
                   </button>
                 </div>
               </div>

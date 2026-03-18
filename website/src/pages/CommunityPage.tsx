@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -638,7 +639,10 @@ export function CommunityPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-teal-600 dark:text-teal-400 font-medium">{buddy.travel_dates}</span>
                       {isAuthenticated && (
-                        <button className="text-xs font-medium text-teal-600 hover:text-teal-700 transition-colors">
+                        <button
+                          onClick={() => buddiesApi.create({ destination: buddy.destination, travel_dates: buddy.travel_dates, buddy_id: buddy.user.id }).catch(() => {})}
+                          className="text-xs font-medium text-teal-600 hover:text-teal-700 transition-colors"
+                        >
                           Connect
                         </button>
                       )}
@@ -648,14 +652,17 @@ export function CommunityPage() {
               </div>
 
               {isAuthenticated && (
-                <button className="w-full mt-4 px-4 py-2.5 bg-teal-50 dark:bg-teal-900/30 text-teal-600 font-medium rounded-xl text-sm hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors">
+                <Link
+                  to="/community?tab=buddies"
+                  className="block w-full mt-4 px-4 py-2.5 bg-teal-50 dark:bg-teal-900/30 text-teal-600 font-medium rounded-xl text-sm hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors text-center"
+                >
                   Find More Buddies
-                </button>
+                </Link>
               )}
 
               {!isAuthenticated && (
                 <p className="mt-4 text-xs text-center text-gray-400 dark:text-gray-500">
-                  <a href="/login" className="text-teal-600 hover:underline">Sign in</a> to connect with travel buddies
+                  <Link to="/login" className="text-teal-600 hover:underline">Sign in</Link> to connect with travel buddies
                 </p>
               )}
             </div>

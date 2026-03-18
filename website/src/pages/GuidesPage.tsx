@@ -385,7 +385,7 @@ export function GuidesPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-teal-600 dark:text-teal-400 font-bold">KES {guide.hourly_rate?.toLocaleString() ?? '0'}/hr</span>
-                      <button className="btn-primary text-xs py-2 px-4">Book Now</button>
+                      <Link to={`/booking?guideId=${guide.id}`} className="btn-primary text-xs py-2 px-4" onClick={(e) => e.stopPropagation()}>Book Now</Link>
                     </div>
                   </div>
                 </motion.div>
@@ -579,12 +579,13 @@ export function GuidesPage() {
                         <p className="text-xs text-gray-600 dark:text-gray-400">/hour</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button
+                        <Link
+                          to={`/booking?guideId=${guide.id}`}
                           className="btn-primary text-sm py-2 px-4"
                           onClick={(e) => { e.stopPropagation(); }}
                         >
                           Book Guide
-                        </button>
+                        </Link>
                         <span className="text-gray-400 dark:text-gray-500">
                           {expandedGuideId === guide.id ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                         </span>

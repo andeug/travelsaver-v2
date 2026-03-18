@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { SEOHead } from '../components/shared/SEOHead'
 import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
 import { motion } from 'framer-motion'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search, Filter, MapPin, Star, Heart } from 'lucide-react'
-import { destinationsApi } from '../services/api'
+import { destinationsApi, wishlistApi } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
 
 const destinationTestimonials = [
   {
@@ -43,11 +44,33 @@ const destinationTestimonials = [
 ]
 
 export function DestinationsPage() {
+  const { isAuthenticated } = useAuth()
+  const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCountry, setSelectedCountry] = useState('')
   const [budgetRange, setBudgetRange] = useState([0, 500000])
   const [sortBy, setSortBy] = useState('popular')
   const [showFilters, setShowFilters] = useState(false)
+
+  // Track wishlist IDs
+  const { data: wishlistData } = useQuery({
+    queryKey: ['wishlist-ids'],
+    queryFn: () => wishlistApi.list(),
+    enabled: isAuthenticated,
+  })
+  const wishlistIds = new Set(
+    (Array.isArray(wishlistData?.data) ? wishlistData.data : wishlistData?.data?.items || [])
+      .map((item: any) => item.destination_id || item.id)
+  )
+
+  const wishlistToggle = useMutation({
+    mutationFn: (destId: string) =>
+      wishlistIds.has(destId) ? wishlistApi.remove(destId) : wishlistApi.add(destId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist-ids'] })
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] })
+    },
+  })
 
   const { data, isLoading } = useQuery({
     queryKey: ['destinations', searchQuery, selectedCountry],
@@ -266,10 +289,20 @@ export function DestinationsPage() {
                       </div>
                       {/* Wishlist heart */}
                       <button
-                        onClick={(e) => e.preventDefault()}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          if (isAuthenticated) {
+                            wishlistToggle.mutate(destination.id)
+                          }
+                        }}
                         className="absolute top-4 left-4 w-9 h-9 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-colors shadow-sm group/heart"
                       >
-                        <Heart className="w-4.5 h-4.5 text-gray-600 dark:text-gray-300 group-hover/heart:text-red-500 transition-colors" />
+                        <Heart className={`w-4 h-4 transition-colors ${
+                          wishlistIds.has(destination.id)
+                            ? 'text-red-500 fill-current'
+                            : 'text-gray-600 dark:text-gray-300 group-hover/heart:text-red-500'
+                        }`} />
                       </button>
                       {/* Category + Featured badges */}
                       <div className="absolute bottom-4 left-4 flex gap-2 flex-wrap">
