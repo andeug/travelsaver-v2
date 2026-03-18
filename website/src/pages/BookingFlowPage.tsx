@@ -189,11 +189,10 @@ export function BookingFlowPage() {
       createBooking.mutate({
         destination_id: booking.destinationId || undefined,
         booking_type: 'hotel',
-        check_in_date: booking.checkIn,
-        check_out_date: booking.checkOut,
-        num_guests: booking.travelers,
+        start_date: booking.checkIn,
+        end_date: booking.checkOut,
+        travelers_count: booking.travelers,
         total_amount: totalPrice,
-        currency: 'KES',
         payment_method: booking.paymentMethod,
       })
     }, 2000)

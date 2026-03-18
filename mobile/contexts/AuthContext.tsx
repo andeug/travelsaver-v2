@@ -12,6 +12,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
   refreshToken: () => Promise<boolean>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -82,11 +83,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const freshUser: User = {
           id: me.id || cachedUser.id,
           email: me.email || cachedUser.email,
-          name: me.full_name || me.name || cachedUser.name,
+          name: me.full_name
+            || (me.first_name || me.last_name
+                ? `${me.first_name || ''} ${me.last_name || ''}`.trim()
+                : cachedUser.name),
           tier: me.tier || cachedUser.tier || 'bronze',
-          totalSavings: me.total_savings || 0,
-          tripsCount: me.trips_count || 0,
-          points: me.points || 0,
+          totalSavings: me.total_savings || cachedUser.totalSavings || 0,
+          tripsCount: me.trips_count || cachedUser.tripsCount || 0,
+          points: me.points_balance || me.points || cachedUser.points || 0,
         };
         await StorageService.setSecure('user_data', JSON.stringify(freshUser));
         setUser(freshUser);
@@ -180,6 +184,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const refreshUser = async () => {
+    if (user) {
+      await validateTokenInBackground(user);
+    }
+  };
+
   const value: AuthContextType = {
     user,
     isLoading,
@@ -189,6 +199,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     logout,
     updateUser,
     refreshToken,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

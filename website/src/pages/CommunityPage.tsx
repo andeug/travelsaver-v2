@@ -339,7 +339,22 @@ export function CommunityPage() {
     select: (res) => res.data,
   })
 
-  const posts: CommunityPost[] = postsData?.items || postsData || MOCK_POSTS
+  const rawPosts: any[] = postsData?.items || (Array.isArray(postsData) ? postsData : null) || MOCK_POSTS
+  const posts: CommunityPost[] = rawPosts.map((p: any) => {
+    if (p.author) return p as CommunityPost
+    // Backend returns user_name (flat string) — normalize to author shape
+    const nameParts = (p.user_name || 'Community Member').split(' ')
+    return {
+      ...p,
+      author: {
+        id: p.user_id || '',
+        first_name: nameParts[0] || 'Community',
+        last_name: nameParts.slice(1).join(' ') || 'Member',
+        avatar: undefined,
+      },
+      destination: p.destination_name || p.destination,
+    } as CommunityPost
+  })
   const buddies: BuddyRequest[] = buddiesData?.items || buddiesData || MOCK_BUDDIES
 
   // Filter posts client-side as fallback

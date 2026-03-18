@@ -181,13 +181,32 @@ export class BookingsService {
     const query = params.toString();
     const endpoint = `/bookings${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<BookingListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch bookings');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to frontend shape
+    const data = response.data;
+    const rawItems: any[] = data.bookings || data.items || [];
+    const bookings: Booking[] = rawItems.map((b: any) => ({
+      ...b,
+      // Map backend field names to frontend field names
+      check_in: b.check_in || b.start_date || '',
+      check_out: b.check_out || b.end_date || '',
+      guests: b.guests ?? b.travelers_count ?? 1,
+      destination_name: b.destination_name || b.destination?.name || `Booking #${b.booking_reference || b.id?.slice(0, 8) || ''}`,
+      currency: b.currency || 'KES',
+      payment_status: b.payment_status || (b.paid_amount >= b.total_amount ? 'paid' : b.paid_amount > 0 ? 'partial' : 'unpaid'),
+    }));
+
+    return {
+      bookings,
+      total: data.total || bookings.length,
+      skip: data.skip ?? 0,
+      limit: data.limit ?? 20,
+    };
   }
 
   /**
@@ -240,7 +259,7 @@ export class BookingsService {
    * Cancel a booking
    */
   static async cancel(id: string): Promise<Booking> {
-    const response = await ApiClient.post<Booking>(`/bookings/${id}/cancel`);
+    const response = await ApiClient.put<Booking>(`/bookings/${id}/cancel`);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to cancel booking');

@@ -86,8 +86,16 @@ export class CommunityService {
 
       // Normalize response - backend returns 'items', mobile expects 'posts'
       const data = response.data as any;
+      const rawPosts = data.posts || data.items || [];
       return {
-        posts: data.posts || data.items || [],
+        posts: rawPosts.map((p: any) => ({
+          ...p,
+          // Backend returns image_url (string), mobile expects images (array)
+          images: p.images || (p.image_url ? [p.image_url] : []),
+          user_name: p.user_name || 'Community Member',
+          is_liked: p.is_liked ?? false,
+          tags: p.tags || [],
+        })),
         total: data.total || 0,
         skip: data.skip || page * limit,
         limit: data.limit || limit,

@@ -78,11 +78,14 @@ export class AuthService {
           user = {
             id: me.id || '',
             email: me.email || credentials.email,
-            name: me.full_name || me.name || credentials.email.split('@')[0],
+            name: me.full_name
+              || (me.first_name || me.last_name
+                  ? `${me.first_name || ''} ${me.last_name || ''}`.trim()
+                  : credentials.email.split('@')[0]),
             tier: me.tier || 'bronze',
             totalSavings: me.total_savings || 0,
             tripsCount: me.trips_count || 0,
-            points: me.points || 0,
+            points: me.points_balance || me.points || 0,
           };
         }
       } catch (e) {
@@ -103,20 +106,64 @@ export class AuthService {
    */
   static async register(data: RegisterRequest): Promise<AuthResponse | null> {
     try {
-      const response = await ApiClient.post<AuthResponse>('/auth/register', data);
+      // Backend register endpoint accepts { email, password, first_name, last_name }
+      // Split name into first/last for the backend schema
+      const nameParts = data.name.trim().split(' ');
+      const first_name = nameParts[0] || data.name;
+      const last_name = nameParts.slice(1).join(' ') || '';
+
+      const response = await ApiClient.post<AuthResponse>('/auth/register', {
+        email: data.email,
+        password: data.password,
+        first_name,
+        last_name,
+      });
 
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Registration failed');
       }
 
-      const { access_token, refresh_token, user } = response.data;
+      const { access_token, refresh_token } = response.data;
 
-      // Store tokens securely
+      // Store tokens first so /auth/me is authenticated
       await StorageService.setSecure('auth_token', access_token);
       await StorageService.setSecure('refresh_token', refresh_token);
+
+      // Backend register returns only tokens — fetch profile
+      let user: User = {
+        id: '',
+        email: data.email,
+        name: data.name,
+        tier: 'bronze',
+        totalSavings: 0,
+        tripsCount: 0,
+        points: 0,
+      };
+
+      try {
+        const meResponse = await ApiClient.get<any>('/auth/me');
+        if (meResponse.success && meResponse.data) {
+          const me = meResponse.data;
+          user = {
+            id: me.id || '',
+            email: me.email || data.email,
+            name: me.full_name
+              || (me.first_name || me.last_name
+                  ? `${me.first_name || ''} ${me.last_name || ''}`.trim()
+                  : data.name),
+            tier: me.tier || 'bronze',
+            totalSavings: me.total_savings || 0,
+            tripsCount: me.trips_count || 0,
+            points: me.points_balance || me.points || 0,
+          };
+        }
+      } catch (e) {
+        console.warn('Failed to fetch user profile after register, using defaults');
+      }
+
       await StorageService.setSecure('user_data', JSON.stringify(user));
 
-      return response.data;
+      return { ...response.data, user };
     } catch (error) {
       console.error('Registration error:', error);
       throw error;
@@ -203,7 +250,7 @@ export class AuthService {
    */
   static async requestPasswordReset(email: string): Promise<boolean> {
     try {
-      const response = await ApiClient.post('/auth/reset-password-request', {
+      const response = await ApiClient.post('/auth/forgot-password', {
         email,
       });
       return response.success;
@@ -260,8 +307,8 @@ export class AuthService {
   ): Promise<boolean> {
     try {
       const response = await ApiClient.post('/auth/change-password', {
-        currentPassword,
-        newPassword,
+        old_password: currentPassword,
+        new_password: newPassword,
       });
       return response.success;
     } catch (error) {

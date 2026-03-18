@@ -103,7 +103,7 @@ export default function WalletScreen() {
     { label: 'Top Up', icon: 'plus-circle' as const, route: '/wallet/topup', color: theme.primary },
     { label: 'Send', icon: 'send' as const, route: '/wallet/send', color: '#3B82F6' },
     { label: 'Pay', icon: 'credit-card' as const, route: '/wallet/pay', color: '#8B5CF6' },
-    { label: 'Request', icon: 'cash-plus' as const, route: '/wallet/request', color: '#F59E0B' },
+    { label: 'History', icon: 'history' as const, route: null, color: '#F59E0B' },
   ];
 
   if (isLoading && transactions.length === 0 && balance === 0) {
@@ -191,7 +191,7 @@ export default function WalletScreen() {
               style={styles.quickActionItem}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push(action.route as any);
+                if (action.route) router.push(action.route as any);
               }}
               activeOpacity={0.7}
               accessibilityLabel={action.label}

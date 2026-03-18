@@ -19,8 +19,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAppStore } from '../../stores/appStore';
 import { useRefreshControl } from '../../hooks/useRefreshControl';
-import { ApiClient } from '../../services/api';
-import { StorageService } from '../../services/storage';
 import { ErrorFallback } from '../../components/ErrorFallback';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
 
@@ -36,7 +34,7 @@ export default function ProfileScreen() {
   const storeTheme = useAppStore((s) => s.theme);
   const setStoreTheme = useAppStore((s) => s.setTheme);
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const [profileError, setProfileError] = React.useState<string | null>(null);
   const [profileLoading, setProfileLoading] = React.useState(false);
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
@@ -45,27 +43,15 @@ export default function ProfileScreen() {
     setProfileError(null);
     setProfileLoading(true);
     try {
-      const meResponse = await ApiClient.get<any>('/auth/me', { timeout: 5000 });
-      if (meResponse.success && meResponse.data) {
-        const me = meResponse.data;
-        const freshUser = {
-          id: me.id,
-          email: me.email,
-          name: me.full_name || me.name,
-          tier: me.tier || 'bronze',
-          totalSavings: me.total_savings || 0,
-          tripsCount: me.trips_count || 0,
-          points: me.points || 0,
-        };
-        await StorageService.setSecure('user_data', JSON.stringify(freshUser));
-      }
+      // refreshUser fetches /auth/me with correct field mapping and updates React state
+      await refreshUser();
     } catch (e: any) {
       console.error('Profile refresh error:', e);
       setProfileError(e.message || 'Failed to refresh profile');
     } finally {
       setProfileLoading(false);
     }
-  }, []);
+  }, [refreshUser]);
 
   const { refreshControlProps } = useRefreshControl(refreshProfile);
 
