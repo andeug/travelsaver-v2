@@ -17,8 +17,11 @@ import {
   CreditCard,
   Ticket,
   Zap,
+  Wifi,
+  WifiOff,
 } from 'lucide-react'
 import { supportApi } from '../../services/api'
+import { ChatWebSocket } from '../../services/chatWebSocket'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -138,12 +141,18 @@ export default function LiveChatPage() {
   const [showRatingRequest, setShowRatingRequest] = useState(false)
   const [hasNewNotification, setHasNewNotification] = useState(false)
   const [typingIndicator, setTypingIndicator] = useState(false)
+  const [wsConnected, setWsConnected] = useState(false)
+  const [wsMessages, setWsMessages] = useState<ChatMessage[]>([])
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const prevWaitingCountRef = useRef<number>(0)
   const prevMessageCountRef = useRef<number>(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const wsRef = useRef<ChatWebSocket | null>(null)
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const adminTypingRef = useRef(false)
+  const adminTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -177,7 +186,20 @@ export default function LiveChatPage() {
     refetchInterval: 3000,
   })
 
-  const messages = extractMessages(messagesData)
+  const apiMessages = extractMessages(messagesData)
+
+  // Merge WebSocket messages with API messages, deduplicated
+  const messages = (() => {
+    const map = new Map<string, ChatMessage>()
+    for (const m of apiMessages) map.set(m.id, m)
+    for (const m of wsMessages) {
+      if (!map.has(m.id)) map.set(m.id, m)
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(a.created_at || '').getTime() - new Date(b.created_at || '').getTime()
+    )
+  })()
+
   const selectedSession = sessions.find((s) => s.id === selectedSessionId) || null
 
   // ---------------------------------------------------------------------------
@@ -195,7 +217,7 @@ export default function LiveChatPage() {
   }, [waitingSessions.length, notificationsEnabled])
 
   // ---------------------------------------------------------------------------
-  // Simulate typing indicator
+  // New message notification
   // ---------------------------------------------------------------------------
 
   useEffect(() => {
@@ -211,19 +233,118 @@ export default function LiveChatPage() {
     prevMessageCountRef.current = count
   }, [messages.length, selectedSession, notificationsEnabled])
 
-  // Simulate typing when user is active
+  // ---------------------------------------------------------------------------
+  // WebSocket connection for real-time chat
+  // ---------------------------------------------------------------------------
+
   useEffect(() => {
-    if (!selectedSession || selectedSession.status !== 'active') {
+    // Clean up previous WebSocket
+    if (wsRef.current) {
+      wsRef.current.disconnect()
+      wsRef.current.removeAllListeners()
+      wsRef.current = null
+      setWsConnected(false)
       setTypingIndicator(false)
-      return
+      setWsMessages([])
     }
-    // Random typing simulation every 15-25 seconds
-    const interval = setInterval(() => {
-      setTypingIndicator(true)
-      setTimeout(() => setTypingIndicator(false), 3000)
-    }, 20000)
-    return () => clearInterval(interval)
-  }, [selectedSession])
+
+    if (!selectedSessionId) return
+
+    const token = localStorage.getItem('auth_token')
+    if (!token) return
+
+    const ws = new ChatWebSocket({
+      sessionId: selectedSessionId,
+      token,
+    })
+
+    ws.on('open', () => {
+      setWsConnected(true)
+    })
+
+    ws.on('close', () => {
+      setWsConnected(false)
+    })
+
+    ws.on('reconnecting', () => {
+      setWsConnected(false)
+    })
+
+    ws.on('reconnected', () => {
+      setWsConnected(true)
+      // Re-fetch messages to fill any gap
+      queryClient.invalidateQueries({ queryKey: ['chat-messages', selectedSessionId] })
+    })
+
+    ws.on('message', (data) => {
+      // Incoming chat message from the other participant (or echoed back)
+      const msg: ChatMessage = {
+        id: data.id || data.message_id || `ws-${Date.now()}`,
+        session_id: data.session_id || selectedSessionId,
+        sender_id: data.sender_id,
+        sender_name: data.sender_name,
+        content: data.content || '',
+        message_type: data.message_type || 'text',
+        created_at: data.created_at || new Date().toISOString(),
+      }
+
+      setWsMessages((prev) => {
+        // Deduplicate
+        if (prev.some((m) => m.id === msg.id)) return prev
+        return [...prev, msg]
+      })
+
+      // Clear typing indicator when we receive a message from the user
+      setTypingIndicator(false)
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+    })
+
+    ws.on('typing_start', (data) => {
+      // Only show typing for the mobile user, not our own typing
+      const currentUserId = JSON.parse(localStorage.getItem('auth_user') || '{}')?.id
+      if (data.user_id !== currentUserId) {
+        setTypingIndicator(true)
+        // Auto-clear after 5 seconds if no typing_stop received
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = setTimeout(() => setTypingIndicator(false), 5000)
+      }
+    })
+
+    ws.on('typing_stop', (data) => {
+      const currentUserId = JSON.parse(localStorage.getItem('auth_user') || '{}')?.id
+      if (data.user_id !== currentUserId) {
+        setTypingIndicator(false)
+        if (typingTimeoutRef.current) {
+          clearTimeout(typingTimeoutRef.current)
+          typingTimeoutRef.current = null
+        }
+      }
+    })
+
+    ws.on('user_joined', () => {
+      // Could show a system indicator that the user connected
+    })
+
+    ws.on('user_left', () => {
+      setTypingIndicator(false)
+    })
+
+    ws.connect()
+    wsRef.current = ws
+
+    return () => {
+      ws.disconnect()
+      ws.removeAllListeners()
+      wsRef.current = null
+      setWsConnected(false)
+      setTypingIndicator(false)
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+      if (adminTypingTimeoutRef.current) clearTimeout(adminTypingTimeoutRef.current)
+    }
+  }, [selectedSessionId, queryClient])
 
   // ---------------------------------------------------------------------------
   // Auto-scroll messages
@@ -238,10 +359,26 @@ export default function LiveChatPage() {
   // ---------------------------------------------------------------------------
 
   const sendMessageMutation = useMutation({
-    mutationFn: (content: string) =>
-      supportApi.sendChatMessage(selectedSessionId!, { content, message_type: 'text' }),
+    mutationFn: async (content: string) => {
+      // If WebSocket is connected, send via WS — the backend handler
+      // will persist the message and forward it to the mobile user in real-time.
+      if (wsRef.current?.isConnected) {
+        wsRef.current.send({ type: 'text', content })
+        // The echoed "message" from WS will appear in wsMessages.
+        // Also invalidate the API query so the next poll picks it up.
+        return { data: { content } }
+      }
+      // Fallback: send via HTTP if WS is not available
+      return supportApi.sendChatMessage(selectedSessionId!, { content, message_type: 'text' })
+    },
     onSuccess: () => {
       setNewMessage('')
+      // Stop typing indicator for ourselves
+      if (adminTypingRef.current && wsRef.current?.isConnected) {
+        wsRef.current.sendTypingStop()
+        adminTypingRef.current = false
+      }
+      // Invalidate to eventually sync API messages
       queryClient.invalidateQueries({ queryKey: ['chat-messages', selectedSessionId] })
       inputRef.current?.focus()
     },
@@ -288,18 +425,22 @@ export default function LiveChatPage() {
     async (session: ChatSession) => {
       try {
         await supportApi.acceptChatSession(session.id)
+        // Select the session first so that the WebSocket effect triggers
+        setSelectedSessionId(session.id)
+        setWsMessages([])
+        setStatusFilter('active')
+        queryClient.invalidateQueries({ queryKey: ['chat-sessions'] })
+        // Send greeting via HTTP (the WS may not be connected yet at this point)
         await supportApi.sendChatMessage(session.id, {
           content: 'A support agent has joined the chat. How can I help you today?',
           message_type: 'text',
         })
-        queryClient.invalidateQueries({ queryKey: ['chat-sessions'] })
-        setSelectedSessionId(session.id)
-        setStatusFilter('active')
+        queryClient.invalidateQueries({ queryKey: ['chat-messages', session.id] })
       } catch {
         // Sessions will refresh
       }
     },
-    [queryClient]
+    [queryClient],
   )
 
   const handleCloseChat = useCallback(() => {
@@ -334,8 +475,39 @@ export default function LiveChatPage() {
     setSelectedSessionId(id)
     setShowCloseConfirm(false)
     setShowRatingRequest(false)
+    setWsMessages([])
     prevMessageCountRef.current = 0
   }, [])
+
+  // Admin typing indicator: send typing_start/stop via WebSocket
+  const handleInputChange = useCallback(
+    (value: string) => {
+      setNewMessage(value)
+      if (!wsRef.current?.isConnected) return
+
+      if (value.trim().length > 0) {
+        if (!adminTypingRef.current) {
+          adminTypingRef.current = true
+          wsRef.current.sendTypingStart()
+        }
+        // Reset the auto-stop timer
+        if (adminTypingTimeoutRef.current) clearTimeout(adminTypingTimeoutRef.current)
+        adminTypingTimeoutRef.current = setTimeout(() => {
+          if (adminTypingRef.current && wsRef.current?.isConnected) {
+            wsRef.current.sendTypingStop()
+            adminTypingRef.current = false
+          }
+        }, 2000)
+      } else {
+        if (adminTypingRef.current) {
+          wsRef.current.sendTypingStop()
+          adminTypingRef.current = false
+        }
+        if (adminTypingTimeoutRef.current) clearTimeout(adminTypingTimeoutRef.current)
+      }
+    },
+    [],
+  )
 
   // ---------------------------------------------------------------------------
   // Render helpers
@@ -565,6 +737,12 @@ export default function LiveChatPage() {
                       <span className="text-xs text-secondary-400 dark:text-gray-500">
                         {getSessionDuration(selectedSession)}
                       </span>
+                      {selectedSession.status !== 'closed' && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-medium ${wsConnected ? 'text-green-500' : 'text-secondary-400 dark:text-gray-500'}`}>
+                          {wsConnected ? <Wifi size={10} /> : <WifiOff size={10} />}
+                          {wsConnected ? 'Live' : 'Polling'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -818,7 +996,7 @@ export default function LiveChatPage() {
                       ref={inputRef}
                       placeholder="Type a message..."
                       value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
+                      onChange={(e) => handleInputChange(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault()

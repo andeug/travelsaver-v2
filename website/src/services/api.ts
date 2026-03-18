@@ -49,6 +49,8 @@ export const authApi = {
   me: () => api.get('/auth/me'),
   changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+  socialLogin: (provider: string, idToken: string, name?: string, email?: string) =>
+    api.post('/auth/social', { provider, id_token: idToken, name, email }),
 }
 
 // Destinations
