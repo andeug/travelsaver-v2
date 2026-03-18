@@ -9,11 +9,14 @@ import {
   RefreshControl,
   ScrollView,
   Animated,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Swipeable } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
 import { COLORS } from '../constants/colors';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { Notification } from '../services/notifications';
@@ -127,36 +130,42 @@ const FILTER_CHIPS: { key: string; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-// ── Animated Notification Row ──────────────────────────────────────────────
+// ── Swipeable Notification Row ──────────────────────────────────────────────
 
-function AnimatedNotificationRow({
+function SwipeableNotificationRow({
   notification,
   index,
   onPress,
+  onDelete,
+  onMarkRead,
   theme,
   isDark,
 }: {
   notification: Notification;
   index: number;
   onPress: (n: Notification) => void;
+  onDelete: (id: string) => void;
+  onMarkRead: (id: string) => void;
   theme: any;
   isDark: boolean;
 }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(12)).current;
+  const rowHeight = useRef(new Animated.Value(1)).current;
+  const swipeableRef = useRef<Swipeable>(null);
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 350,
-        delay: index * 50,
+        delay: Math.min(index * 50, 300),
         useNativeDriver: true,
       }),
       Animated.timing(translateY, {
         toValue: 0,
         duration: 350,
-        delay: index * 50,
+        delay: Math.min(index * 50, 300),
         useNativeDriver: true,
       }),
     ]).start();
@@ -165,50 +174,101 @@ function AnimatedNotificationRow({
   const iconName = getNotificationIcon(notification.type);
   const iconColor = getNotificationColor(notification.type);
 
-  return (
-    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY }] }}>
-      <TouchableOpacity
-        style={[
-          styles.notificationRow,
-          { backgroundColor: theme.card, borderBottomColor: theme.border },
-        ]}
-        onPress={() => onPress(notification)}
-        activeOpacity={0.7}
-      >
-        {/* Unread left gradient hint */}
+  const handleDelete = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    swipeableRef.current?.close();
+    // Animate row removal
+    Animated.timing(rowHeight, {
+      toValue: 0,
+      duration: 250,
+      useNativeDriver: false,
+    }).start(() => {
+      onDelete(notification.id);
+    });
+  };
+
+  const handleMarkRead = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    swipeableRef.current?.close();
+    if (!notification.read) {
+      onMarkRead(notification.id);
+    }
+  };
+
+  const renderRightActions = (_progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
+    return (
+      <View style={styles.swipeActionsRight}>
         {!notification.read && (
-          <LinearGradient
-            colors={[`${theme.primary}20`, 'transparent']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.unreadGradientHint}
-          />
+          <TouchableOpacity
+            style={[styles.swipeAction, { backgroundColor: COLORS.info }]}
+            onPress={handleMarkRead}
+          >
+            <MaterialCommunityIcons name="email-open-outline" size={20} color={COLORS.white} />
+            <Text style={styles.swipeActionText}>Read</Text>
+          </TouchableOpacity>
         )}
-        <View style={[styles.iconContainer, { backgroundColor: `${iconColor}15` }]}>
-          <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
-        </View>
-        <View style={styles.contentContainer}>
-          <View style={styles.titleRow}>
-            <Text
-              style={[
-                styles.notifTitle,
-                { color: theme.text },
-                !notification.read && styles.unreadText,
-              ]}
-              numberOfLines={1}
-            >
-              {notification.title}
-            </Text>
-            <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
-              {formatTime(notification.created_at)}
+        <TouchableOpacity
+          style={[styles.swipeAction, { backgroundColor: COLORS.error }]}
+          onPress={handleDelete}
+        >
+          <MaterialCommunityIcons name="trash-can-outline" size={20} color={COLORS.white} />
+          <Text style={styles.swipeActionText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  return (
+    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY }], overflow: 'hidden' }}>
+      <Swipeable
+        ref={swipeableRef}
+        renderRightActions={renderRightActions}
+        overshootRight={false}
+        friction={2}
+      >
+        <TouchableOpacity
+          style={[
+            styles.notificationRow,
+            { backgroundColor: theme.card, borderBottomColor: theme.border },
+          ]}
+          onPress={() => onPress(notification)}
+          activeOpacity={0.7}
+        >
+          {/* Unread left gradient hint */}
+          {!notification.read && (
+            <LinearGradient
+              colors={[`${theme.primary}20`, 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.unreadGradientHint}
+            />
+          )}
+          <View style={[styles.iconContainer, { backgroundColor: `${iconColor}15` }]}>
+            <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
+          </View>
+          <View style={styles.contentContainer}>
+            <View style={styles.titleRow}>
+              <Text
+                style={[
+                  styles.notifTitle,
+                  { color: theme.text },
+                  !notification.read && styles.unreadText,
+                ]}
+                numberOfLines={1}
+              >
+                {notification.title}
+              </Text>
+              <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
+                {formatTime(notification.created_at)}
+              </Text>
+            </View>
+            <Text style={[styles.notifBody, { color: theme.textSecondary }]} numberOfLines={2}>
+              {notification.body}
             </Text>
           </View>
-          <Text style={[styles.notifBody, { color: theme.textSecondary }]} numberOfLines={2}>
-            {notification.body}
-          </Text>
-        </View>
-        {!notification.read && <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} />}
-      </TouchableOpacity>
+          {!notification.read && <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} />}
+        </TouchableOpacity>
+      </Swipeable>
     </Animated.View>
   );
 }
@@ -226,6 +286,8 @@ export default function NotificationsScreen() {
     fetchNotifications,
     markAsRead,
     markAllRead,
+    deleteNotification,
+    clearAllNotifications,
     unreadCount,
   } = useNotificationsStore();
 
@@ -263,6 +325,38 @@ export default function NotificationsScreen() {
     },
     [markAsRead, router]
   );
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      deleteNotification(id);
+    },
+    [deleteNotification]
+  );
+
+  const handleMarkRead = useCallback(
+    (id: string) => {
+      markAsRead(id);
+    },
+    [markAsRead]
+  );
+
+  const handleClearAll = useCallback(() => {
+    Alert.alert(
+      'Clear All Notifications',
+      'Are you sure you want to delete all notifications? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            clearAllNotifications();
+          },
+        },
+      ]
+    );
+  }, [clearAllNotifications]);
 
   // Count notifications per type for badge display
   const typeCounts = useMemo(() => {
@@ -317,10 +411,12 @@ export default function NotificationsScreen() {
 
     const currentIndex = itemIndex++;
     return (
-      <AnimatedNotificationRow
+      <SwipeableNotificationRow
         notification={item.notification}
         index={currentIndex}
         onPress={handlePress}
+        onDelete={handleDelete}
+        onMarkRead={handleMarkRead}
         theme={theme}
         isDark={isDark}
       />
@@ -332,11 +428,6 @@ export default function NotificationsScreen() {
     return item.notification.id;
   };
 
-  const handleClearAll = useCallback(() => {
-    // Mark all as read as a clear-all action
-    markAllRead();
-  }, [markAllRead]);
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
@@ -344,19 +435,31 @@ export default function NotificationsScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.text }]}>Notifications</Text>
-        {unreadCount > 0 ? (
+        {notifications.length > 0 ? (
           <View style={styles.headerActions}>
-            <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
-              <Text style={[styles.markAllText, { color: theme.primary }]}>Mark All Read</Text>
-            </TouchableOpacity>
+            {unreadCount > 0 && (
+              <TouchableOpacity onPress={markAllRead} style={styles.markAllButton}>
+                <Text style={[styles.markAllText, { color: theme.primary }]}>Mark All Read</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity onPress={handleClearAll} style={styles.clearAllButton}>
-              <Text style={[styles.clearAllText, { color: theme.error }]}>Clear All</Text>
+              <MaterialCommunityIcons name="trash-can-outline" size={18} color={theme.error || COLORS.error} />
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.headerPlaceholder} />
         )}
       </View>
+
+      {/* Swipe hint for first-time users */}
+      {notifications.length > 0 && notifications.length <= 3 && (
+        <View style={[styles.swipeHint, { backgroundColor: `${COLORS.info}10` }]}>
+          <MaterialCommunityIcons name="gesture-swipe-left" size={16} color={COLORS.info} />
+          <Text style={[styles.swipeHintText, { color: COLORS.info }]}>
+            Swipe left on a notification to delete or mark as read
+          </Text>
+        </View>
+      )}
 
       {/* Filter Chips with count badges */}
       <View style={[styles.filterRow, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
@@ -499,6 +602,17 @@ const styles = StyleSheet.create({
   headerPlaceholder: {
     width: 80,
   },
+  swipeHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  swipeHintText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
   filterRow: {
     borderBottomWidth: 1,
   },
@@ -639,5 +753,20 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  swipeActionsRight: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  swipeAction: {
+    width: 72,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+  },
+  swipeActionText: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

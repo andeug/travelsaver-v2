@@ -1,9 +1,48 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, Bell, Menu, LogOut, Settings, Moon, Sun } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Search, Bell, Menu, LogOut, Settings, Moon, Sun, Check, CheckCheck, ExternalLink } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
+import { notificationsApi } from '../../services/api'
 import type { Theme } from '../../contexts/ThemeContext'
+
+interface Notification {
+  id: string
+  title: string
+  message: string
+  type: 'booking' | 'support' | 'system' | 'user' | 'payment' | 'alert'
+  is_read: boolean
+  created_at: string
+  link?: string
+}
+
+// Map notification types to internal routes
+function getNotificationLink(n: Notification): string | null {
+  if (n.link) return n.link
+  switch (n.type) {
+    case 'booking': return '/bookings'
+    case 'support': return '/support/tickets'
+    case 'user': return '/users'
+    case 'payment': return '/wallet'
+    case 'alert': return '/dashboard'
+    default: return null
+  }
+}
+
+function timeAgo(dateStr: string): string {
+  const now = Date.now()
+  const then = new Date(dateStr).getTime()
+  const diff = Math.max(0, now - then)
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days}d ago`
+  return new Date(dateStr).toLocaleDateString()
+}
 
 interface TopBarProps {
   onMenuClick: () => void
@@ -14,6 +53,7 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
   const { user, logout } = useAuth()
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showThemeMenu, setShowThemeMenu] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
@@ -21,6 +61,44 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
   const userMenuRef = useRef<HTMLDivElement>(null)
   const themeMenuRef = useRef<HTMLDivElement>(null)
   const notifMenuRef = useRef<HTMLDivElement>(null)
+
+  // Fetch notifications
+  const { data: notifData } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => notificationsApi.list({ limit: 20 }),
+    refetchInterval: 30000, // Poll every 30s
+    staleTime: 15000,
+  })
+
+  const notifications: Notification[] = notifData?.data?.results || notifData?.data || []
+  const unreadCount = notifications.filter((n) => !n.is_read).length
+
+  // Mark single as read
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => notificationsApi.markRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    },
+  })
+
+  // Mark all as read
+  const markAllReadMutation = useMutation({
+    mutationFn: () => notificationsApi.markAllRead(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    },
+  })
+
+  const handleNotificationClick = (n: Notification) => {
+    if (!n.is_read) {
+      markReadMutation.mutate(n.id)
+    }
+    const link = getNotificationLink(n)
+    if (link) {
+      navigate(link)
+      setShowNotifications(false)
+    }
+  }
 
   // Focus search input when triggered by keyboard shortcut
   useEffect(() => {
@@ -97,35 +175,103 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
             className="relative p-2 hover:bg-gray-100 dark:hover:bg-secondary-700 rounded-lg transition-all"
           >
             <Bell size={20} />
-            <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-secondary-800"></span>
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white dark:border-secondary-800 px-1">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-secondary-800 rounded-lg shadow-lg border border-gray-200 dark:border-secondary-700 z-50 overflow-hidden">
+            <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-secondary-800 rounded-lg shadow-lg border border-gray-200 dark:border-secondary-700 z-50 overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-secondary-700">
-                <h3 className="text-sm font-semibold text-secondary-900 dark:text-white">Notifications</h3>
-                <button className="text-xs text-primary-700 hover:text-primary-800 font-medium">Mark all read</button>
+                <h3 className="text-sm font-semibold text-secondary-900 dark:text-white">
+                  Notifications
+                  {unreadCount > 0 && (
+                    <span className="ml-2 text-xs font-normal bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </h3>
+                {unreadCount > 0 && (
+                  <button
+                    onClick={() => markAllReadMutation.mutate()}
+                    disabled={markAllReadMutation.isPending}
+                    className="text-xs text-primary-700 hover:text-primary-800 font-medium flex items-center gap-1"
+                  >
+                    <CheckCheck size={12} />
+                    Mark all read
+                  </button>
+                )}
               </div>
-              <div className="max-h-64 overflow-y-auto">
-                <div className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-secondary-700 border-l-2 border-primary-500 bg-primary-50/50 dark:bg-primary-900/10 transition-colors">
-                  <p className="text-sm font-medium text-secondary-900 dark:text-white">New booking received</p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400 mt-0.5">A new hotel booking was placed just now</p>
-                  <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">Just now</p>
-                </div>
-                <div className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-secondary-700 transition-colors">
-                  <p className="text-sm font-medium text-secondary-900 dark:text-white">Support ticket escalated</p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400 mt-0.5">Ticket #1234 has been escalated to high priority</p>
-                  <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">5 min ago</p>
-                </div>
-                <div className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-secondary-700 transition-colors">
-                  <p className="text-sm font-medium text-secondary-900 dark:text-white">System health check passed</p>
-                  <p className="text-xs text-secondary-500 dark:text-gray-400 mt-0.5">All services are operating normally</p>
-                  <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">1 hour ago</p>
-                </div>
+
+              <div className="max-h-80 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center">
+                    <Bell size={32} className="mx-auto text-gray-300 dark:text-secondary-600 mb-2" />
+                    <p className="text-sm text-secondary-500 dark:text-gray-400">No notifications yet</p>
+                  </div>
+                ) : (
+                  notifications.slice(0, 10).map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() => handleNotificationClick(n)}
+                      className={`px-4 py-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-secondary-700 transition-colors flex items-start gap-3 group ${
+                        !n.is_read
+                          ? 'border-l-2 border-primary-500 bg-primary-50/50 dark:bg-primary-900/10'
+                          : 'border-l-2 border-transparent'
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className={`text-sm truncate ${
+                            !n.is_read
+                              ? 'font-semibold text-secondary-900 dark:text-white'
+                              : 'font-medium text-secondary-700 dark:text-gray-300'
+                          }`}>
+                            {n.title}
+                          </p>
+                          {getNotificationLink(n) && (
+                            <ExternalLink size={12} className="text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                          )}
+                        </div>
+                        <p className="text-xs text-secondary-500 dark:text-gray-400 mt-0.5 line-clamp-2">
+                          {n.message}
+                        </p>
+                        <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">
+                          {timeAgo(n.created_at)}
+                        </p>
+                      </div>
+                      {!n.is_read && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            markReadMutation.mutate(n.id)
+                          }}
+                          className="p-1 hover:bg-gray-200 dark:hover:bg-secondary-600 rounded opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                          title="Mark as read"
+                        >
+                          <Check size={14} className="text-primary-700" />
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
-              <div className="px-4 py-2.5 border-t border-gray-200 dark:border-secondary-700 text-center">
-                <button className="text-xs text-primary-700 hover:text-primary-800 font-medium">View all notifications</button>
-              </div>
+
+              {notifications.length > 0 && (
+                <div className="px-4 py-2.5 border-t border-gray-200 dark:border-secondary-700 text-center">
+                  <button
+                    onClick={() => {
+                      navigate('/settings')
+                      setShowNotifications(false)
+                    }}
+                    className="text-xs text-primary-700 hover:text-primary-800 font-medium"
+                  >
+                    Manage notification preferences
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -197,7 +343,13 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
 
           {showUserMenu && (
             <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-secondary-800 rounded-lg shadow-lg border border-gray-200 dark:border-secondary-700 z-50">
-              <button className="w-full text-left px-4 py-3 flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-t-lg transition-all">
+              <button
+                onClick={() => {
+                  navigate('/settings')
+                  setShowUserMenu(false)
+                }}
+                className="w-full text-left px-4 py-3 flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-secondary-700 rounded-t-lg transition-all"
+              >
                 <Settings size={16} />
                 Settings
               </button>

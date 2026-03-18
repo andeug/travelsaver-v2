@@ -12,6 +12,8 @@ interface NotificationsState {
   fetchNotifications: (page?: number) => Promise<void>;
   markAsRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+  clearAllNotifications: () => Promise<void>;
   updatePreferences: (prefs: Partial<NotificationPreferences>) => Promise<void>;
   getUnreadCount: () => Promise<void>;
   clearError: () => void;
@@ -70,6 +72,31 @@ export const useNotificationsStore = create<NotificationsState>()((set, get) => 
       }));
     } catch (error: any) {
       set({ error: error.message || 'Failed to mark all as read' });
+    }
+  },
+
+  deleteNotification: async (id) => {
+    try {
+      await NotificationsService.deleteNotification(id);
+      set((state) => {
+        const target = state.notifications.find((n) => n.id === id);
+        const wasUnread = target && !target.read;
+        return {
+          notifications: state.notifications.filter((n) => n.id !== id),
+          unreadCount: wasUnread ? Math.max(0, state.unreadCount - 1) : state.unreadCount,
+        };
+      });
+    } catch (error: any) {
+      set({ error: error.message || 'Failed to delete notification' });
+    }
+  },
+
+  clearAllNotifications: async () => {
+    try {
+      await NotificationsService.deleteAllNotifications();
+      set({ notifications: [], unreadCount: 0 });
+    } catch (error: any) {
+      set({ error: error.message || 'Failed to clear notifications' });
     }
   },
 

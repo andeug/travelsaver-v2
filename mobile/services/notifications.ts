@@ -128,6 +128,28 @@ export class NotificationsService {
   }
 
   /**
+   * Delete a single notification
+   */
+  static async deleteNotification(id: string): Promise<void> {
+    const response = await ApiClient.delete(`/notifications/${id}`);
+
+    if (!response.success) {
+      throw new Error(response.error || 'Failed to delete notification');
+    }
+  }
+
+  /**
+   * Delete all notifications
+   */
+  static async deleteAllNotifications(): Promise<void> {
+    const response = await ApiClient.delete('/notifications/all');
+
+    if (!response.success) {
+      throw new Error(response.error || 'Failed to delete all notifications');
+    }
+  }
+
+  /**
    * Register device push token
    */
   static async registerPushToken(token: string): Promise<void> {

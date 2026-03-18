@@ -181,8 +181,23 @@ export const communityApi = {
 // Notifications
 export const notificationsApi = {
   list: (params?: any) => api.get('/notifications', { params }),
+  get: (id: string) => api.get(`/notifications/${id}`),
   stats: () => api.get('/notifications/stats'),
+  markRead: (id: string) => api.put(`/notifications/${id}/read`),
+  markAllRead: () => api.put('/notifications/read-all'),
   broadcast: (data: any) => api.post('/notifications/broadcast', data),
+}
+
+// Profile / Account
+export const profileApi = {
+  get: () => api.get('/auth/me'),
+  update: (data: any) => api.put('/users/me', data),
+  updateAvatar: (formData: FormData) => api.put('/users/me/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  changePassword: (data: { current_password: string; new_password: string }) => api.put('/auth/change-password', data),
+  enable2FA: () => api.post('/auth/2fa/enable'),
+  disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
+  getNotificationPrefs: () => api.get('/users/me/notification-preferences'),
+  updateNotificationPrefs: (data: any) => api.put('/users/me/notification-preferences', data),
 }
 
 // AI

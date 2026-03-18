@@ -333,43 +333,98 @@ async def health_check():
     from app.core.redis import redis_client
 
     db_ok = False
+    db_latency_ms: float | None = None
     redis_ok = False
+    redis_latency_ms: float | None = None
+    celery_ok = False
 
+    # Database check with latency
     try:
+        t0 = time.time()
         async with async_session_maker() as session:
             await session.execute(text("SELECT 1"))
             db_ok = True
+        db_latency_ms = round((time.time() - t0) * 1000, 2)
     except Exception:
         pass
 
+    # Redis check with latency
     try:
         if redis_client:
+            t0 = time.time()
             await redis_client.ping()
             redis_ok = True
+            redis_latency_ms = round((time.time() - t0) * 1000, 2)
+    except Exception:
+        pass
+
+    # Celery broker check (best-effort, non-blocking)
+    try:
+        from app.core.celery_app import celery_app as _celery
+        insp = _celery.control.inspect(timeout=1.0)
+        pings = insp.ping()
+        celery_ok = bool(pings)
     except Exception:
         pass
 
     uptime = int(time.time() - APP_START_TIME)
-    health_status = "healthy" if db_ok else "degraded"
+    all_critical_ok = db_ok  # DB is the only hard requirement
+    health_status = "healthy" if all_critical_ok else "degraded"
 
     # Connection pool diagnostics
     pool_status = get_pool_status()
 
-    result = {
+    # Memory usage (RSS in MB)
+    try:
+        import resource
+        rss_bytes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # macOS reports in bytes, Linux in KB
+        import sys
+        rss_mb = round(rss_bytes / (1024 * 1024) if sys.platform == "darwin" else rss_bytes / 1024, 2)
+    except Exception:
+        rss_mb = None
+
+    result: dict[str, Any] = {
         "status": health_status,
         "service": "travelsaver-v2",
         "version": "2.0.0",
         "uptime_seconds": uptime,
         "checks": {
-            "database": "ok" if db_ok else "error",
-            "redis": "ok" if redis_ok else "unavailable",
+            "database": {"status": "ok" if db_ok else "error", "latency_ms": db_latency_ms},
+            "redis": {"status": "ok" if redis_ok else "unavailable", "latency_ms": redis_latency_ms},
+            "celery": "ok" if celery_ok else "unavailable",
         },
     }
 
     if pool_status:
         result["database_pool"] = pool_status
 
+    if rss_mb is not None:
+        result["memory_rss_mb"] = rss_mb
+
     return result
+
+
+@app.get("/health/live")
+async def liveness_probe():
+    """Lightweight liveness probe — confirms the process is running."""
+    return {"status": "alive", "uptime_seconds": int(time.time() - APP_START_TIME)}
+
+
+@app.get("/health/ready")
+async def readiness_probe():
+    """Readiness probe — confirms the app can serve traffic (DB reachable)."""
+    from app.core.database import async_session_maker
+
+    try:
+        async with async_session_maker() as session:
+            await session.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "detail": "Database unavailable"},
+        )
+    return {"status": "ready"}
 
 
 # Metrics endpoint

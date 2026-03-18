@@ -81,8 +81,10 @@ class DestinationResponse(BaseModel):
     country: str
     continent: str
     description: str
+    short_description: Optional[str] = None
     price_from: float
     currency: str
+    min_tier: Optional[str] = None
     rating: float
     review_count: int
     safety_score: float
@@ -90,6 +92,16 @@ class DestinationResponse(BaseModel):
     is_active: bool
     climate: Optional[str]
     best_season: Optional[str]
+    activities: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    timezone_name: Optional[str] = None
+    local_currency: Optional[str] = None
+    language: Optional[str] = None
+    avg_daily_cost: Optional[float] = None
+    airport_code: Optional[str] = None
+    visa_required: bool = False
+    visa_info: Optional[str] = None
     images: list[DestinationImageResponse]
     created_at: datetime
 
@@ -168,8 +180,27 @@ async def list_destinations(
     if is_featured_request:
         stmt = stmt.where(Destination.is_featured == True)
 
-    # Count total
-    count_result = await db.execute(select(func.count(Destination.id)).select_from(Destination))
+    # Count total (apply the same filters as the main query)
+    count_stmt = select(func.count(Destination.id)).where(Destination.is_active == True)
+    if search:
+        count_stmt = count_stmt.where(
+            or_(
+                Destination.name.ilike(f"%{search}%"),
+                Destination.description.ilike(f"%{search}%"),
+                Destination.country.ilike(f"%{search}%"),
+            )
+        )
+    if continent:
+        count_stmt = count_stmt.where(Destination.continent.ilike(f"%{continent}%"))
+    if country:
+        count_stmt = count_stmt.where(Destination.country.ilike(f"%{country}%"))
+    if min_price is not None:
+        count_stmt = count_stmt.where(Destination.price_from >= min_price)
+    if max_price is not None:
+        count_stmt = count_stmt.where(Destination.price_from <= max_price)
+    if is_featured_request:
+        count_stmt = count_stmt.where(Destination.is_featured == True)
+    count_result = await db.execute(count_stmt)
     total = count_result.scalar()
 
     # Sort and paginate

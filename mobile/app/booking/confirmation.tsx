@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { COLORS, SHADOWS } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -41,12 +43,19 @@ export default function ConfirmationScreen() {
     status: string;
   }>();
 
+  const [copied, setCopied] = useState(false);
+
   // Animations
   const checkScale = useRef(new Animated.Value(0)).current;
   const fadeIn = useRef(new Animated.Value(0)).current;
   const slideUp = useRef(new Animated.Value(30)).current;
+  const confettiOpacity = useRef(new Animated.Value(0)).current;
+  const confettiScale = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
+    // Trigger haptic celebration
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
     // Success animation sequence
     Animated.sequence([
       Animated.spring(checkScale, {
@@ -68,7 +77,40 @@ export default function ConfirmationScreen() {
         }),
       ]),
     ]).start();
+
+    // Confetti burst animation
+    Animated.sequence([
+      Animated.delay(200),
+      Animated.parallel([
+        Animated.timing(confettiOpacity, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.spring(confettiScale, {
+          toValue: 1,
+          friction: 5,
+          tension: 80,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.delay(1500),
+      Animated.timing(confettiOpacity, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, []);
+
+  const handleCopyReference = async () => {
+    if (params.booking_reference) {
+      await Clipboard.setStringAsync(params.booking_reference);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -82,6 +124,32 @@ export default function ConfirmationScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
+        {/* Confetti Burst */}
+        <Animated.View
+          style={[
+            styles.confettiBurst,
+            { opacity: confettiOpacity, transform: [{ scale: confettiScale }] },
+          ]}
+          pointerEvents="none"
+        >
+          {['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'].map((color, i) => (
+            <View
+              key={i}
+              style={[
+                styles.confettiDot,
+                {
+                  backgroundColor: color,
+                  top: 20 + Math.sin(i * 1.05) * 45,
+                  left: 20 + Math.cos(i * 1.05) * 45,
+                  width: 8 + (i % 3) * 4,
+                  height: 8 + (i % 3) * 4,
+                  borderRadius: i % 2 === 0 ? 10 : 2,
+                },
+              ]}
+            />
+          ))}
+        </Animated.View>
+
         {/* Success Animation */}
         <Animated.View
           style={[
@@ -104,9 +172,15 @@ export default function ConfirmationScreen() {
           <View style={[styles.referenceCard, { backgroundColor: theme.card }]}>
             <Text style={styles.referenceLabel}>Booking Reference</Text>
             <Text style={styles.referenceValue}>{params.booking_reference || 'N/A'}</Text>
-            <TouchableOpacity style={styles.copyBtn}>
-              <MaterialCommunityIcons name="content-copy" size={16} color={COLORS.primary} />
-              <Text style={styles.copyText}>Copy</Text>
+            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyReference}>
+              <MaterialCommunityIcons
+                name={copied ? 'check-circle' : 'content-copy'}
+                size={16}
+                color={copied ? COLORS.success : COLORS.primary}
+              />
+              <Text style={[styles.copyText, copied && { color: COLORS.success }]}>
+                {copied ? 'Copied!' : 'Copy'}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -259,6 +333,19 @@ export default function ConfirmationScreen() {
             <Text style={styles.calendarButtonText}>Calendar</Text>
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={styles.viewBookingsButton}
+          onPress={() => {
+            router.dismissAll();
+            router.push('/(tabs)');
+            // Navigate to bookings section from home
+            setTimeout(() => router.push('/bookings' as any), 100);
+          }}
+        >
+          <MaterialCommunityIcons name="bookmark-multiple-outline" size={18} color={COLORS.primary} />
+          <Text style={styles.viewBookingsText}>View All Bookings</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.homeButton}
@@ -448,6 +535,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   calendarButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.accent },
+  viewBookingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: `${COLORS.primary}10`,
+    paddingVertical: 12,
+  },
+  viewBookingsText: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   homeButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -458,4 +555,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   homeButtonText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
+
+  confettiBurst: {
+    position: 'absolute',
+    top: 0,
+    width: 130,
+    height: 130,
+    alignSelf: 'center',
+  },
+  confettiDot: {
+    position: 'absolute',
+  },
 });

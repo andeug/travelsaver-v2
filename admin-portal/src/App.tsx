@@ -1,5 +1,5 @@
 import React, { Suspense, Component, ErrorInfo, ReactNode } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
@@ -106,6 +106,34 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function NotFoundPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+      <div className="text-8xl font-bold text-gray-200 dark:text-secondary-700 mb-4">404</div>
+      <h1 className="text-2xl font-bold text-secondary-900 dark:text-white mb-2">Page Not Found</h1>
+      <p className="text-secondary-500 dark:text-gray-400 mb-6 max-w-md">
+        The page <code className="bg-gray-100 dark:bg-secondary-700 px-2 py-0.5 rounded text-sm">{location.pathname}</code> does not exist.
+      </p>
+      <div className="flex gap-3">
+        <button
+          onClick={() => navigate('/dashboard')}
+          className="px-6 py-2.5 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-medium"
+        >
+          Go to Dashboard
+        </button>
+        <button
+          onClick={() => navigate(-1)}
+          className="px-6 py-2.5 border border-gray-300 dark:border-secondary-600 text-secondary-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-secondary-700 transition-colors font-medium"
+        >
+          Go Back
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function AppRoutes() {
   const { isAuthenticated } = useAuth()
 
@@ -184,7 +212,7 @@ function AppRoutes() {
           <Route path="settings" element={<SettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
     </ErrorBoundary>

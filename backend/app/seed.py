@@ -1536,4 +1536,57 @@ async def seed_database(session: AsyncSession):
             session.add(al)
 
     await session.flush()
+
+    # ========== PRICE ALERTS ==========
+    price_alert_data = [
+        ("james@example.com", 0, 12000),   # Maasai Mara
+        ("jane@example.com", 9, 10000),     # Zanzibar
+        ("mary@example.com", 14, 13000),    # Cape Town
+        ("tom@example.com", 8, 17000),      # Serengeti
+        ("amina@example.com", 23, 25000),   # Maldives
+        ("david@example.com", 20, 7000),    # Bali
+        ("grace@example.com", 16, 9000),    # Marrakech
+        ("kevin@example.com", 31, 18000),   # New York
+        ("peter@example.com", 10, 22000),   # Kilimanjaro
+        ("faith@example.com", 19, 20000),   # Seychelles
+    ]
+    for email, dest_idx, target_price in price_alert_data:
+        dest = dests[dest_idx % len(dests)]
+        pa = PriceAlert(
+            user_id=users[email].id,
+            destination_id=dest.id,
+            target_price=float(target_price),
+            current_price=dest.price_from,
+            is_triggered=dest.price_from <= target_price,
+        )
+        session.add(pa)
+
+    await session.flush()
+
+    # ========== DATA REPORTS ==========
+    report_data = [
+        ("Weekly Report - Mar 3 to Mar 10, 2026", "weekly",
+         "Automated weekly business metrics summary",
+         json.dumps({"new_users": 42, "total_bookings": 87, "total_revenue": 2450000, "total_deposits": 1890000})),
+        ("Weekly Report - Mar 10 to Mar 17, 2026", "weekly",
+         "Automated weekly business metrics summary",
+         json.dumps({"new_users": 38, "total_bookings": 93, "total_revenue": 2780000, "total_deposits": 2100000})),
+        ("Monthly Report - February 2026", "monthly",
+         "Monthly performance overview",
+         json.dumps({"new_users": 185, "total_bookings": 340, "total_revenue": 9800000, "active_savings_goals": 156, "avg_booking_value": 28824})),
+    ]
+    for title, rtype, desc, data_json in report_data:
+        dr = DataReport(
+            id=uuid.uuid4(),
+            title=title,
+            report_type=rtype,
+            description=desc,
+            data_json=data_json,
+            generated_by="celery:generate_weekly_report" if rtype == "weekly" else "celery:generate_monthly_report",
+            date_range_start=now - timedelta(days=14) if rtype == "weekly" else now - timedelta(days=30),
+            date_range_end=now - timedelta(days=7) if rtype == "weekly" else now,
+        )
+        session.add(dr)
+
+    await session.flush()
     await session.commit()
