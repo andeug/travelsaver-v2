@@ -128,25 +128,28 @@ export class InsuranceService {
    * Get user's insurance claims (placeholder — backend TBD)
    */
   static async getClaims(): Promise<InsuranceClaim[]> {
-    const response = await ApiClient.get<{ items: InsuranceClaim[] }>('/insurance/claims');
-
-    if (!response.success || !response.data) {
-      // If endpoint doesn't exist yet, return empty
-      return [];
+    // NOTE: Backend does not yet have /insurance/claims endpoint
+    try {
+      const response = await ApiClient.get<any>('/insurance/claims');
+      if (response.success && response.data) {
+        const data = response.data;
+        return data.items || (Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // endpoint not implemented
     }
-
-    const data = response.data;
-    return data.items || (data as unknown as InsuranceClaim[]) || [];
+    return [];
   }
 
   /**
-   * Submit an insurance claim (placeholder — backend TBD)
+   * Submit an insurance claim
+   * NOTE: Backend does not yet have /insurance/claims POST endpoint
    */
   static async submitClaim(data: SubmitClaimRequest): Promise<InsuranceClaim> {
     const response = await ApiClient.post<InsuranceClaim>('/insurance/claims', data);
 
     if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to submit claim');
+      throw new Error(response.error || 'Insurance claims feature is not yet available');
     }
 
     return response.data;

@@ -119,13 +119,20 @@ export class DestinationsService {
     const query = searchParams.toString();
     const endpoint = `/destinations${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<DestinationListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch destinations');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { destinations, total, skip, limit }
+    const data = response.data;
+    return {
+      destinations: data.destinations || data.items || [],
+      total: data.total || 0,
+      skip: data.skip ?? 0,
+      limit: data.limit ?? 20,
+    };
   }
 
   /**
@@ -145,13 +152,15 @@ export class DestinationsService {
    * Get reviews for a destination
    */
   static async getReviews(id: string): Promise<Review[]> {
-    const response = await ApiClient.get<Review[]>(`/destinations/${id}/reviews`);
+    const response = await ApiClient.get<any>(`/destinations/${id}/reviews`);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch reviews');
     }
 
-    return response.data;
+    // Backend returns list[ReviewResponse] directly (array)
+    const data = response.data;
+    return Array.isArray(data) ? data : (data.reviews || data.items || []);
   }
 
   /**

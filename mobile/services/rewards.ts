@@ -88,13 +88,15 @@ export class RewardsService {
    * Get all reward tiers
    */
   static async getTiers(): Promise<Tier[]> {
-    const response = await ApiClient.get<Tier[]>('/rewards/tiers');
+    const response = await ApiClient.get<any>('/rewards/tiers');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch tiers');
     }
 
-    return response.data;
+    // Backend returns array directly
+    const data = response.data;
+    return Array.isArray(data) ? data : (data.items || []);
   }
 
   /**

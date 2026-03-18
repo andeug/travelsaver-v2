@@ -77,41 +77,47 @@ export class CurrencyService {
    * Get rate history for a currency pair (placeholder — backend TBD)
    */
   static async getHistory(from: string, to: string): Promise<RateHistoryEntry[]> {
-    const response = await ApiClient.get<{ history: RateHistoryEntry[] }>(
-      `/currency/history?from_currency=${encodeURIComponent(from)}&to_currency=${encodeURIComponent(to)}`
-    );
-
-    if (!response.success || !response.data) {
-      // If endpoint doesn't exist yet, return empty
-      return [];
+    // NOTE: Backend does not yet have /currency/history endpoint
+    try {
+      const response = await ApiClient.get<any>(
+        `/currency/history?from_currency=${encodeURIComponent(from)}&to_currency=${encodeURIComponent(to)}`
+      );
+      if (response.success && response.data) {
+        return response.data.history || response.data.items || [];
+      }
+    } catch {
+      // endpoint not implemented
     }
-
-    return response.data.history || [];
+    return [];
   }
 
   /**
-   * Set a rate alert (placeholder — backend TBD)
+   * Set a rate alert
+   * NOTE: Backend does not yet have /currency/alerts endpoint
    */
   static async setAlert(data: SetAlertRequest): Promise<RateAlert> {
     const response = await ApiClient.post<RateAlert>('/currency/alerts', data);
 
     if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to set rate alert');
+      throw new Error(response.error || 'Rate alert feature is not yet available');
     }
 
     return response.data;
   }
 
   /**
-   * Get user's rate alerts (placeholder — backend TBD)
+   * Get user's rate alerts
+   * NOTE: Backend does not yet have /currency/alerts endpoint
    */
   static async getAlerts(): Promise<RateAlert[]> {
-    const response = await ApiClient.get<{ items: RateAlert[] }>('/currency/alerts');
-
-    if (!response.success || !response.data) {
-      return [];
+    try {
+      const response = await ApiClient.get<any>('/currency/alerts');
+      if (response.success && response.data) {
+        return response.data.items || [];
+      }
+    } catch {
+      // endpoint not implemented
     }
-
-    return response.data.items || [];
+    return [];
   }
 }

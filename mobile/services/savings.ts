@@ -59,13 +59,20 @@ export class SavingsService {
     const query = params.toString();
     const endpoint = `/savings${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<SavingsGoalListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch savings goals');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { goals, total, skip, limit }
+    const data = response.data;
+    return {
+      goals: data.goals || data.items || [],
+      total: data.total || 0,
+      skip: data.skip ?? 0,
+      limit: data.limit ?? 20,
+    };
   }
 
   /**
@@ -128,7 +135,7 @@ export class SavingsService {
    * Get transactions for a savings goal
    */
   static async getTransactions(goalId: string): Promise<SavingsTransactionListResponse> {
-    const response = await ApiClient.get<SavingsTransactionListResponse>(
+    const response = await ApiClient.get<any>(
       `/savings/${goalId}/transactions`
     );
 
@@ -136,6 +143,12 @@ export class SavingsService {
       throw new Error(response.error || 'Failed to fetch transactions');
     }
 
-    return response.data;
+    // Backend returns list[TransactionResponse] directly (array)
+    const data = response.data;
+    const transactions = Array.isArray(data) ? data : (data.transactions || data.items || []);
+    return {
+      transactions,
+      total: transactions.length,
+    };
   }
 }

@@ -109,27 +109,58 @@ export class AIService {
    * Generate an AI-powered trip plan
    */
   static async planTrip(data: TripPlanRequest): Promise<TripPlan> {
-    const response = await ApiClient.post<TripPlan>('/ai/trip-plan', data);
+    // Backend expects { budget, duration_days, interests, travelers_count }
+    const backendBody = {
+      budget: data.budget,
+      duration_days: data.duration_days,
+      interests: data.interests,
+      travelers_count: data.travelers ?? 1,
+    };
+
+    const response = await ApiClient.post<any>('/ai/trip-plan', backendBody);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to generate trip plan');
     }
 
-    return response.data;
+    // Backend returns list[RecommendationResponse] — normalize to TripPlan
+    const items = Array.isArray(response.data) ? response.data : [response.data];
+    const first = items[0] || {};
+    return {
+      id: first.destination_id || '',
+      destination: first.destination_name || '',
+      itinerary: [],
+      estimated_cost: first.estimated_cost || 0,
+      currency: 'KES',
+      tips: first.reasoning ? [first.reasoning] : [],
+      created_at: new Date().toISOString(),
+    };
   }
 
   /**
    * Get personalized destination recommendations
    */
   static async getRecommendations(interests?: string[]): Promise<Recommendation[]> {
+    // Backend accepts POST with optional body { interests?, limit? }
     const body = interests ? { interests } : {};
-    const response = await ApiClient.post<Recommendation[]>('/ai/recommendations', body);
+    const response = await ApiClient.post<any>('/ai/recommendations', body);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch recommendations');
     }
 
-    return response.data;
+    // Backend returns list[RecommendationResponse] — normalize field names
+    const items = Array.isArray(response.data) ? response.data : (response.data.items || []);
+    return items.map((r: any) => ({
+      id: r.destination_id || r.id || '',
+      destination_id: r.destination_id || '',
+      destination_name: r.destination_name || '',
+      image_url: r.image_url || '',
+      match_score: r.match_score || 0,
+      reason: r.reason || r.reasoning || '',
+      estimated_cost: r.estimated_cost || 0,
+      best_time_to_visit: r.best_time_to_visit || r.best_season || '',
+    }));
   }
 
   /**

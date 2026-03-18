@@ -81,12 +81,15 @@ export class WeatherService {
    * Get alerts for upcoming trips (placeholder — backend TBD)
    */
   static async getAlerts(): Promise<TravelAdvisory[]> {
-    const response = await ApiClient.get<{ items: TravelAdvisory[] }>('/weather/alerts');
-
-    if (!response.success || !response.data) {
-      return [];
+    // NOTE: Backend does not yet have /weather/alerts endpoint
+    try {
+      const response = await ApiClient.get<any>('/weather/alerts');
+      if (response.success && response.data) {
+        return response.data.items || response.data.advisories || [];
+      }
+    } catch {
+      // endpoint not implemented
     }
-
-    return response.data.items || [];
+    return [];
   }
 }

@@ -87,7 +87,8 @@ export class WalletService {
    * Top up wallet
    */
   static async topUp(amount: number, payment_method: string): Promise<WalletTransaction> {
-    const response = await ApiClient.post<WalletTransaction>('/wallet/top-up', {
+    // Backend returns the updated WalletResponse (wallet object), not a transaction
+    const response = await ApiClient.post<any>('/wallet/top-up', {
       amount,
       payment_method,
     });
@@ -96,7 +97,22 @@ export class WalletService {
       throw new Error(response.error || 'Top-up failed');
     }
 
-    return response.data;
+    // Normalize: backend returns wallet, synthesize a transaction-like object for UI
+    const data = response.data;
+    if (data.balance !== undefined && !data.wallet_id) {
+      return {
+        id: data.id || '',
+        wallet_id: data.id || '',
+        type: 'top_up',
+        amount,
+        currency: data.currency || 'KES',
+        description: `Top-up via ${payment_method}`,
+        status: 'completed',
+        created_at: data.updated_at || data.created_at || new Date().toISOString(),
+      };
+    }
+
+    return data;
   }
 
   /**
@@ -150,17 +166,25 @@ export class WalletService {
     const params = new URLSearchParams();
     if (skip !== undefined) params.append('skip', String(skip));
     if (limit !== undefined) params.append('limit', String(limit));
-    if (type) params.append('type', type);
+    // Backend uses 'transaction_type' not 'type'
+    if (type) params.append('transaction_type', type);
 
     const query = params.toString();
     const endpoint = `/wallet/history${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<TransactionHistoryResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch transaction history');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { transactions, total, skip, limit }
+    const data = response.data;
+    return {
+      transactions: data.transactions || data.items || [],
+      total: data.total || 0,
+      skip: data.skip ?? 0,
+      limit: data.limit ?? 20,
+    };
   }
 }

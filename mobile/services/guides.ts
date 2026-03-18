@@ -80,13 +80,20 @@ export class GuidesService {
     const query = searchParams.toString();
     const endpoint = `/guides${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<GuideListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch guides');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { guides, total, skip, limit }
+    const data = response.data;
+    return {
+      guides: data.guides || data.items || [],
+      total: data.total || 0,
+      skip: data.skip ?? 0,
+      limit: data.limit ?? 20,
+    };
   }
 
   /**

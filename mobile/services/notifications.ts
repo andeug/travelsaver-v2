@@ -49,13 +49,20 @@ export class NotificationsService {
     params.append('limit', String(limit));
 
     const endpoint = `/notifications?${params.toString()}`;
-    const response = await ApiClient.get<NotificationListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch notifications');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize
+    const data = response.data;
+    return {
+      notifications: data.notifications || data.items || [],
+      total: data.total || 0,
+      page,
+      limit: data.limit || limit,
+    };
   }
 
   /**
@@ -78,7 +85,8 @@ export class NotificationsService {
    * Mark a single notification as read
    */
   static async markAsRead(id: string): Promise<void> {
-    const response = await ApiClient.patch(`/notifications/${id}/read`);
+    // Backend uses PUT, not PATCH
+    const response = await ApiClient.put(`/notifications/${id}/read`);
 
     if (!response.success) {
       throw new Error(response.error || 'Failed to mark notification as read');
@@ -89,7 +97,8 @@ export class NotificationsService {
    * Mark all notifications as read
    */
   static async markAllAsRead(): Promise<void> {
-    const response = await ApiClient.post('/notifications/read-all');
+    // Backend uses PUT, not POST
+    const response = await ApiClient.put('/notifications/read-all');
 
     if (!response.success) {
       throw new Error(response.error || 'Failed to mark all as read');
@@ -100,13 +109,25 @@ export class NotificationsService {
    * Get notification preferences
    */
   static async getPreferences(): Promise<NotificationPreferences> {
-    const response = await ApiClient.get<NotificationPreferences>('/notifications/preferences');
-
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to fetch preferences');
+    // NOTE: Backend preferences endpoint is not yet implemented; return defaults
+    try {
+      const response = await ApiClient.get<NotificationPreferences>('/notifications/preferences');
+      if (response.success && response.data) {
+        return response.data;
+      }
+    } catch {
+      // ignore
     }
-
-    return response.data;
+    // Return sensible defaults when backend doesn't support preferences yet
+    return {
+      push_enabled: true,
+      email_enabled: true,
+      booking_updates: true,
+      wallet_updates: true,
+      savings_reminders: true,
+      promotions: true,
+      community_updates: true,
+    };
   }
 
   /**
@@ -115,16 +136,29 @@ export class NotificationsService {
   static async updatePreferences(
     prefs: Partial<NotificationPreferences>
   ): Promise<NotificationPreferences> {
-    const response = await ApiClient.put<NotificationPreferences>(
-      '/notifications/preferences',
-      prefs
-    );
-
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Failed to update preferences');
+    // NOTE: Backend preferences endpoint is not yet implemented
+    try {
+      const response = await ApiClient.put<NotificationPreferences>(
+        '/notifications/preferences',
+        prefs
+      );
+      if (response.success && response.data) {
+        return response.data;
+      }
+    } catch {
+      // ignore
     }
-
-    return response.data;
+    // Return merged defaults when backend doesn't support preferences yet
+    return {
+      push_enabled: true,
+      email_enabled: true,
+      booking_updates: true,
+      wallet_updates: true,
+      savings_reminders: true,
+      promotions: true,
+      community_updates: true,
+      ...prefs,
+    };
   }
 
   /**
@@ -142,7 +176,8 @@ export class NotificationsService {
    * Delete all notifications
    */
   static async deleteAllNotifications(): Promise<void> {
-    const response = await ApiClient.delete('/notifications/all');
+    // Backend uses DELETE /notifications (root), not /notifications/all
+    const response = await ApiClient.delete('/notifications');
 
     if (!response.success) {
       throw new Error(response.error || 'Failed to delete all notifications');
@@ -153,13 +188,18 @@ export class NotificationsService {
    * Register device push token
    */
   static async registerPushToken(token: string): Promise<void> {
-    const response = await ApiClient.post('/notifications/push-token', {
-      token,
-      platform: 'expo',
-    });
-
-    if (!response.success) {
-      throw new Error(response.error || 'Failed to register push token');
+    // NOTE: Backend push-token endpoint is not yet implemented; fire-and-forget
+    try {
+      const response = await ApiClient.post('/notifications/push-token', {
+        token,
+        platform: 'expo',
+      });
+      // Silently ignore if endpoint doesn't exist yet
+      if (!response.success) {
+        console.warn('Push token registration not available on backend');
+      }
+    } catch {
+      console.warn('Push token registration not available on backend');
     }
   }
 }

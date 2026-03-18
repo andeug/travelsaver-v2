@@ -115,7 +115,19 @@ export class CommunityService {
    * Create a new community post
    */
   static async createPost(data: CreatePostRequest): Promise<CommunityPost> {
-    const response = await ApiClient.post<CommunityPost>('/community/posts', data);
+    // Backend expects { title, content, image_url?, destination_id? }
+    // Mobile sends { title, content, images?, destination_id?, tags? }
+    const backendBody: any = {
+      title: data.title,
+      content: data.content,
+    };
+    if (data.destination_id) backendBody.destination_id = data.destination_id;
+    // Map first image to image_url (backend supports single image_url)
+    if (data.images && data.images.length > 0) {
+      backendBody.image_url = data.images[0];
+    }
+
+    const response = await ApiClient.post<CommunityPost>('/community/posts', backendBody);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to create post');
@@ -128,7 +140,7 @@ export class CommunityService {
    * Like or unlike a post
    */
   static async likePost(id: string): Promise<{ liked: boolean; likes_count: number }> {
-    const response = await ApiClient.post<{ liked: boolean; likes_count: number }>(
+    const response = await ApiClient.post<any>(
       `/community/posts/${id}/like`
     );
 
@@ -136,7 +148,12 @@ export class CommunityService {
       throw new Error(response.error || 'Failed to like post');
     }
 
-    return response.data;
+    // Backend returns { message, likes_count } — normalize
+    const data = response.data;
+    return {
+      liked: true,
+      likes_count: data.likes_count ?? 0,
+    };
   }
 
   /**
@@ -159,7 +176,7 @@ export class CommunityService {
    * Get comments for a post
    */
   static async getComments(postId: string): Promise<CommentListResponse> {
-    const response = await ApiClient.get<CommentListResponse>(
+    const response = await ApiClient.get<any>(
       `/community/posts/${postId}/comments`
     );
 
@@ -167,14 +184,23 @@ export class CommunityService {
       throw new Error(response.error || 'Failed to fetch comments');
     }
 
-    return response.data;
+    // Backend returns array directly — normalize to { comments, total }
+    const data = response.data;
+    const comments = Array.isArray(data) ? data : (data.comments || data.items || []);
+    return {
+      comments,
+      total: comments.length,
+    };
   }
 
   /**
    * Report a post
    */
   static async reportPost(id: string, reason: string): Promise<void> {
-    const response = await ApiClient.post(`/community/posts/${id}/report`, { reason });
+    // Backend uses /flag not /report, and takes reason as query param
+    const response = await ApiClient.post(
+      `/community/posts/${id}/flag?reason=${encodeURIComponent(reason)}`
+    );
 
     if (!response.success) {
       throw new Error(response.error || 'Failed to report post');

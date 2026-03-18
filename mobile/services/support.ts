@@ -81,13 +81,18 @@ export class SupportService {
     const query = params.toString();
     const endpoint = `/support/faqs${query ? `?${query}` : ''}`;
 
-    const response = await ApiClient.get<FAQListResponse>(endpoint);
+    const response = await ApiClient.get<any>(endpoint);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch FAQs');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { faqs, total }
+    const data = response.data;
+    return {
+      faqs: data.faqs || data.items || [],
+      total: data.total || 0,
+    };
   }
 
   /**
@@ -116,13 +121,18 @@ export class SupportService {
    * List user's support tickets
    */
   static async listTickets(): Promise<TicketListResponse> {
-    const response = await ApiClient.get<TicketListResponse>('/support/tickets');
+    const response = await ApiClient.get<any>('/support/tickets');
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to fetch tickets');
     }
 
-    return response.data;
+    // Backend returns { items, total, skip, limit } — normalize to { tickets, total }
+    const data = response.data;
+    return {
+      tickets: data.tickets || data.items || [],
+      total: data.total || 0,
+    };
   }
 
   /**
@@ -154,7 +164,7 @@ export class SupportService {
    * Get messages for a chat session
    */
   static async getChatMessages(sessionId: string): Promise<ChatMessageListResponse> {
-    const response = await ApiClient.get<ChatMessageListResponse>(
+    const response = await ApiClient.get<any>(
       `/support/chat/sessions/${sessionId}/messages`
     );
 
@@ -162,7 +172,13 @@ export class SupportService {
       throw new Error(response.error || 'Failed to fetch chat messages');
     }
 
-    return response.data;
+    // Backend returns array directly — normalize to { messages, total }
+    const data = response.data;
+    const messages = Array.isArray(data) ? data : (data.messages || data.items || []);
+    return {
+      messages,
+      total: messages.length,
+    };
   }
 
   /**
@@ -185,11 +201,11 @@ export class SupportService {
    * Close a chat session with optional rating
    */
   static async closeChatSession(sessionId: string, rating?: number): Promise<ChatSession> {
-    const body = rating !== undefined ? { rating } : {};
+    // Backend takes satisfaction_rating as a query param, not in the body
+    const params = rating !== undefined ? `?satisfaction_rating=${rating}` : '';
 
-    const response = await ApiClient.put<ChatSession>(
-      `/support/chat/sessions/${sessionId}/close`,
-      body
+    const response = await ApiClient.put<any>(
+      `/support/chat/sessions/${sessionId}/close${params}`
     );
 
     if (!response.success || !response.data) {
