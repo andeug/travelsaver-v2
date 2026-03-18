@@ -45,7 +45,7 @@ export default function DestinationEditPage() {
         name: destination.name ?? '',
         country: destination.country ?? '',
         description: destination.description ?? '',
-        price_per_night: destination.price_per_night ?? '',
+        price_from: destination.price_from ?? '',
         currency: destination.currency ?? 'USD',
         rating: destination.rating ?? '',
         category: destination.category ?? '',
@@ -222,7 +222,7 @@ export default function DestinationEditPage() {
                       name: destination.name ?? '',
                       country: destination.country ?? '',
                       description: destination.description ?? '',
-                      price_per_night: destination.price_per_night ?? '',
+                      price_from: destination.price_from ?? '',
                       currency: destination.currency ?? 'USD',
                       rating: destination.rating ?? '',
                       category: destination.category ?? '',
@@ -354,8 +354,8 @@ export default function DestinationEditPage() {
                   </label>
                   <input
                     type="number"
-                    name="price_per_night"
-                    value={formData.price_per_night ?? ''}
+                    name="price_from"
+                    value={formData.price_from ?? ''}
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="input-field"
@@ -714,7 +714,7 @@ export default function DestinationEditPage() {
                 </p>
                 <p className="text-secondary-900 dark:text-white mt-1">
                   {destination.currency ?? '$'}
-                  {destination.price_per_night ?? 'N/A'}
+                  {destination.price_from ?? 'N/A'}
                 </p>
               </div>
             </div>
@@ -812,9 +812,9 @@ export default function DestinationEditPage() {
               <p className="text-secondary-700 dark:text-gray-300">
                 {formData.description || 'No description provided.'}
               </p>
-              {formData.price_per_night && (
+              {formData.price_from && (
                 <p className="text-lg font-bold text-primary-700">
-                  {formData.currency ?? '$'}{formData.price_per_night} / night
+                  {formData.currency ?? '$'}{formData.price_from} / night
                 </p>
               )}
               {(formData.activities || []).length > 0 && (

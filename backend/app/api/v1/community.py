@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_
+from sqlalchemy import select, func, desc, and_, outerjoin
 
 from app.core.database import get_db
 from app.models.community import Post, Comment
@@ -122,7 +122,9 @@ async def list_posts(
     db: AsyncSession = Depends(get_db),
 ):
     """List community posts."""
-    stmt = select(Post)
+    stmt = select(Post, User.first_name, User.last_name).join(
+        User, Post.user_id == User.id, isouter=True
+    )
 
     if approved_only:
         stmt = stmt.where(Post.is_approved == True)
@@ -154,13 +156,20 @@ async def list_posts(
 
     stmt = stmt.offset(skip).limit(limit)
     result = await db.execute(stmt)
-    posts = result.scalars().all()
+    rows = result.all()
+
+    items = []
+    for post, first_name, last_name in rows:
+        d = to_dict(post)
+        full_name = f"{first_name or ''} {last_name or ''}".strip()
+        d["user_name"] = full_name or "Community Member"
+        items.append(d)
 
     return {
         "total": total,
         "skip": skip,
         "limit": limit,
-        "items": [to_dict(p) for p in posts],
+        "items": items,
     }
 
 
@@ -339,7 +348,8 @@ async def get_post_comments(
 ):
     """Get comments for a post."""
     stmt = (
-        select(Comment)
+        select(Comment, User.first_name, User.last_name)
+        .join(User, Comment.user_id == User.id, isouter=True)
         .where(
             and_(
                 Comment.post_id == post_id,
@@ -350,9 +360,16 @@ async def get_post_comments(
         .limit(limit)
     )
     result = await db.execute(stmt)
-    comments = result.scalars().all()
+    rows = result.all()
 
-    return [to_dict(c) for c in comments]
+    items = []
+    for comment, first_name, last_name in rows:
+        d = to_dict(comment)
+        full_name = f"{first_name or ''} {last_name or ''}".strip()
+        d["user_name"] = full_name or "Community Member"
+        items.append(d)
+
+    return items
 
 
 @router.put("/comments/{comment_id}")
@@ -469,6 +486,29 @@ async def approve_post(
     await db.commit()
 
     return {"message": "Post approved"}
+
+
+@router.put("/posts/{post_id}/reject", status_code=status.HTTP_200_OK)
+async def reject_post(
+    post_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.CONTENT_MANAGER, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Reject post (staff only) — sets is_approved=False."""
+    stmt = select(Post).where(Post.id == post_id)
+    result = await db.execute(stmt)
+    post = result.scalars().first()
+
+    if not post:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Post not found",
+        )
+
+    post.is_approved = False
+    await db.commit()
+
+    return {"message": "Post rejected"}
 
 
 @router.put("/posts/{post_id}/feature", status_code=status.HTTP_200_OK)

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { destinationsApi } from '../../services/api'
 
-type SortField = 'name' | 'price_per_night' | 'rating' | 'review_count'
+type SortField = 'name' | 'price_from' | 'rating' | 'review_count'
 type SortOrder = 'asc' | 'desc'
 type ViewMode = 'grid' | 'list'
 
@@ -178,8 +178,8 @@ export default function DestinationsListPage() {
           >
             <option value="name-asc">Name A-Z</option>
             <option value="name-desc">Name Z-A</option>
-            <option value="price_per_night-asc">Price: Low to High</option>
-            <option value="price_per_night-desc">Price: High to Low</option>
+            <option value="price_from-asc">Price: Low to High</option>
+            <option value="price_from-desc">Price: High to Low</option>
             <option value="rating-desc">Rating: Highest</option>
             <option value="rating-asc">Rating: Lowest</option>
             <option value="review_count-desc">Most Bookings</option>
@@ -371,10 +371,10 @@ export default function DestinationsListPage() {
                           ({dest.review_count ?? 0})
                         </span>
                       </div>
-                      {dest.price_per_night != null && (
+                      {dest.price_from != null && (
                         <span className="text-sm font-semibold text-primary-700">
                           {dest.currency ?? '$'}
-                          {dest.price_per_night}/night
+                          {dest.price_from}/night
                         </span>
                       )}
                     </div>
@@ -418,7 +418,7 @@ export default function DestinationsListPage() {
                 </th>
                 <th className="text-left py-3 px-4">
                   <button
-                    onClick={() => toggleSort('price_per_night')}
+                    onClick={() => toggleSort('price_from')}
                     className="flex items-center gap-1 font-semibold text-secondary-700 dark:text-gray-300"
                   >
                     Price <ArrowUpDown size={14} />
@@ -476,8 +476,8 @@ export default function DestinationsListPage() {
                     {dest.country}
                   </td>
                   <td className="py-3 px-4 text-secondary-900 dark:text-white">
-                    {dest.price_per_night != null
-                      ? `${dest.currency ?? '$'}${dest.price_per_night}`
+                    {dest.price_from != null
+                      ? `${dest.currency ?? '$'}${dest.price_from}`
                       : 'N/A'}
                   </td>
                   <td className="py-3 px-4">

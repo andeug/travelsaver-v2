@@ -297,9 +297,14 @@ export default function BookingsPage() {
 
   const allBookings: Booking[] = useMemo(() => {
     const raw = data?.data
-    if (Array.isArray(raw)) return raw
-    if (raw?.items && Array.isArray(raw.items)) return raw.items
-    return []
+    const items: any[] = Array.isArray(raw) ? raw : (raw?.items && Array.isArray(raw.items)) ? raw.items : []
+    // Normalize backend field names (start_date/end_date/travelers_count) to interface names
+    return items.map((b: any) => ({
+      ...b,
+      check_in_date: b.check_in_date || b.start_date || '',
+      check_out_date: b.check_out_date || b.end_date || '',
+      num_guests: b.num_guests ?? b.travelers_count ?? 1,
+    }))
   }, [data])
 
   const totalCount: number = data?.data?.total ?? allBookings.length

@@ -38,16 +38,18 @@ function downloadSavingsCSV(data: any[], filename: string) {
   const headers = ['Goal Name', 'User ID', 'Status', 'Target Amount', 'Current Amount', 'Progress %', 'Currency', 'Interest Earned', 'Deadline', 'Created']
   const rows = data.map((g: any) => {
     const progress = g.target_amount > 0 ? Math.round((g.current_amount / g.target_amount) * 100) : 0
+    const status = g.status ?? (g.is_completed ? 'completed' : 'active')
+    const deadline = g.deadline ?? g.target_date ?? null
     return [
       g.name ?? '',
       g.user_id ?? '',
-      g.status ?? '',
+      status,
       g.target_amount ?? 0,
       g.current_amount ?? 0,
       `${progress}%`,
       g.currency ?? 'KES',
       g.interest_earned ?? 0,
-      g.deadline ? new Date(g.deadline).toLocaleDateString() : '',
+      deadline ? new Date(deadline).toLocaleDateString() : '',
       g.created_at ? new Date(g.created_at).toLocaleDateString() : '',
     ]
   })
@@ -74,7 +76,13 @@ export default function SavingsOverviewPage() {
   })
 
   const rawData = data?.data
-  const goals = Array.isArray(rawData) ? rawData : (rawData?.items ?? rawData?.data ?? [])
+  const rawGoals = Array.isArray(rawData) ? rawData : (rawData?.items ?? rawData?.data ?? [])
+  // Normalize backend field names: is_completed → status, target_date → deadline
+  const goals = rawGoals.map((g: any) => ({
+    ...g,
+    status: g.status ?? (g.is_completed ? 'completed' : 'active'),
+    deadline: g.deadline ?? g.target_date ?? null,
+  }))
 
   // Filter by date range
   const filteredGoals = useMemo(() => {

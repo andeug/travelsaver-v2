@@ -304,7 +304,14 @@ export default function BookingDetailPage() {
     enabled: !!id,
   })
 
-  const booking: Booking | null = data?.data ?? null
+  const _rawBooking = data?.data ?? null
+  // Normalize backend field names to interface names
+  const booking: Booking | null = _rawBooking ? {
+    ..._rawBooking,
+    check_in_date: _rawBooking.check_in_date || _rawBooking.start_date || '',
+    check_out_date: _rawBooking.check_out_date || _rawBooking.end_date || '',
+    num_guests: _rawBooking.num_guests ?? _rawBooking.travelers_count ?? 1,
+  } : null
 
   // User info
   const userQuery = useQuery({

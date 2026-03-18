@@ -29,6 +29,7 @@ async def add_to_wishlist(destination_id: str, current_user: User = Depends(get_
         raise HTTPException(status_code=400, detail="Already in wishlist")
     item = Wishlist(user_id=current_user.id, destination_id=dest_id)
     db.add(item)
+    await db.commit()
     return {"message": "Added to wishlist"}
 
 
@@ -41,6 +42,7 @@ async def remove_from_wishlist(destination_id: str, current_user: User = Depends
     if not item:
         raise HTTPException(status_code=404, detail="Not in wishlist")
     await db.delete(item)
+    await db.commit()
     return {"message": "Removed from wishlist"}
 
 
