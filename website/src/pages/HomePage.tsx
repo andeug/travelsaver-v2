@@ -748,7 +748,7 @@ export function HomePage() {
                           <div>
                             <span className="text-xs text-gray-500 dark:text-gray-400">From</span>
                             <div className="text-2xl font-bold text-teal-600 dark:text-teal-400">
-                              KES {dest.price_per_night?.toLocaleString()}
+                              KES {dest.price_from?.toLocaleString()}
                             </div>
                             <span className="text-xs text-gray-500 dark:text-gray-400">per night</span>
                           </div>

@@ -89,13 +89,13 @@ export function DestinationsPage() {
 
   let filtered = allDestinations.filter((dest: any) => {
     const matchesCountry = !selectedCountry || dest.country === selectedCountry
-    const price = dest.price_per_night ?? 0
+    const price = dest.price_from ?? 0
     const matchesPrice = price >= budgetRange[0] && price <= budgetRange[1]
     return matchesCountry && matchesPrice
   })
 
   if (sortBy === 'price') {
-    filtered = [...filtered].sort((a: any, b: any) => (a.price_per_night ?? 0) - (b.price_per_night ?? 0))
+    filtered = [...filtered].sort((a: any, b: any) => (a.price_from ?? 0) - (b.price_from ?? 0))
   } else if (sortBy === 'rating') {
     filtered = [...filtered].sort((a: any, b: any) => (b.rating ?? 0) - (a.rating ?? 0))
   } else if (sortBy === 'trending') {
@@ -350,7 +350,7 @@ export function DestinationsPage() {
                           <div className="text-xs text-gray-500 dark:text-gray-400">From</div>
                           <div className="flex items-baseline gap-1">
                             <span className="text-2xl font-bold text-teal-600">
-                              KES {destination.price_per_night?.toLocaleString()}
+                              KES {destination.price_from?.toLocaleString()}
                             </span>
                             <span className="text-xs text-gray-500 dark:text-gray-400">/night</span>
                           </div>

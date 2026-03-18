@@ -566,7 +566,7 @@ export function SavingsPage() {
                             ...newGoalForm,
                             name: `${dest.name} Trip`,
                             description: `Saving for a trip to ${dest.name}, ${dest.country}`,
-                            target_amount: String((dest.price_per_night || 5000) * 7),
+                            target_amount: String((dest.price_from || 5000) * 7),
                           })
                           setShowNewGoal(true)
                         }}
@@ -860,7 +860,7 @@ export function SavingsPage() {
                           ...newGoalForm,
                           name: `${dest.name} Trip`,
                           description: `Saving for a trip to ${dest.name}, ${dest.country}`,
-                          target_amount: String((dest.price_per_night || 5000) * 7),
+                          target_amount: String((dest.price_from || 5000) * 7),
                         })}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100 transition-colors"
                       >

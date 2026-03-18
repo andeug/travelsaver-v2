@@ -43,7 +43,7 @@ export function WishlistPage() {
     : []
 
   const sorted = [...rawItems].sort((a: any, b: any) => {
-    if (sortBy === 'price') return (a.price_per_night ?? 0) - (b.price_per_night ?? 0)
+    if (sortBy === 'price') return (a.price_from ?? 0) - (b.price_from ?? 0)
     if (sortBy === 'rating') return (b.rating ?? 0) - (a.rating ?? 0)
     // date_added: keep original order (most recent first from API)
     return 0
@@ -156,7 +156,7 @@ export function WishlistPage() {
                       <div className="flex items-end justify-between">
                         <div>
                           <div className="text-2xl font-bold text-teal-600 dark:text-teal-400">
-                            KES {dest.price_per_night?.toLocaleString()}
+                            KES {dest.price_from?.toLocaleString()}
                           </div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">per night</div>
                         </div>

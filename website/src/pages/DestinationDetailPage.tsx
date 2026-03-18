@@ -968,7 +968,7 @@ export function DestinationDetailPage() {
                 <div className="bg-gradient-brand p-6 text-center text-white">
                   <p className="text-sm text-teal-100 mb-1">Starting from</p>
                   <div className="text-4xl font-bold mb-1">
-                    KES {destination.price_per_night?.toLocaleString()}
+                    KES {destination.price_from?.toLocaleString()}
                   </div>
                   <div className="text-teal-100 text-sm">per night</div>
                 </div>
@@ -1128,7 +1128,7 @@ export function DestinationDetailPage() {
                         <MapPin className="w-3.5 h-3.5" /> {dest.country}
                       </p>
                       <div className="text-xl font-bold text-teal-600">
-                        KES {dest.price_per_night?.toLocaleString()}
+                        KES {dest.price_from?.toLocaleString()}
                         <span className="text-sm font-normal text-gray-500 dark:text-gray-400"> /night</span>
                       </div>
                     </div>
