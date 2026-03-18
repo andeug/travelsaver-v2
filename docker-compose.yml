@@ -143,6 +143,12 @@ services:
     networks:
       - travelsaver_network
     command: celery -A app.core.celery_app worker --loglevel=info
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.core.celery_app inspect ping -d celery@$$HOSTNAME --timeout=5 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   celery_beat:
     build:
@@ -168,6 +174,12 @@ services:
     networks:
       - travelsaver_network
     command: celery -A app.core.celery_app beat --loglevel=info
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q 'celery' /proc/1/cmdline 2>/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
   prometheus:
     image: prom/prometheus:latest
