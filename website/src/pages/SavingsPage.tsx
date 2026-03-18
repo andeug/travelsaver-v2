@@ -127,11 +127,17 @@ export function SavingsPage() {
   })
 
   const goalsRaw = goalsData?.data
-  const goals = Array.isArray(goalsRaw)
+  const rawGoalItems = Array.isArray(goalsRaw)
     ? goalsRaw
     : Array.isArray(goalsRaw?.items)
     ? goalsRaw.items
     : []
+  // Normalize backend field names: target_date → deadline, is_completed → status
+  const goals = rawGoalItems.map((g: any) => ({
+    ...g,
+    deadline: g.deadline ?? g.target_date ?? null,
+    status: g.status ?? (g.is_completed ? 'completed' : 'active'),
+  }))
 
   const COLORS = ['#0F766E', '#10B981', '#F59E0B', '#6366F1', '#EC4899', '#EF4444']
   const GRADIENT_COLORS = [
