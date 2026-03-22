@@ -16,6 +16,7 @@ import { savingsApi, walletApi, destinationsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
 import { ErrorState } from '../components/shared/EmptyState'
+import { SEOHead } from '../components/shared/SEOHead'
 
 const savingsTestimonials = [
   {

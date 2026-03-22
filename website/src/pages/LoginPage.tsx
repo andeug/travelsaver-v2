@@ -5,6 +5,7 @@ import { Eye, EyeOff, Mail, Lock, LogIn, AlertCircle, Loader2, CheckCircle, Shie
 import { useAuth, TwoFactorRequiredError } from '../contexts/AuthContext'
 import { authApi } from '../services/api'
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons'
+import { SEOHead } from '../components/shared/SEOHead'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -137,6 +138,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 gap-0">
+    <SEOHead title="Login | TravelSaver" description="Sign in to your TravelSaver account to manage savings, bookings, and travel plans." />
       {/* Left Side - Branding with animated background */}
       <motion.div
         initial={{ opacity: 0, x: -20 }}

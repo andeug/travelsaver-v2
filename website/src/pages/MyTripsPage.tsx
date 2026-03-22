@@ -10,6 +10,7 @@ import {
 import { Link } from 'react-router-dom'
 import { bookingsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type TripTab = 'upcoming' | 'past' | 'cancelled'
 
@@ -179,6 +180,7 @@ export function MyTripsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+      <SEOHead title="My Trips | TravelSaver" description="View and manage your upcoming and past travel bookings." />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="animate-pulse space-y-6">
             <div className="h-10 w-48 bg-gray-200 dark:bg-gray-700 rounded" />

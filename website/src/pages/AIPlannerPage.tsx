@@ -4,6 +4,7 @@ import { Send, Sparkles, Save, MapPin, Calendar, DollarSign, Users, Clock, Compa
 import { useMutation } from '@tanstack/react-query'
 import { aiApi } from '../services/api'
 import { Link } from 'react-router-dom'
+import { SEOHead } from '../components/shared/SEOHead'
 
 interface Message {
   id: number
@@ -194,6 +195,7 @@ export function AIPlannerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <SEOHead title="AI Trip Planner | TravelSaver" description="Let AI plan your perfect trip based on your budget, preferences, and travel style." />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex gap-6 h-[calc(100vh-8rem)]">
 

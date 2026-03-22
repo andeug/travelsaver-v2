@@ -4,6 +4,7 @@ import { Tag, Bell, Mail, Filter, MapPin, Star, Flame, ChevronDown, X, Check } f
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { destinationsApi } from '../services/api'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type FilterType = 'all' | 'beach' | 'mountain' | 'city'
 type ContinentFilter = 'all' | 'africa' | 'europe' | 'asia' | 'americas' | 'oceania'
@@ -179,6 +180,7 @@ export function DealsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <SEOHead title="Travel Deals | TravelSaver" description="Find the best travel deals across Africa. Exclusive discounts on flights, hotels, and packages." />
       {/* Flash Sale Banner */}
       <div className="bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

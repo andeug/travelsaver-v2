@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 import { walletApi, searchApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 import { ErrorState } from '../components/shared/EmptyState'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type ModalType = 'topup' | 'send' | 'pay' | null
 type ModalStep = 'form' | 'processing' | 'success' | 'error'
@@ -305,6 +306,7 @@ export function WalletPage() {
   if (hasError && !isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+      <SEOHead title="My Wallet | TravelSaver" description="Manage your TravelSaver wallet — top up, send money, view transactions." />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <ErrorState
             title="Couldn't load wallet"

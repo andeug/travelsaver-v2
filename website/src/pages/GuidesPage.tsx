@@ -5,6 +5,7 @@ import { Star, MapPin, Award, Search, Loader2, Users, Globe, ArrowRight, CheckCi
 import { useQuery } from '@tanstack/react-query'
 import { guidesApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
+import { SEOHead } from '../components/shared/SEOHead'
 
 interface Guide {
   id: string
@@ -40,6 +41,7 @@ interface ReviewStats {
 function RatingDistributionBar({ label, percentage, count }: { label: string; percentage: number; count: number }) {
   return (
     <div className="flex items-center gap-2 text-sm">
+    <SEOHead title="Travel Guides | TravelSaver" description="Browse expert travel guides and local experts across Africa. Book guided tours and experiences." />
       <span className="w-8 text-right font-medium text-gray-600 dark:text-gray-400">{label}</span>
       <Star className="w-3 h-3 text-amber-400 fill-current flex-shrink-0" />
       <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden">

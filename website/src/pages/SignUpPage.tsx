@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, User, ChevronRight, Check, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons'
+import { SEOHead } from '../components/shared/SEOHead'
 
 function getPasswordStrength(password: string): { score: number; label: string; color: string } {
   let score = 0
@@ -142,6 +143,7 @@ export function SignUpPage() {
 
   return (
     <div className="min-h-screen grid md:grid-cols-2 gap-0">
+    <SEOHead title="Create Account | TravelSaver" description="Join TravelSaver — save smart, travel far. Create your free account today." />
       {/* Left Side - Form */}
       <motion.div
         initial={{ opacity: 0, x: -20 }}

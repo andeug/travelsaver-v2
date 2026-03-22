@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { CMSPageRenderer } from '../components/cms/CMSPageRenderer'
+import { SEOHead } from '../components/shared/SEOHead'
 
 const LEGAL_FALLBACKS: Record<string, { title: string; content: string }> = {
   terms: {
@@ -22,6 +23,7 @@ export function LegalPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-gray-900 py-12">
+    <SEOHead title="Legal | TravelSaver" description="TravelSaver legal documents — terms, privacy policy, and cookie policy." />
       <CMSPageRenderer
         slug={slug || 'terms'}
         fallback={

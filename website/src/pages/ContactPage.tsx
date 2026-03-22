@@ -7,6 +7,7 @@ import {
   ChevronDown, ExternalLink, Loader2,
 } from 'lucide-react'
 import { supportApi, publicApi } from '../services/api'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type SubjectOption = 'general' | 'support' | 'partnership' | 'feedback' | 'demo' | 'business'
 
@@ -156,6 +157,7 @@ export function ContactPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <SEOHead title="Contact Us | TravelSaver" description="Get in touch with TravelSaver. Contact us for support, partnerships, or demo requests." />
       {/* Hero */}
       <section className="bg-gradient-brand py-20 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

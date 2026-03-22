@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { destinationsApi } from '../services/api'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { SEOHead } from '../components/shared/SEOHead'
 
 interface CompareDestination {
   id: string
@@ -125,6 +126,7 @@ export function ComparePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <SEOHead title="Compare Destinations | TravelSaver" description="Compare travel destinations side by side — prices, weather, activities, and visa requirements." />
       {/* Header */}
       <div className="bg-gradient-to-r from-teal-600 to-emerald-600 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

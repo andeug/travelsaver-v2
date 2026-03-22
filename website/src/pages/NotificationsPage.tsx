@@ -6,6 +6,7 @@ import {
   Loader2, Inbox, Calendar, AlertCircle, Gift, Shield, TrendingUp,
 } from 'lucide-react'
 import { notificationsApi } from '../services/api'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type NotificationType = 'all' | 'bookings' | 'payments' | 'savings' | 'system'
 
@@ -120,6 +121,7 @@ export function NotificationsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 flex items-center justify-center">
+      <SEOHead title="Notifications | TravelSaver" description="View your TravelSaver notifications and alerts." />
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-4">
           <Loader2 className="w-12 h-12 text-teal-600 animate-spin" />
           <p className="text-gray-600 dark:text-gray-300 text-lg">Loading notifications...</p>

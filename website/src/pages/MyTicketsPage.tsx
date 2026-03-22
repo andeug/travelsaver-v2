@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { supportApi } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
+import { SEOHead } from '../components/shared/SEOHead'
 
 type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
 
@@ -132,6 +133,7 @@ export function MyTicketsPage() {
     const status = STATUS_CONFIG[selectedTicket.status] || STATUS_CONFIG.open
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-gray-900 px-4 py-8">
+      <SEOHead title="Support Tickets | TravelSaver" description="View and manage your support tickets and conversations." />
         <div className="max-w-3xl mx-auto">
           <button onClick={() => setSelectedTicketId(null)} className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-semibold mb-6">
             <ArrowLeft className="w-4 h-4" /> Back to Tickets

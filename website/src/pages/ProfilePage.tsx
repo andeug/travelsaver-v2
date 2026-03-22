@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 import { ErrorState } from '../components/shared/EmptyState'
+import { SEOHead } from '../components/shared/SEOHead'
 
 const tierColors: Record<string, string> = {
   bronze: 'bg-amber-100 text-amber-800 border-amber-300',
@@ -201,6 +202,7 @@ export function ProfilePage() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <SEOHead title="My Profile | TravelSaver" description="Manage your TravelSaver profile, settings, and rewards." />
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Please sign in</h2>
           <p className="text-gray-600 dark:text-gray-300 mb-6">You need to be logged in to view your profile.</p>
