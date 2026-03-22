@@ -7,46 +7,49 @@ export function Footer() {
   const [email, setEmail] = useState('')
   const { addToast } = useToast()
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    try {
+      const { publicApi } = await import('../../services/api')
+      await publicApi.newsletterSubscribe(email, 'footer')
+    } catch { /* non-fatal */ }
     addToast('success', `Successfully subscribed with ${email}!`)
     setEmail('')
   }
 
   const companyLinks = [
     { label: 'About', to: '/about' },
-    { label: 'Careers', href: '#' },
-    { label: 'Press', href: '#' },
-    { label: 'Blog', href: '#' },
-  ]
-
-  const productLinks = [
-    { label: 'Destinations', to: '/destinations' },
-    { label: 'Savings Plans', to: '/savings' },
-    { label: 'Travel Guides', to: '/guides' },
-    { label: 'AI Planner', to: '/ai-planner' },
     { label: 'How It Works', to: '/how-it-works' },
-  ]
-
-  const supportLinks = [
-    { label: 'Help Center', href: '#' },
-    { label: 'Contact Us', to: '/contact' },
-    { label: 'FAQ', href: '#' },
+    { label: 'Destinations', to: '/destinations' },
     { label: 'Community', to: '/community' },
   ]
 
+  const productLinks = [
+    { label: 'Savings Plans', to: '/savings' },
+    { label: 'Travel Guides', to: '/guides' },
+    { label: 'AI Planner', to: '/ai-planner' },
+    { label: 'Deals', to: '/deals' },
+    { label: 'Compare', to: '/compare' },
+  ]
+
+  const supportLinks = [
+    { label: 'Contact Us', to: '/contact' },
+    { label: 'Support Tickets', to: '/my-tickets' },
+    { label: 'Referral Program', to: '/referral' },
+    { label: 'Wishlist', to: '/wishlist' },
+  ]
+
   const legalLinks = [
-    { label: 'Terms of Service', href: '#' },
-    { label: 'Privacy Policy', href: '#' },
-    { label: 'Cookie Policy', href: '#' },
-    { label: 'Disclaimer', href: '#' },
+    { label: 'Terms of Service', to: '/legal/terms' },
+    { label: 'Privacy Policy', to: '/legal/privacy' },
+    { label: 'Cookie Policy', to: '/legal/cookies' },
   ]
 
   const socialLinks = [
-    { icon: Twitter, label: 'Twitter', href: '#' },
-    { icon: Instagram, label: 'Instagram', href: '#' },
-    { icon: Facebook, label: 'Facebook', href: '#' },
-    { icon: Youtube, label: 'YouTube', href: '#' },
+    { icon: Twitter, label: 'Twitter', href: 'https://twitter.com/travelsaver' },
+    { icon: Instagram, label: 'Instagram', href: 'https://instagram.com/travelsaver' },
+    { icon: Facebook, label: 'Facebook', href: 'https://facebook.com/travelsaver' },
+    { icon: Youtube, label: 'YouTube', href: 'https://youtube.com/@travelsaver' },
   ]
 
   return (

@@ -167,9 +167,10 @@ export function DealsPage() {
     })
   }
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (alertEmail.trim()) {
+      try { const { publicApi } = await import('../services/api'); await publicApi.newsletterSubscribe(alertEmail, 'deals') } catch { /* non-fatal */ }
       setAlertSubmitted(true)
       setTimeout(() => setAlertSubmitted(false), 3000)
       setAlertEmail('')
