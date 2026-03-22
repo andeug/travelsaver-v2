@@ -44,7 +44,7 @@ import {
   BarChart2,
 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
-import { adminApi, bookingsApi, supportApi, analyticsApi, destinationsApi } from '../services/api'
+import { adminApi, bookingsApi, supportApi, analyticsApi, destinationsApi, interactionsApi } from '../services/api'
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
@@ -309,6 +309,15 @@ export default function DashboardPage() {
     queryKey: ['health-check'],
     queryFn: () => adminApi.health(),
     refetchInterval: 60_000,
+  })
+
+  const contactsQuery = useQuery({
+    queryKey: ['dashboard-contacts'],
+    queryFn: () => interactionsApi.contactSubmissions({ limit: 5 }),
+  })
+  const subsQuery = useQuery({
+    queryKey: ['dashboard-subscribers'],
+    queryFn: () => interactionsApi.subscribers({ limit: 5 }),
   })
 
   /* ---- Data extraction ---- */
@@ -891,6 +900,63 @@ export default function DashboardPage() {
                       {timeAgo(ticket.created_at ?? '')}
                     </p>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Customer Interactions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Contact Submissions */}
+        <div className="card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Contact Submissions</h3>
+            <button onClick={() => navigate('/interactions')} className="text-sm text-primary-700 hover:text-primary-800 font-medium">View All</button>
+          </div>
+          {(contactsQuery.data?.data?.items || []).length === 0 ? (
+            <p className="text-sm text-secondary-500 py-4 text-center">No contact submissions yet</p>
+          ) : (
+            <div className="space-y-3">
+              {(contactsQuery.data?.data?.items || []).slice(0, 4).map((c: any) => (
+                <div key={c.id} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-secondary-700 rounded-lg">
+                  <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center flex-shrink-0">
+                    <span className="text-xs font-bold text-blue-600">{(c.name || '?').charAt(0).toUpperCase()}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-sm text-secondary-900 dark:text-white truncate">{c.name}</p>
+                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${c.status === 'new' ? 'bg-red-100 text-red-700' : c.status === 'replied' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>{c.status}</span>
+                    </div>
+                    <p className="text-xs text-secondary-500 truncate">{c.subject} — {c.email}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Newsletter Subscribers */}
+        <div className="card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Newsletter Subscribers</h3>
+            <button onClick={() => navigate('/interactions')} className="text-sm text-primary-700 hover:text-primary-800 font-medium">View All</button>
+          </div>
+          <div className="flex items-center gap-4 mb-4">
+            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+              <p className="text-2xl font-bold text-green-700">{(subsQuery.data?.data?.items || []).length}</p>
+              <p className="text-xs text-green-600">Active</p>
+            </div>
+          </div>
+          {(subsQuery.data?.data?.items || []).length === 0 ? (
+            <p className="text-sm text-secondary-500 py-4 text-center">No subscribers yet</p>
+          ) : (
+            <div className="space-y-2">
+              {(subsQuery.data?.data?.items || []).slice(0, 5).map((s: any) => (
+                <div key={s.id} className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-secondary-700 last:border-0">
+                  <p className="text-sm text-secondary-700 dark:text-gray-300">{s.email}</p>
+                  <p className="text-xs text-secondary-400">{s.source}</p>
                 </div>
               ))}
             </div>

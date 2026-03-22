@@ -674,7 +674,7 @@ export default function HomeScreen() {
             </View>
           ) : (
             transactions.map((tx: any) => (
-              <View key={tx.id} style={[styles.transactionRow, { borderBottomColor: theme.border }]}>
+              <TouchableOpacity key={tx.id} style={[styles.transactionRow, { borderBottomColor: theme.border }]} onPress={() => router.push('/wallet/history')} activeOpacity={0.7}>
                 <MaterialCommunityIcons
                   name={getTxIcon(tx)}
                   size={24}
@@ -687,7 +687,7 @@ export default function HomeScreen() {
                 <Text style={[styles.txAmount, { color: isTxIncome(tx) ? COLORS.success : COLORS.error }]}>
                   {isTxIncome(tx) ? '+' : '-'}{walletCurrency} {Math.abs(tx.amount || 0).toLocaleString()}
                 </Text>
-              </View>
+              </TouchableOpacity>
             ))
           )}
         </View>
