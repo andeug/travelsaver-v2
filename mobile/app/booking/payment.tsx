@@ -170,7 +170,7 @@ export default function PaymentScreen() {
           pathname: '/booking/confirmation',
           params: {
             booking_id: retryBookingId,
-            booking_reference: `TS-${Date.now().toString(36).toUpperCase()}`,
+            booking_reference: params.booking_reference || retryBookingId,
             destination_name: params.destination_name,
             hotel_name: params.hotel_name,
             room_type_name: params.room_type_name,
@@ -534,7 +534,7 @@ export default function PaymentScreen() {
                     pathname: '/booking/confirmation',
                     params: {
                       booking_id: retryBookingId,
-                      booking_reference: `TS-${Date.now().toString(36).toUpperCase()}`,
+                      booking_reference: params.booking_reference || retryBookingId,
                       destination_name: params.destination_name,
                       hotel_name: params.hotel_name,
                       room_type_name: params.room_type_name,
