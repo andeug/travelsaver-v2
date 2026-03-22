@@ -25,6 +25,17 @@ from app.api.v1.utils import to_dict
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
+def _normalize_notification(notif) -> dict:
+    """Convert notification model to frontend-friendly dict."""
+    d = to_dict(notif)
+    # Map backend field names to what mobile/website expect
+    d["read"] = d.pop("is_read", False)
+    d["body"] = d.get("message", "")
+    d["type"] = d.pop("notification_type", "system")
+    d["data"] = {}  # Extend if metadata_json is added later
+    return d
+
+
 # Request/Response Schemas
 class NotificationCreate(BaseModel):
     title: str
@@ -38,13 +49,26 @@ class NotificationResponse(BaseModel):
     user_id: UUID
     title: str
     message: str
-    notification_type: str
-    is_read: bool
-    action_url: Optional[str]
+    body: str = ""
+    notification_type: str = "system"
+    type: str = "system"
+    is_read: bool = False
+    read: bool = False
+    action_url: Optional[str] = None
+    data: dict = {}
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+    def model_post_init(self, __context):
+        # Sync aliased fields
+        if not self.body:
+            self.body = self.message
+        if not self.type or self.type == "system":
+            self.type = self.notification_type
+        if not self.read:
+            self.read = self.is_read
 
 
 class PaginatedResponse(BaseModel):
@@ -108,7 +132,7 @@ async def list_notifications(
         skip=skip,
         limit=limit,
     )
-    return {"total": total, "skip": skip, "limit": limit, "items": [to_dict(n) for n in notifications]}
+    return {"total": total, "skip": skip, "limit": limit, "items": [_normalize_notification(n) for n in notifications]}
 
 
 @router.get("/stats", response_model=NotificationStatsResponse)
