@@ -144,11 +144,14 @@ function UserHoverCard({ user, onView }: { user: any; onView: () => void }) {
             {user.role ? formatRole(user.role) : '-'}
           </span>
         </div>
-        <div>
+        <div className="flex items-center gap-1">
           <span className="text-secondary-500 dark:text-gray-400">Status:</span>
           <span className={`ml-1 font-medium ${user.is_active ? 'text-green-600' : 'text-red-500'}`}>
             {user.is_active ? 'Active' : 'Inactive'}
           </span>
+          {user.is_verified === false && (
+            <span className="ml-1 text-amber-500 text-[10px] font-semibold" title="Email not verified">Unverified</span>
+          )}
         </div>
         <div>
           <span className="text-secondary-500 dark:text-gray-400">Joined:</span>

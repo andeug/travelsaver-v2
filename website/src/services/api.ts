@@ -222,6 +222,12 @@ export const rewardsApi = {
   balance: () => api.get('/rewards/balance'),
 }
 
+// Preferences
+export const preferencesApi = {
+  get: () => api.get('/users/preferences'),
+  update: (data: any) => api.put('/users/preferences', data),
+}
+
 // Notifications
 export const notificationsApi = {
   list: (params?: any) => api.get('/notifications', { params }),

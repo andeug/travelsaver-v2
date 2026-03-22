@@ -152,6 +152,28 @@ export default function ChangePasswordScreen() {
           </Text>
         </View>
 
+        {/* Password Requirements (always visible) */}
+        <View style={[styles.requirementsSection, { backgroundColor: theme.background, marginTop: 16 }]}>
+          <Text style={styles.requirementsTitle}>Password Requirements</Text>
+          {requirements.map((req) => (
+            <View key={req.label} style={styles.requirementRow}>
+              <MaterialCommunityIcons
+                name={req.met ? 'check-circle' : 'circle-outline'}
+                size={18}
+                color={req.met ? COLORS.success : COLORS.gray400}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  req.met && styles.requirementTextMet,
+                ]}
+              >
+                {req.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+
         {/* Current Password */}
         <Text style={[styles.label, { color: theme.textSecondary }]}>Current Password</Text>
         <View style={[styles.passwordContainer, { backgroundColor: theme.background, borderColor: theme.border }]}>
@@ -222,29 +244,8 @@ export default function ChangePasswordScreen() {
           </View>
         )}
 
-        {/* Password Requirements */}
-        {newPassword.length > 0 && (
-          <View style={[styles.requirementsSection, { backgroundColor: theme.background }]}>
-            <Text style={styles.requirementsTitle}>Password Requirements</Text>
-            {requirements.map((req) => (
-              <View key={req.label} style={styles.requirementRow}>
-                <MaterialCommunityIcons
-                  name={req.met ? 'check-circle' : 'circle-outline'}
-                  size={18}
-                  color={req.met ? COLORS.success : COLORS.gray400}
-                />
-                <Text
-                  style={[
-                    styles.requirementText,
-                    req.met && styles.requirementTextMet,
-                  ]}
-                >
-                  {req.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
+        {/* Password Requirements (inline, shown only when typing) */}
+        {/* Requirements are always visible at the top of the form */}
 
         {/* Confirm New Password */}
         <Text style={[styles.label, { color: theme.textSecondary }]}>Confirm New Password</Text>

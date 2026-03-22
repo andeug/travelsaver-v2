@@ -128,8 +128,21 @@ _DEFAULT_PREFERENCES = {
 
 # Endpoints
 @router.get("/me")
-async def get_my_profile(current_user: User = Depends(get_current_user)):
+async def get_my_profile(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Get current user's profile."""
+    # Ensure profile exists
+    if not current_user.profile:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+        await db.commit()
+        # Re-query with eager loading
+        stmt = select(User).options(selectinload(User.profile)).where(User.id == current_user.id)
+        result = await db.execute(stmt)
+        current_user = result.scalars().first()
+
     d = to_dict(current_user)
     d["profile"] = to_dict(current_user.profile) if current_user.profile else None
     return d
@@ -236,14 +249,20 @@ async def update_my_profile(
     """Update current user's profile."""
     update_data = update.model_dump(exclude_unset=True)
 
-    # Handle full_name: update User model's first_name / last_name
+    # Handle full_name: validate and update User model's first_name / last_name
     full_name = update_data.pop("full_name", None)
-    if full_name:
-        parts = full_name.strip().split(" ", 1)
+    if full_name is not None:
+        stripped = full_name.strip()
+        if not stripped:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="full_name must not be empty or whitespace only",
+            )
+        parts = stripped.split(" ", 1)
         current_user.first_name = parts[0]
         current_user.last_name = parts[1] if len(parts) > 1 else ""
 
-    # Update user profile
+    # Update user profile — create if it doesn't exist
     profile = current_user.profile
     if not profile:
         profile = UserProfile(user_id=current_user.id)
@@ -252,6 +271,17 @@ async def update_my_profile(
     for field, value in update_data.items():
         if hasattr(profile, field):
             setattr(profile, field, value)
+
+    # Log the profile update activity
+    updated_fields = list(update.model_dump(exclude_unset=True).keys())
+    activity = ActivityLog(
+        user_id=current_user.id,
+        action="profile_update",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        details=f"Updated fields: {', '.join(updated_fields)}",
+    )
+    db.add(activity)
 
     await db.commit()
 

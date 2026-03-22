@@ -101,6 +101,7 @@ export default function SettingsScreen() {
   // Loading
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [clearingCache, setClearingCache] = useState(false);
+  const [savedIndicator, setSavedIndicator] = useState(false);
 
   // ── Load persisted settings ─────────────────────────────────────────
 
@@ -141,23 +142,70 @@ export default function SettingsScreen() {
 
   // ── Persist helpers ─────────────────────────────────────────────────
 
+  const showSavedToast = useCallback(() => {
+    setSavedIndicator(true);
+    setTimeout(() => setSavedIndicator(false), 1500);
+  }, []);
+
+  const syncPreferencesToBackend = useCallback(async (overrides: Record<string, any> = {}) => {
+    try {
+      const currentPrefs = {
+        notifications,
+        notification_email: notificationEmail,
+        notification_sms: notificationSms,
+        notification_push: notificationPush,
+        dark_mode: darkMode,
+        biometric,
+        language,
+        currency,
+        ...overrides,
+      };
+      await ApiClient.put('/users/preferences', currentPrefs);
+    } catch (err) {
+      console.error('Failed to sync preferences to backend:', err);
+    }
+  }, [notifications, notificationEmail, notificationSms, notificationPush, darkMode, biometric, language, currency]);
+
   const toggleSetting = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
     setter(value);
     try {
       await StorageService.setSecure(key, String(value));
+      // Map storage key to backend field name
+      const fieldMap: Record<string, string> = {
+        [SETTINGS_KEYS.NOTIFICATIONS]: 'notifications',
+        [SETTINGS_KEYS.NOTIFICATION_EMAIL]: 'notification_email',
+        [SETTINGS_KEYS.NOTIFICATION_SMS]: 'notification_sms',
+        [SETTINGS_KEYS.NOTIFICATION_PUSH]: 'notification_push',
+        [SETTINGS_KEYS.DARK_MODE]: 'dark_mode',
+        [SETTINGS_KEYS.BIOMETRIC]: 'biometric',
+      };
+      const field = fieldMap[key];
+      if (field) {
+        syncPreferencesToBackend({ [field]: value });
+      }
+      showSavedToast();
     } catch (err) {
       console.error(`Failed to save setting ${key}:`, err);
       setter(!value); // Revert on failure
     }
-  }, []);
+  }, [syncPreferencesToBackend, showSavedToast]);
 
   const saveSetting = useCallback(async (key: string, value: string) => {
     try {
       await StorageService.setSecure(key, value);
+      const fieldMap: Record<string, string> = {
+        [SETTINGS_KEYS.LANGUAGE]: 'language',
+        [SETTINGS_KEYS.CURRENCY]: 'currency',
+      };
+      const field = fieldMap[key];
+      if (field) {
+        syncPreferencesToBackend({ [field]: value });
+      }
+      showSavedToast();
     } catch (err) {
       console.error(`Failed to save setting ${key}:`, err);
     }
-  }, []);
+  }, [syncPreferencesToBackend, showSavedToast]);
 
   // ── Handlers ────────────────────────────────────────────────────────
 
@@ -802,6 +850,14 @@ export default function SettingsScreen() {
         </View>
       </Modal>
 
+      {/* ── Saved Toast ──────────────────────────────────────────────── */}
+      {savedIndicator && (
+        <View style={styles.savedToast}>
+          <MaterialCommunityIcons name="check-circle" size={18} color={COLORS.white} />
+          <Text style={styles.savedToastText}>Saved</Text>
+        </View>
+      )}
+
       {/* ── Currency Picker Modal ──────────────────────────────────────── */}
       <Modal
         visible={showCurrencyPicker}
@@ -1012,5 +1068,35 @@ const styles = StyleSheet.create({
   pickerTextActive: {
     color: COLORS.primary,
     fontWeight: '700',
+  },
+  // Saved toast
+  savedToast: {
+    position: 'absolute',
+    top: 16,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.success,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    zIndex: 999,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  savedToastText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -9,7 +9,7 @@ import {
   Smartphone,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi } from '../services/api'
+import { authApi, walletApi, bookingsApi, savingsApi, rewardsApi, preferencesApi } from '../services/api'
 import { Breadcrumbs } from '../components/shared/Breadcrumbs'
 import { ErrorState } from '../components/shared/EmptyState'
 import { SEOHead } from '../components/shared/SEOHead'
@@ -105,6 +105,62 @@ export function ProfilePage() {
     enabled: isAuthenticated,
   })
 
+  // Notification preferences
+  const notificationKeys = [
+    'trip_reminders',
+    'savings_updates',
+    'special_offers',
+    'account_security',
+    'wallet_activity',
+    'community_updates',
+  ] as const
+
+  const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean>>({
+    trip_reminders: true,
+    savings_updates: true,
+    special_offers: true,
+    account_security: true,
+    wallet_activity: false,
+    community_updates: false,
+  })
+  const [notifSaveSuccess, setNotifSaveSuccess] = useState(false)
+
+  const { data: prefsData } = useQuery({
+    queryKey: ['user-preferences'],
+    queryFn: () => preferencesApi.get(),
+    enabled: isAuthenticated,
+  })
+
+  useEffect(() => {
+    const prefs = prefsData?.data?.notifications || prefsData?.data
+    if (prefs && typeof prefs === 'object') {
+      setNotifPrefs((prev) => ({
+        ...prev,
+        ...Object.fromEntries(
+          notificationKeys.filter((k) => k in prefs).map((k) => [k, !!prefs[k]])
+        ),
+      }))
+    }
+  }, [prefsData])
+
+  const savePreferencesMutation = useMutation({
+    mutationFn: (data: Record<string, boolean>) =>
+      preferencesApi.update({ notifications: data }),
+    onSuccess: () => {
+      setNotifSaveSuccess(true)
+      queryClient.invalidateQueries({ queryKey: ['user-preferences'] })
+      setTimeout(() => setNotifSaveSuccess(false), 3000)
+    },
+  })
+
+  // Initialize phone from dashboard data when it loads
+  useEffect(() => {
+    const phone = dash?.user?.phone || dash?.profile?.phone
+    if (phone) {
+      setEditForm((prev) => ({ ...prev, phone }))
+    }
+  }, [dash])
+
   const profileLoading = walletLoading || bookingsLoading || savingsLoading || rewardsLoading || txLoading
   const profileError = walletError && bookingsError && rewardsError
 
@@ -180,14 +236,8 @@ export function ProfilePage() {
       if (codes.length > 0) {
         setTwoFABackupCodes(codes)
         setShowBackupCodes(true)
-        // Don't auto-close the modal — user must dismiss after saving codes
-      } else {
-        setTimeout(() => {
-          setTwoFAModalOpen(false)
-          setTwoFAQrUrl(null)
-          setTwoFASecret(null)
-        }, 2000)
       }
+      // Never auto-close — user must dismiss the modal manually
     },
     onError: (error: any) => {
       setTwoFAError(error?.response?.data?.detail || 'Invalid code. Please try again.')
@@ -225,10 +275,21 @@ export function ProfilePage() {
 
   const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'User'
 
+  const passwordStrengthErrors = (pw: string): string[] => {
+    const errors: string[] = []
+    if (pw.length < 8) errors.push('At least 8 characters')
+    if (!/[A-Z]/.test(pw)) errors.push('At least one uppercase letter')
+    if (!/[a-z]/.test(pw)) errors.push('At least one lowercase letter')
+    if (!/\d/.test(pw)) errors.push('At least one digit')
+    return errors
+  }
+
+  const pwErrors = passwordStrengthErrors(passwordForm.new_password)
+
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (passwordForm.new_password !== passwordForm.confirm_password) return
-    if (passwordForm.new_password.length < 8) return
+    if (pwErrors.length > 0) return
     changePasswordMutation.mutate({
       old_password: passwordForm.old_password,
       new_password: passwordForm.new_password,
@@ -727,6 +788,20 @@ export function ProfilePage() {
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
+                    {passwordForm.new_password && pwErrors.length > 0 && (
+                      <ul className="mt-2 space-y-1">
+                        {pwErrors.map((err) => (
+                          <li key={err} className="text-red-500 text-xs flex items-center gap-1">
+                            <X className="w-3 h-3 flex-shrink-0" /> {err}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {passwordForm.new_password && pwErrors.length === 0 && (
+                      <p className="text-emerald-600 text-xs mt-2 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Password meets all requirements
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Confirm New Password</label>
@@ -747,6 +822,7 @@ export function ProfilePage() {
                       changePasswordMutation.isPending ||
                       !passwordForm.old_password ||
                       !passwordForm.new_password ||
+                      pwErrors.length > 0 ||
                       passwordForm.new_password !== passwordForm.confirm_password
                     }
                     className="btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
@@ -910,6 +986,13 @@ export function ProfilePage() {
           {activeTab === 'notifications' && (
             <div className="card p-6">
               <h2 className="text-xl font-bold mb-6 dark:text-white">Notification Preferences</h2>
+
+              {savePreferencesMutation.isError && (
+                <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                  {(savePreferencesMutation.error as any)?.response?.data?.detail || 'Failed to save preferences.'}
+                </div>
+              )}
+
               <div className="space-y-4">
                 {[
                   { title: 'Trip Reminders', description: 'Notifications about upcoming trips and check-in dates' },
@@ -918,22 +1001,41 @@ export function ProfilePage() {
                   { title: 'Account Security', description: 'Login alerts, password changes, and security notifications' },
                   { title: 'Wallet Activity', description: 'Top-ups, payments, transfers, and balance changes' },
                   { title: 'Community Updates', description: 'New posts, comments, and activity from travelers you follow' },
-                ].map((item, index) => (
-                  <label key={index} className="flex items-center justify-between p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
-                    <div>
-                      <p className="font-semibold text-sm dark:text-white">{item.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.description}</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      defaultChecked={index < 4}
-                      className="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500"
-                    />
-                  </label>
-                ))}
+                ].map((item) => {
+                  const key = item.title.toLowerCase().replace(/\s+/g, '_')
+                  return (
+                    <label key={key} className="flex items-center justify-between p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:border-teal-300 transition-colors">
+                      <div>
+                        <p className="font-semibold text-sm dark:text-white">{item.title}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.description}</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[key] ?? true}
+                        onChange={(e) => setNotifPrefs((prev) => ({ ...prev, [key]: e.target.checked }))}
+                        className="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500"
+                      />
+                    </label>
+                  )
+                })}
               </div>
-              <div className="mt-6">
-                <button className="btn-primary text-sm">Save Preferences</button>
+              <div className="mt-6 flex items-center gap-3">
+                <button
+                  onClick={() => savePreferencesMutation.mutate(notifPrefs)}
+                  disabled={savePreferencesMutation.isPending}
+                  className="btn-primary text-sm flex items-center gap-2 disabled:opacity-50"
+                >
+                  {savePreferencesMutation.isPending ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                  ) : (
+                    'Save Preferences'
+                  )}
+                </button>
+                {notifSaveSuccess && (
+                  <span className="text-emerald-600 text-sm font-semibold flex items-center gap-1">
+                    <Check className="w-4 h-4" /> Saved
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -1047,6 +1149,19 @@ export function ProfilePage() {
                       I&apos;ve saved my codes
                     </button>
                   </div>
+                )}
+
+                {!showBackupCodes && (
+                  <button
+                    onClick={() => {
+                      setTwoFAModalOpen(false)
+                      setTwoFAQrUrl(null)
+                      setTwoFASecret(null)
+                    }}
+                    className="w-full mt-4 btn-primary text-sm"
+                  >
+                    Done
+                  </button>
                 )}
               </div>
             ) : (

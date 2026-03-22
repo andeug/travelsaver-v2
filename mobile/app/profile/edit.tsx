@@ -212,13 +212,21 @@ export default function EditProfileScreen() {
         const avatarUrl = data.data?.avatar_url || data.avatar_url || asset.uri;
         updateField('avatar', avatarUrl);
       } else {
-        // Still show local preview even if upload fails
+        // Show local preview but warn user about the failed upload
         updateField('avatar', asset.uri);
+        Alert.alert(
+          'Upload Failed',
+          'Your photo could not be uploaded to the server. It will be shown locally but may not persist. Please try again later.'
+        );
       }
     } catch (error) {
       console.error('Avatar upload error:', error);
-      // Show local preview
+      // Show local preview but warn user about the failed upload
       updateField('avatar', asset.uri);
+      Alert.alert(
+        'Upload Failed',
+        'Your photo could not be uploaded to the server. It will be shown locally but may not persist. Please try again later.'
+      );
     } finally {
       setAvatarUploading(false);
     }
@@ -295,7 +303,7 @@ export default function EditProfileScreen() {
         nationality: form.nationality,
         passport_number: form.passportNumber,
         date_of_birth: form.dateOfBirth?.toISOString().split('T')[0] || null,
-        travel_preferences: JSON.stringify(form.travelPreferences),
+        travel_preferences: form.travelPreferences,
       };
 
       if (form.avatar) {

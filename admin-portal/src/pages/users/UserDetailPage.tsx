@@ -34,6 +34,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { format, formatDistanceToNow } from 'date-fns'
 import { usersApi, bookingsApi, walletApi, savingsApi, supportApi, communicationsApi } from '../../services/api'
 import { useSuperUser } from '../../contexts/SuperUserContext'
+import { useAuth } from '../../contexts/AuthContext'
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -172,6 +173,14 @@ export default function UserDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { canEnableSuperUser } = useSuperUser()
+  const { user: currentUser } = useAuth()
+
+  // Role hierarchy: super_admin can assign any role, admin can assign non-admin roles
+  const assignableRoles = ROLES.filter((r) => {
+    if (currentUser?.role === 'super_admin') return true
+    // Admins can't assign super_admin or admin roles
+    return r !== 'super_admin' && r !== 'admin'
+  })
   const [activeTab, setActiveTab] = useState<Tab>('Overview')
   const [showRoleModal, setShowRoleModal] = useState(false)
   const [newRole, setNewRole] = useState('')
@@ -1054,7 +1063,7 @@ export default function UserDetailPage() {
               onChange={(e) => setNewRole(e.target.value)}
               className="input-field mb-4"
             >
-              {ROLES.map((r) => (
+              {assignableRoles.map((r) => (
                 <option key={r} value={r}>{formatRole(r)}</option>
               ))}
             </select>
