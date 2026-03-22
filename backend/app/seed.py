@@ -1092,6 +1092,8 @@ async def seed_database(session: AsyncSession):
         ("how-it-works", "How It Works", True),
         ("contact", "Contact Us", True),
         ("terms", "Terms & Conditions", True),
+        ("privacy", "Privacy Policy", True),
+        ("cookies", "Cookie Policy", True),
     ]
     # Sections for each page (matching the actual website design)
     page_sections = {
@@ -1115,7 +1117,16 @@ async def seed_database(session: AsyncSession):
             ("info", "Contact Us", "text", "Have questions? We're here to help!\n\nEmail: support@travelsaver.com\nPhone: +254 700 123 456\nOffice: Westlands, Nairobi, Kenya\n\nBusiness Hours: Mon-Fri 8am-6pm EAT", 0),
         ],
         "terms": [
-            ("terms", "Terms & Conditions", "text", "By using TravelSaver, you agree to these terms. TravelSaver provides travel savings, booking, and community services. All financial transactions are processed securely through licensed payment providers.", 0),
+            ("terms", "Terms & Conditions", "hero", "TravelSaver Terms of Service", 0),
+            ("agreement", "Agreement", "text", "By using TravelSaver, you agree to these terms. TravelSaver provides travel savings, booking, and community services.\n\nAll financial transactions are processed securely through licensed payment providers including M-Pesa, Stripe, and PayPal.\n\nUser accounts are subject to verification. Savings goals are non-binding — you can withdraw funds at any time.\n\nBooking cancellation policies vary by provider. Check individual booking terms before confirming.", 1),
+        ],
+        "privacy": [
+            ("privacy", "Privacy Policy", "hero", "Your Privacy Matters to Us", 0),
+            ("data", "Data We Collect", "text", "TravelSaver collects information you provide directly: name, email, phone number, and payment details for bookings.\n\nWe also collect usage data to improve our services: pages visited, features used, and device information.\n\nYour financial data is encrypted and processed through licensed payment providers. We never store full card numbers.\n\nYou can request a copy of your data or deletion of your account at any time by contacting support@travelsaver.com.", 1),
+        ],
+        "cookies": [
+            ("cookies", "Cookie Policy", "hero", "How We Use Cookies", 0),
+            ("types", "Cookie Types", "text", "Essential cookies: Required for login, payments, and basic functionality. Cannot be disabled.\n\nAnalytics cookies: Help us understand how you use TravelSaver so we can improve. Optional.\n\nPreference cookies: Remember your settings like language, currency, and theme. Optional.\n\nYou can manage cookies in your browser settings. Disabling essential cookies may prevent some features from working.", 1),
         ],
     }
 
