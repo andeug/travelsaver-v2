@@ -123,6 +123,7 @@ export const supportApi = {
   tickets: (params?: Record<string, any>) => api.get('/support/tickets', { params }),
   getTicket: (id: string) => api.get(`/support/tickets/${id}`),
   updateTicket: (id: string, data: any) => api.put(`/support/tickets/${id}`, data),
+  createTicket: (data: any) => api.post('/support/tickets', data),
   assignTicket: (id: string, agentId: string) => api.put(`/support/tickets/${id}`, { assigned_to: agentId, status: 'in_progress' }),
   addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
   getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
