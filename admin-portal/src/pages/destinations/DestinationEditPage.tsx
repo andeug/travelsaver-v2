@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -27,9 +27,34 @@ export default function DestinationEditPage() {
 
   // Image URLs
   const [newImageUrl, setNewImageUrl] = useState('')
+  const [imageUrlError, setImageUrlError] = useState('')
 
   // Visa requirements
   const [newVisaReq, setNewVisaReq] = useState('')
+
+  // Warn user about unsaved changes when navigating away
+  const hasUnsavedChanges = useCallback(() => {
+    if (!destination || !isEditing) return false
+    const keys = Object.keys(formData)
+    return keys.some((key) => {
+      const current = formData[key]
+      const original = destination[key]
+      if (Array.isArray(current)) {
+        return JSON.stringify(current) !== JSON.stringify(original ?? [])
+      }
+      return current !== (original ?? '')
+    })
+  }, [formData, destination, isEditing])
+
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges()) {
+        e.preventDefault()
+      }
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [hasUnsavedChanges])
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['destination', id],
@@ -103,10 +128,16 @@ export default function DestinationEditPage() {
   }
 
   const addImage = () => {
-    if (!newImageUrl.trim()) return
+    const url = newImageUrl.trim()
+    if (!url) return
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      setImageUrlError('Image URL must start with http:// or https://')
+      return
+    }
+    setImageUrlError('')
     setFormData({
       ...formData,
-      images: [...(formData.images || []), newImageUrl.trim()],
+      images: [...(formData.images || []), url],
     })
     setNewImageUrl('')
   }
@@ -446,24 +477,32 @@ export default function DestinationEditPage() {
               )}
             </div>
             {isEditing && (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="Enter image URL..."
-                  className="input-field flex-1"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      addImage()
-                    }
-                  }}
-                />
-                <button onClick={addImage} className="btn-secondary flex items-center gap-2">
-                  <Plus size={16} />
-                  Add
-                </button>
+              <div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newImageUrl}
+                    onChange={(e) => {
+                      setNewImageUrl(e.target.value)
+                      if (imageUrlError) setImageUrlError('')
+                    }}
+                    placeholder="Enter image URL (https://...)..."
+                    className={`input-field flex-1 ${imageUrlError ? 'border-red-500 dark:border-red-500' : ''}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addImage()
+                      }
+                    }}
+                  />
+                  <button onClick={addImage} className="btn-secondary flex items-center gap-2">
+                    <Plus size={16} />
+                    Add
+                  </button>
+                </div>
+                {imageUrlError && (
+                  <p className="text-red-500 text-xs mt-1">{imageUrlError}</p>
+                )}
               </div>
             )}
           </div>

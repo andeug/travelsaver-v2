@@ -37,7 +37,7 @@ export function Header() {
 
   const { data: notifCountData } = useQuery({
     queryKey: ['notif-count'],
-    queryFn: () => notificationsApi.stats(),
+    queryFn: () => notificationsApi.unreadCount(),
     enabled: isAuthenticated,
     refetchInterval: 30000,
   })

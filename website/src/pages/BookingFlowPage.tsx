@@ -54,7 +54,7 @@ const BOOKING_TYPES = [
 export function BookingFlowPage() {
   const [searchParams] = useSearchParams()
   const location = useLocation()
-  const routeState = location.state as any
+  const routeState = location.state as Record<string, string | undefined> | null
 
   const destinationId = searchParams.get('destination') || routeState?.destinationId || ''
 
@@ -75,6 +75,7 @@ export function BookingFlowPage() {
   const [currentStep, setCurrentStep] = useState(1)
   const [bookingRef, setBookingRef] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
+  const [paymentError, setPaymentError] = useState('')
 
   const [booking, setBooking] = useState<BookingState>({
     destinationId,
@@ -125,17 +126,17 @@ export function BookingFlowPage() {
   const apiHotels = hotelsData?.data?.items || []
 
   // Use API hotels if available, otherwise generate from destination price
-  const hotels = apiHotels.length > 0
-    ? apiHotels.map((h: any, i: number) => ({
+  const hotels: { id: number; name: string; stars: number; rating: number; reviews: number; price: number; image: string; amenities: string[]; description: string }[] = apiHotels.length > 0
+    ? apiHotels.map((h: Record<string, unknown>, i: number) => ({
         id: i + 1,
-        name: h.name,
-        stars: h.stars || 4,
-        rating: h.rating || 4.5,
-        reviews: h.reviews || 0,
-        price: h.price || Math.round(basePrice * 0.12),
-        image: h.image || `https://picsum.photos/id/${164 + i * 13}/500/300`,
-        amenities: Array.isArray(h.amenities) ? h.amenities : ['Free WiFi', 'Breakfast'],
-        description: h.description || '',
+        name: h.name as string,
+        stars: (h.stars as number) || 4,
+        rating: (h.rating as number) || 4.5,
+        reviews: (h.reviews as number) || 0,
+        price: (h.price as number) || Math.round(basePrice * 0.12),
+        image: (h.image as string) || `https://picsum.photos/id/${164 + i * 13}/500/300`,
+        amenities: Array.isArray(h.amenities) ? (h.amenities as string[]) : ['Free WiFi', 'Breakfast'],
+        description: (h.description as string) || '',
       }))
     : [
         { id: 1, name: `${booking.destinationName || 'Destination'} Grand Resort`, stars: 5, rating: 4.9, reviews: 324, price: Math.round(basePrice * 0.2), image: 'https://picsum.photos/id/164/500/300', amenities: ['Free WiFi', 'Breakfast Included', 'Pool & Spa', 'Gym', 'Room Service'], description: 'Luxury beachfront resort.' },
@@ -147,7 +148,7 @@ export function BookingFlowPage() {
     ? Math.max(1, Math.ceil((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000))
     : 1
 
-  const selectedHotel = booking.selectedHotel ? hotels.find(h => h.id === booking.selectedHotel) : null
+  const selectedHotel = booking.selectedHotel ? hotels.find((h: any) => h.id === booking.selectedHotel) : null
   const hotelTotal = selectedHotel ? selectedHotel.price * nights : 0
   const serviceFee = Math.round(hotelTotal * 0.05)
   const taxes = Math.round(hotelTotal * 0.16)
@@ -160,20 +161,56 @@ export function BookingFlowPage() {
   const totalPrice = subtotal - discount - walletDeduction
 
   const createBooking = useMutation({
-    mutationFn: (data: any) => bookingsApi.create(data),
+    mutationFn: (data: Record<string, unknown>) => bookingsApi.create(data),
     onSuccess: (res) => {
       const ref = res.data?.booking_reference || res.data?.id || `TS-${Date.now().toString(36).toUpperCase()}`
       setBookingRef(ref)
+      setPaymentError('')
       setCurrentStep(6)
       setIsProcessing(false)
     },
-    onError: () => {
+    onError: (error: Error & { response?: { data?: { detail?: string } } }) => {
       setIsProcessing(false)
+      setPaymentError(
+        error.response?.data?.detail || error.message || 'Payment failed. Please try again.'
+      )
     },
   })
 
   const handlePayNow = () => {
     if (!booking.agreedTerms) return
+    setPaymentError('')
+
+    // Validate dates
+    if (!booking.checkIn || !booking.checkOut) {
+      setPaymentError('Please select check-in and check-out dates.')
+      return
+    }
+    if (new Date(booking.checkOut) <= new Date(booking.checkIn)) {
+      setPaymentError('Check-out date must be after check-in date.')
+      return
+    }
+    if (booking.travelers < 1) {
+      setPaymentError('At least one traveler is required.')
+      return
+    }
+
+    // Validate payment method fields
+    if (booking.paymentMethod === 'mpesa' && booking.mpesaPhone.length < 9) {
+      setPaymentError('Please enter a valid M-Pesa phone number.')
+      return
+    }
+    if (booking.paymentMethod === 'card') {
+      if (!booking.cardName.trim()) { setPaymentError('Please enter the cardholder name.'); return }
+      if (booking.cardNumber.replace(/\s/g, '').length < 16) { setPaymentError('Please enter a valid card number.'); return }
+      if (booking.cardExpiry.length < 5) { setPaymentError('Please enter a valid expiry date.'); return }
+      if (booking.cardCvc.length < 3) { setPaymentError('Please enter a valid CVC.'); return }
+    }
+    if (booking.paymentMethod === 'wallet' && walletBalance < totalPrice) {
+      setPaymentError('Insufficient wallet balance. Please top up or select a different payment method.')
+      return
+    }
+
     setIsProcessing(true)
 
     setTimeout(() => {
@@ -205,7 +242,7 @@ export function BookingFlowPage() {
   const canProceed = () => {
     switch (currentStep) {
       case 1:
-        return booking.checkIn && booking.checkOut && booking.travelers > 0
+        return booking.checkIn && booking.checkOut && booking.travelers > 0 && new Date(booking.checkOut) > new Date(booking.checkIn)
       case 2:
         return booking.selectedHotel !== null
       case 3:
@@ -438,7 +475,7 @@ export function BookingFlowPage() {
               </div>
 
               <div className="space-y-6">
-                {hotels.map((hotel) => (
+                {hotels.map((hotel: any) => (
                   <motion.div
                     key={hotel.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -476,7 +513,7 @@ export function BookingFlowPage() {
                         </div>
                         <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">{hotel.description}</p>
                         <div className="flex flex-wrap gap-2 mb-4">
-                          {hotel.amenities.map((amenity) => (
+                          {hotel.amenities.map((amenity: string) => (
                             <span key={amenity} className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 dark:bg-gray-800 rounded-full text-xs font-medium text-gray-700 dark:text-gray-200">
                               {amenity.includes('WiFi') && <Wifi className="w-3 h-3" />}
                               {amenity.includes('Breakfast') && <Coffee className="w-3 h-3" />}
@@ -1084,9 +1121,9 @@ export function BookingFlowPage() {
                   </div>
 
                   {/* Error */}
-                  {createBooking.isError && (
+                  {(paymentError || createBooking.isError) && (
                     <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                      {(createBooking.error as any)?.response?.data?.detail || 'Payment failed. Please try again.'}
+                      {paymentError || 'Payment failed. Please try again.'}
                     </div>
                   )}
 

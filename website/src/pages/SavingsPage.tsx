@@ -97,12 +97,12 @@ export function SavingsPage() {
     : []
 
   const createGoalMutation = useMutation({
-    mutationFn: (data: { name: string; description: string; target_amount: number; deadline: string; auto_save?: boolean; auto_save_amount?: number }) =>
+    mutationFn: (data: { name: string; description: string; target_amount: number; target_date?: string; auto_save_enabled?: boolean; auto_save_amount?: number; auto_save_frequency?: string }) =>
       savingsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['savings'] })
       setShowNewGoal(false)
-      setNewGoalForm({ name: '', description: '', target_amount: '', deadline: '', auto_save: false, auto_save_amount: '' })
+      setNewGoalForm({ name: '', description: '', target_amount: '', deadline: '', auto_save: false, auto_save_amount: '', auto_save_frequency: 'monthly' })
     },
   })
 
@@ -115,6 +115,9 @@ export function SavingsPage() {
       setShowDeposit(null)
       setDepositAmount(500)
     },
+    onError: () => {
+      // Error is displayed inline via depositMutation.isError
+    },
   })
 
   const withdrawMutation = useMutation({
@@ -125,6 +128,9 @@ export function SavingsPage() {
       queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
       setShowWithdraw(null)
       setWithdrawAmount(0)
+    },
+    onError: () => {
+      // Error is displayed inline via withdrawMutation.isError
     },
   })
 
@@ -228,14 +234,27 @@ export function SavingsPage() {
     return data
   }
 
+  const [formError, setFormError] = useState<string | null>(null)
+
   const handleAddGoal = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newGoalForm.name.trim()) return
-    if (!Number(newGoalForm.target_amount) || Number(newGoalForm.target_amount) <= 0) return
+    setFormError(null)
+    if (!newGoalForm.name.trim()) { setFormError('Goal name is required.'); return }
+    const targetAmount = Number(newGoalForm.target_amount)
+    if (!targetAmount || targetAmount <= 0) { setFormError('Target amount must be a positive number.'); return }
+    if (newGoalForm.deadline) {
+      const deadlineDate = new Date(newGoalForm.deadline)
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      if (deadlineDate < today) { setFormError('Deadline must be a future date.'); return }
+    }
+    if (newGoalForm.auto_save && (!Number(newGoalForm.auto_save_amount) || Number(newGoalForm.auto_save_amount) <= 0)) {
+      setFormError('Auto-save amount must be a positive number.'); return
+    }
     createGoalMutation.mutate({
       name: newGoalForm.name.trim(),
       description: newGoalForm.description,
-      target_amount: Number(newGoalForm.target_amount),
+      target_amount: targetAmount,
       target_date: newGoalForm.deadline || undefined,
       ...(newGoalForm.auto_save && {
         auto_save_enabled: true,
@@ -328,6 +347,7 @@ export function SavingsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 md:py-12">
+      <SEOHead title="Savings Goals | TravelSaver" description="Set and track travel savings goals. Deposit, withdraw, and watch your progress." />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <Breadcrumbs />
         {/* Header */}
@@ -1000,6 +1020,12 @@ export function SavingsPage() {
                   )}
                 </div>
 
+                {formError && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                    {formError}
+                  </div>
+                )}
+
                 {createGoalMutation.isError && (
                   <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                     {(createGoalMutation.error as any)?.response?.data?.detail || 'Failed to create goal. Please try again.'}
@@ -1093,6 +1119,17 @@ export function SavingsPage() {
                 <p className="text-3xl font-bold text-teal-600">KES {depositAmount?.toLocaleString()}</p>
               </div>
 
+              {depositAmount > 0 && depositAmount < 10 && (
+                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                  Minimum deposit amount is KES 10
+                </div>
+              )}
+              {depositAmount > walletBalance && (
+                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                  Insufficient wallet balance
+                </div>
+              )}
+
               {depositMutation.isError && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                   {(depositMutation.error as any)?.response?.data?.detail || 'Deposit failed. Please try again.'}
@@ -1109,7 +1146,7 @@ export function SavingsPage() {
                 </button>
                 <button
                   onClick={() => depositMutation.mutate({ id: showDeposit, amount: depositAmount })}
-                  disabled={depositMutation.isPending || depositAmount <= 0 || depositAmount > walletBalance}
+                  disabled={depositMutation.isPending || depositAmount < 10 || depositAmount > walletBalance}
                   className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl"
                 >
                   {depositMutation.isPending ? (
@@ -1189,6 +1226,17 @@ export function SavingsPage() {
                       </p>
                     </div>
 
+                    {withdrawAmount > 0 && withdrawAmount < 10 && (
+                      <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                        Minimum withdrawal amount is KES 10
+                      </div>
+                    )}
+                    {withdrawAmount > maxWithdraw && (
+                      <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                        Amount exceeds available goal balance
+                      </div>
+                    )}
+
                     {withdrawMutation.isError && (
                       <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                         {(withdrawMutation.error as any)?.response?.data?.detail || 'Withdrawal failed. Please try again.'}
@@ -1205,7 +1253,7 @@ export function SavingsPage() {
                       </button>
                       <button
                         onClick={() => withdrawMutation.mutate({ id: showWithdraw!, amount: withdrawAmount })}
-                        disabled={withdrawMutation.isPending || withdrawAmount <= 0 || withdrawAmount > maxWithdraw}
+                        disabled={withdrawMutation.isPending || withdrawAmount < 10 || withdrawAmount > maxWithdraw}
                         className="flex-1 bg-amber-600 hover:bg-amber-700 text-white px-4 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
                         {withdrawMutation.isPending ? (

@@ -75,7 +75,7 @@ export function NotificationsPage() {
   const queryClient = useQueryClient()
   const [filter, setFilter] = useState<NotificationType>('all')
 
-  const { data: notifData, isLoading } = useQuery({
+  const { data: notifData, isLoading, isError, error } = useQuery({
     queryKey: ['notifications', filter],
     queryFn: () => notificationsApi.list(filter !== 'all' ? { type: filter } : undefined),
   })
@@ -98,6 +98,9 @@ export function NotificationsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
       queryClient.invalidateQueries({ queryKey: ['notifications-stats'] })
+    },
+    onError: () => {
+      // Silently handled — the button re-enables on failure
     },
   })
 
@@ -126,6 +129,27 @@ export function NotificationsPage() {
           <Loader2 className="w-12 h-12 text-teal-600 animate-spin" />
           <p className="text-gray-600 dark:text-gray-300 text-lg">Loading notifications...</p>
         </motion.div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 flex items-center justify-center">
+        <SEOHead title="Notifications | TravelSaver" description="View your TravelSaver notifications and alerts." />
+        <div className="text-center">
+          <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+          <h2 className="text-xl font-bold mb-2">Failed to load notifications</h2>
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
+            {(error as any)?.message || 'Something went wrong. Please try again.'}
+          </p>
+          <button
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['notifications'] })}
+            className="btn-primary"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     )
   }

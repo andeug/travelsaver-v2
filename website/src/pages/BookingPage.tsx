@@ -55,14 +55,15 @@ export function BookingPage() {
   const walletCurrency = walletData?.data?.currency ?? 'KES'
 
   const createBooking = useMutation({
-    mutationFn: (data: any) => bookingsApi.create(data),
+    mutationFn: (data: Record<string, unknown>) => bookingsApi.create(data),
     onSuccess: (response) => {
       const ref = response?.data?.id || response?.data?.booking_reference || `TS-${Date.now().toString(36).toUpperCase()}`
       setBookingRef(String(ref))
       goToStep(6)
     },
-    onError: (error: any) => {
+    onError: (error: Error & { response?: { data?: { detail?: string } } }) => {
       setBookingError(error.response?.data?.detail || error.message || 'Booking failed. Please try again.')
+      goToStep(4) // Return to review step so user can retry
     },
   })
 
@@ -179,7 +180,7 @@ export function BookingPage() {
   const canProceed = () => {
     switch (currentStep) {
       case 1:
-        return formData.startDate && formData.endDate && formData.travelers > 0
+        return formData.startDate && formData.endDate && formData.travelers > 0 && new Date(formData.endDate) > new Date(formData.startDate)
       case 2:
         return true // Hotel is optional
       case 3:

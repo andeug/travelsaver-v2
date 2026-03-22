@@ -473,6 +473,7 @@ export default function HomeScreen() {
               />
             )}
           </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/profile/bookings')}
@@ -609,7 +610,13 @@ export default function HomeScreen() {
               </TouchableOpacity>
             )}
           </View>
-          {upcomingBookings.length === 0 ? (
+          {sectionErrors.bookings ? (
+            <ErrorFallback
+              compact
+              message={sectionErrors.bookings}
+              onRetry={() => retrySection('bookings')}
+            />
+          ) : upcomingBookings.length === 0 ? (
             <EmptyState
               variant="no-bookings"
               action={{
@@ -741,7 +748,13 @@ export default function HomeScreen() {
               <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
             </TouchableOpacity>
           </View>
-          {transactions.length === 0 ? (
+          {sectionErrors.wallet ? (
+            <ErrorFallback
+              compact
+              message="Failed to load recent activity"
+              onRetry={() => retrySection('wallet')}
+            />
+          ) : transactions.length === 0 ? (
             <View style={{ paddingVertical: 16 }}>
               <EmptyState
                 icon="swap-horizontal"

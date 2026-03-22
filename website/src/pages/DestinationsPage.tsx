@@ -432,7 +432,20 @@ export function DestinationsPage() {
               <div className="text-center py-12">
                 <MapPin className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">No destinations found</h3>
-                <p className="text-gray-600 dark:text-gray-400">Try adjusting your filters</p>
+                <p className="text-gray-600 dark:text-gray-400 mb-3">
+                  {searchQuery && <>No results for "<span className="font-semibold">{searchQuery}</span>". </>}
+                  {selectedCountry && <>Filtered by country: <span className="font-semibold">{selectedCountry}</span>. </>}
+                  {(budgetRange[0] > 0 || budgetRange[1] < 500000) && (
+                    <>Budget: KES {budgetRange[0].toLocaleString()} - {budgetRange[1].toLocaleString()}. </>
+                  )}
+                  {!searchQuery && !selectedCountry && budgetRange[0] === 0 && budgetRange[1] === 500000 && 'Try adjusting your filters.'}
+                </p>
+                <button
+                  onClick={() => { setSearchQuery(''); setSelectedCountry(''); setBudgetRange([0, 500000]); setSortBy('popular') }}
+                  className="text-teal-600 dark:text-teal-400 font-semibold hover:underline"
+                >
+                  Clear all filters
+                </button>
               </div>
             )}
           </div>

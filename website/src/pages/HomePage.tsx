@@ -1079,19 +1079,24 @@ export function HomePage() {
                 <p className="text-sm text-emerald-600 mt-1">Check your inbox for a welcome email.</p>
               </motion.div>
             ) : (
-              <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
-                  required
-                  className="input-field flex-1"
-                />
-                <button type="submit" className="btn-primary whitespace-nowrap px-8">
-                  Subscribe
-                </button>
-              </form>
+              <>
+                <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    required
+                    className="input-field flex-1"
+                  />
+                  <button type="submit" className="btn-primary whitespace-nowrap px-8">
+                    Subscribe
+                  </button>
+                </form>
+                {newsletterError && (
+                  <p className="text-red-600 dark:text-red-400 text-sm mt-3">{newsletterError}</p>
+                )}
+              </>
             )}
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">No spam, unsubscribe anytime. We respect your privacy.</p>
           </motion.div>

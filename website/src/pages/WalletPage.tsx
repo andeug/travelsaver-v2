@@ -8,7 +8,7 @@ import {
   Plus, Send, TrendingUp, TrendingDown, Clock, CheckCircle, AlertCircle,
   Loader2, X, CreditCard, Smartphone, Wallet, ArrowUpRight, ArrowDownLeft,
   Search, ChevronLeft, ChevronRight, Eye, EyeOff, Receipt,
-  Calendar, PiggyBank, ArrowRight, Shield, Zap, Hash, Lock, User,
+  Calendar, PiggyBank, ArrowRight, Shield, Zap, Hash, Lock, User, Globe,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { walletApi, searchApi } from '../services/api'
@@ -1098,8 +1098,12 @@ export function WalletPage() {
                         onChange={(e) => setTopUpAmount(Number(e.target.value))}
                         className="input-field pl-14"
                         placeholder="Enter amount"
+                        min={10}
                       />
                     </div>
+                    {topUpAmount > 0 && topUpAmount < 10 && (
+                      <p className="text-xs text-red-500 mt-1">Minimum top-up amount is KES 10</p>
+                    )}
                   </div>
 
                   {/* Payment Method */}
@@ -1244,7 +1248,7 @@ export function WalletPage() {
                       }}
                       disabled={
                         topUpMutation.isPending ||
-                        topUpAmount <= 0 ||
+                        topUpAmount < 10 ||
                         (topUpMethod === 'mpesa' && topUpPhone.length < 9) ||
                         (topUpMethod === 'card' && (!cardNumber || !cardExpiry || !cardCvc || !cardName))
                       }
@@ -1374,6 +1378,12 @@ export function WalletPage() {
                           />
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
+                        {sendAmount > 0 && sendAmount < 10 && (
+                          <p className="text-xs text-red-500 mt-1">Minimum transfer amount is KES 10</p>
+                        )}
+                        {sendAmount > balance && (
+                          <p className="text-xs text-red-500 mt-1">Insufficient balance</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Description (Optional)</label>
@@ -1387,7 +1397,7 @@ export function WalletPage() {
                       </div>
                       <button
                         onClick={() => setSendConfirm(true)}
-                        disabled={!sendEmail || sendAmount <= 0 || sendAmount > balance}
+                        disabled={!sendEmail || sendAmount < 10 || sendAmount > balance}
                         className="w-full btn-primary py-3 rounded-xl disabled:opacity-50"
                       >
                         Review Transfer
@@ -1569,6 +1579,12 @@ export function WalletPage() {
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Available: KES {balance.toLocaleString()}</p>
+                      {payAmount > 0 && payAmount < 10 && (
+                        <p className="text-xs text-red-500 mt-1">Minimum payment amount is KES 10</p>
+                      )}
+                      {payAmount > balance && (
+                        <p className="text-xs text-red-500 mt-1">Insufficient balance</p>
+                      )}
                     </div>
 
                     <div className="p-4 bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 rounded-xl border border-teal-100 dark:border-teal-800">
@@ -1605,7 +1621,7 @@ export function WalletPage() {
                             booking_reference: payBookingRef || undefined,
                           })
                         }}
-                        disabled={payMutation.isPending || payAmount <= 0 || payAmount > balance || !payDescription}
+                        disabled={payMutation.isPending || payAmount < 10 || payAmount > balance || !payDescription}
                         className="flex-1 btn-primary flex items-center justify-center gap-2 rounded-xl disabled:opacity-50"
                       >
                         Pay Now

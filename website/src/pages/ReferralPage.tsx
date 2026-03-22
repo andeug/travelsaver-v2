@@ -81,17 +81,17 @@ function FAQItem({ faq }: { faq: FAQ }) {
 }
 
 export function ReferralPage() {
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const [copied, setCopied] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
   // Fetch real referral data from API
-  const { data: codeData, isLoading: codeLoading } = useQuery({
+  const { data: codeData, isError: codeError } = useQuery({
     queryKey: ['referral-code'],
     queryFn: () => referralsApi.getCode(),
     enabled: isAuthenticated,
   })
-  const { data: statsData, isLoading: statsLoading } = useQuery({
+  const { data: statsData } = useQuery({
     queryKey: ['referral-stats'],
     queryFn: () => referralsApi.stats(),
     enabled: isAuthenticated,
@@ -197,6 +197,9 @@ export function ReferralPage() {
           transition={{ duration: 0.5, delay: 0.2 }}
         >
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl dark:shadow-gray-900/50 p-8 max-w-2xl mx-auto text-center">
+            {codeError && (
+              <p className="text-red-500 text-sm mb-3">Could not load your referral code. Showing a fallback code below.</p>
+            )}
             <h2 className="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-2">Your Referral Code</h2>
             <div className="flex items-center justify-center gap-4 mb-6">
               <div className="text-4xl md:text-5xl font-mono font-bold text-teal-600 dark:text-teal-400 tracking-widest bg-teal-50 dark:bg-teal-900/30 px-8 py-4 rounded-xl border-2 border-dashed border-teal-300 dark:border-teal-700">
@@ -319,7 +322,7 @@ export function ReferralPage() {
               <div className="col-span-2 text-center">Referrals</div>
               <div className="col-span-3 text-right">Earned</div>
             </div>
-            {referralData?.leaderboard?.map((entry) => (
+            {referralData?.leaderboard?.map((entry: any) => (
               <div
                 key={entry.rank}
                 className="grid grid-cols-12 gap-2 px-6 py-3 border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"

@@ -3,13 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, MessageSquare, Clock, CheckCircle, AlertCircle, Send, Loader2,
-  ChevronRight, ArrowLeft, XCircle, Filter,
+  ChevronRight, ArrowLeft, XCircle,
 } from 'lucide-react'
 import { supportApi } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import { SEOHead } from '../components/shared/SEOHead'
-
-type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
   open: { label: 'Open', color: 'bg-red-100 text-red-700', icon: AlertCircle },
@@ -40,9 +38,10 @@ export function MyTicketsPage() {
   const [attachName, setAttachName] = useState('')
   const [uploading, setUploading] = useState(false)
   const [showEmoji, setShowEmoji] = useState(false)
+  const [replyError, setReplyError] = useState<string | null>(null)
 
   // Fetch tickets
-  const { data: ticketsData, isLoading } = useQuery({
+  const { data: ticketsData, isLoading, isError: ticketsError } = useQuery({
     queryKey: ['my-tickets'],
     queryFn: () => supportApi.tickets({ limit: 50 }),
   })
@@ -83,6 +82,10 @@ export function MyTicketsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket-messages', selectedTicketId] })
       setReplyText('')
+      setReplyError(null)
+    },
+    onError: () => {
+      setReplyError('Failed to send reply. Please try again.')
     },
   })
 
@@ -194,6 +197,9 @@ export function MyTicketsPage() {
             )}
 
             {/* Reply box */}
+            {replyError && (
+              <p className="mt-3 text-red-500 text-sm">{replyError}</p>
+            )}
             {selectedTicket.status !== 'closed' && (
               <div className="mt-4 space-y-2">
                 {attachmentUrl && (
@@ -276,13 +282,26 @@ export function MyTicketsPage() {
         </div>
 
         {/* Tickets list */}
-        {isLoading ? (
+        {ticketsError ? (
+          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700">
+            <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-3" />
+            <p className="text-gray-500 font-medium mb-4">Failed to load tickets</p>
+            <button onClick={() => queryClient.invalidateQueries({ queryKey: ['my-tickets'] })} className="btn-primary text-sm">Retry</button>
+          </div>
+        ) : isLoading ? (
           <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>
         ) : filteredTickets.length === 0 ? (
           <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700">
             <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 font-medium">No tickets found</p>
-            <button onClick={() => setShowCreateForm(true)} className="mt-4 btn-primary text-sm">Create Your First Ticket</button>
+            <h3 className="text-lg font-semibold dark:text-white mb-1">
+              {statusFilter === 'all' ? 'No support tickets yet' : `No ${statusFilter.replace('_', ' ')} tickets`}
+            </h3>
+            <p className="text-gray-500 text-sm mb-4">
+              {statusFilter === 'all'
+                ? 'Need help? Create a ticket and our team will get back to you.'
+                : 'Try selecting a different status filter above.'}
+            </p>
+            <button onClick={() => setShowCreateForm(true)} className="btn-primary text-sm">Create a Ticket</button>
           </div>
         ) : (
           <div className="space-y-3">

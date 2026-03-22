@@ -767,6 +767,8 @@ export default function DashboardPage() {
         </div>
         {trendsQuery.isLoading ? (
           <SectionSpinner />
+        ) : trendsQuery.isError ? (
+          <EmptyChartState message="Failed to load booking trend data" />
         ) : bookingTrendsData.length === 0 ? (
           <EmptyChartState message="No booking trend data yet" />
         ) : (

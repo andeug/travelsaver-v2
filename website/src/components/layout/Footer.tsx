@@ -120,15 +120,9 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-gray-400">
               {companyLinks.map((link) => (
                 <li key={link.label}>
-                  {link.to ? (
-                    <Link to={link.to} className="hover:text-white transition-colors">
-                      {link.label}
-                    </Link>
-                  ) : (
-                    <a href={link.href} className="hover:text-white transition-colors">
-                      {link.label}
-                    </a>
-                  )}
+                  <Link to={link.to} className="hover:text-white transition-colors">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -154,15 +148,9 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-gray-400">
               {supportLinks.map((link) => (
                 <li key={link.label}>
-                  {link.to ? (
-                    <Link to={link.to} className="hover:text-white transition-colors">
-                      {link.label}
-                    </Link>
-                  ) : (
-                    <a href={link.href} className="hover:text-white transition-colors">
-                      {link.label}
-                    </a>
-                  )}
+                  <Link to={link.to} className="hover:text-white transition-colors">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -174,15 +162,9 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-gray-400">
               {legalLinks.map((link) => (
                 <li key={link.label}>
-                  {link.to ? (
-                    <Link to={link.to} className="hover:text-white transition-colors">
-                      {link.label}
-                    </Link>
-                  ) : (
-                    <a href={link.href} className="hover:text-white transition-colors">
-                      {link.label}
-                    </a>
-                  )}
+                  <Link to={link.to} className="hover:text-white transition-colors">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>

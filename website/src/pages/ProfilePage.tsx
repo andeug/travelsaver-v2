@@ -1076,6 +1076,7 @@ export function ProfilePage() {
                   setTwoFACode('')
                   setTwoFAError(null)
                 }}
+                aria-label="Close 2FA setup"
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1242,6 +1243,7 @@ export function ProfilePage() {
               <h2 className="text-xl font-bold">Edit Profile</h2>
               <button
                 onClick={() => setEditModalOpen(false)}
+                aria-label="Close edit profile"
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />

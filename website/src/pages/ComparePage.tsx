@@ -13,16 +13,20 @@ interface CompareDestination {
   country: string
   price_from: number
   rating: number
-  images?: string[]
+  images?: (string | { url: string })[]
   description?: string
   category?: string
   review_count?: number
   currency?: string
-  safety_score?: number
+  safety_score?: number | null
   visa_requirement?: string
-  activities?: string[]
-  best_time?: string
-  weather_summary?: string
+  visa_required?: boolean
+  visa_info?: string
+  activities?: string[] | string
+  best_time?: string | null
+  best_season?: string
+  weather_summary?: string | null
+  climate?: string
 }
 
 const CHART_COLORS = ['#0d9488', '#f59e0b', '#8b5cf6', '#ef4444']
@@ -182,7 +186,7 @@ export function ComparePage() {
                   {/* Hero Image */}
                   <div className="h-48 overflow-hidden">
                     {slot.images?.[0] ? (
-                      <img src={(slot.images[0]?.url || slot.images[0])} alt={slot.name} className="w-full h-full object-cover" />
+                      <img src={typeof slot.images[0] === 'string' ? slot.images[0] : (slot.images[0] as any)?.url} alt={slot.name} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                         <MapPin className="w-12 h-12 text-white opacity-50" />
@@ -247,7 +251,7 @@ export function ComparePage() {
                         <Activity className="w-3.5 h-3.5" /> Activities
                       </p>
                       <div className="flex flex-wrap gap-1">
-                        {slot.activities?.map((act, i) => (
+                        {(Array.isArray(slot.activities) ? slot.activities : []).map((act: string, i: number) => (
                           <span key={i} className="bg-gray-100 dark:bg-gray-700 text-xs px-2 py-1 rounded-full text-gray-600 dark:text-gray-300">
                             {act}
                           </span>
@@ -336,7 +340,7 @@ export function ComparePage() {
                       >
                         <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
                           {dest.images?.[0] ? (
-                            <img src={(dest.images[0]?.url || dest.images[0])} alt={dest.name} className="w-full h-full object-cover" />
+                            <img src={typeof dest.images[0] === 'string' ? dest.images[0] : (dest.images[0] as any)?.url} alt={dest.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                               <MapPin className="w-5 h-5 text-white opacity-50" />

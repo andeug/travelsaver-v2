@@ -104,8 +104,25 @@ export function DestinationDetailPage() {
     setShowShareMenu(false)
   }
 
+  const [reviewErrors, setReviewErrors] = useState<{ title?: string; content?: string }>({})
+
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault()
+    const errors: { title?: string; content?: string } = {}
+    if (reviewForm.title.length < 3) {
+      errors.title = 'Title must be at least 3 characters.'
+    }
+    if (reviewForm.title.length > 100) {
+      errors.title = 'Title must be 100 characters or fewer.'
+    }
+    if (reviewForm.content.length < 1) {
+      errors.content = 'Review content is required.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setReviewErrors(errors)
+      return
+    }
+    setReviewErrors({})
     submitReview.mutate(reviewForm)
   }
 
@@ -829,11 +846,19 @@ export function DestinationDetailPage() {
                               <input
                                 type="text"
                                 placeholder="Summarize your experience"
-                                className="input-field"
+                                className={`input-field ${reviewErrors.title ? 'border-red-400 dark:border-red-500' : ''}`}
                                 required
+                                minLength={3}
+                                maxLength={100}
                                 value={reviewForm.title}
-                                onChange={(e) => setReviewForm({ ...reviewForm, title: e.target.value })}
+                                onChange={(e) => { setReviewForm({ ...reviewForm, title: e.target.value }); setReviewErrors((prev) => ({ ...prev, title: undefined })) }}
                               />
+                              <div className="flex justify-between mt-1">
+                                {reviewErrors.title ? (
+                                  <p className="text-xs text-red-500">{reviewErrors.title}</p>
+                                ) : <span />}
+                                <p className="text-xs text-gray-400">{reviewForm.title.length}/100</p>
+                              </div>
                             </div>
                             <div>
                               <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Your Review</label>
@@ -842,9 +867,14 @@ export function DestinationDetailPage() {
                                 className="input-field min-h-[120px] resize-y"
                                 required
                                 value={reviewForm.content}
-                                onChange={(e) => setReviewForm({ ...reviewForm, content: e.target.value })}
+                                onChange={(e) => { setReviewForm({ ...reviewForm, content: e.target.value }); setReviewErrors((prev) => ({ ...prev, content: undefined })) }}
                               />
-                              <p className="text-xs text-gray-400 mt-1">{reviewForm.content.length}/500 characters</p>
+                              <div className="flex justify-between mt-1">
+                                {reviewErrors.content ? (
+                                  <p className="text-xs text-red-500">{reviewErrors.content}</p>
+                                ) : <span />}
+                                <p className="text-xs text-gray-400">{reviewForm.content.length}/500 characters</p>
+                              </div>
                             </div>
                             {submitReview.isError && (
                               <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">

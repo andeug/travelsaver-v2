@@ -92,7 +92,7 @@ export function MyTripsPage() {
   const [cancelModalBooking, setCancelModalBooking] = useState<Booking | null>(null)
   const [shareToast, setShareToast] = useState(false)
 
-  const { data: bookingsData, isLoading } = useQuery({
+  const { data: bookingsData, isLoading, isError, refetch } = useQuery({
     queryKey: ['my-bookings'],
     queryFn: () => bookingsApi.my(),
   })
@@ -190,6 +190,32 @@ export function MyTripsPage() {
                 <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-2xl" />
               ))}
             </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <SEOHead title="My Trips | TravelSaver" description="View and manage your upcoming and past travel bookings." />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center py-16">
+            <div className="w-20 h-20 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-10 h-10 text-red-500 dark:text-red-400" />
+            </div>
+            <h3 className="text-xl font-bold mb-2 dark:text-white">Failed to load bookings</h3>
+            <p className="text-gray-500 dark:text-gray-400 max-w-md mx-auto mb-6">
+              We could not retrieve your bookings. Please check your connection and try again.
+            </p>
+            <button
+              onClick={() => refetch()}
+              className="btn-primary inline-flex items-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Try Again
+            </button>
           </div>
         </div>
       </div>

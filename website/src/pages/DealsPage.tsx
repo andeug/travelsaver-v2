@@ -17,11 +17,12 @@ interface Deal {
   original_price: number
   discount: number
   rating: number
-  images?: string[]
+  images?: (string | { url: string })[]
   description?: string
   category?: string
   continent?: string
   is_flash_sale?: boolean
+  is_featured?: boolean
   review_count?: number
 }
 
@@ -219,7 +220,7 @@ export function DealsPage() {
                 </div>
                 <div className="h-36 overflow-hidden">
                   {deal.images?.[0] ? (
-                    <img src={(deal.images[0]?.url || deal.images[0])} alt={deal.name} className="w-full h-full object-cover" />
+                    <img src={(typeof deal.images[0] === 'string' ? deal.images[0] : (deal.images[0] as any)?.url)} alt={deal.name} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center">
                       <MapPin className="w-10 h-10 text-white opacity-50" />
@@ -404,7 +405,7 @@ export function DealsPage() {
                 {/* Image */}
                 <div className="relative h-48 overflow-hidden">
                   {deal.images?.[0] ? (
-                    <img src={(deal.images[0]?.url || deal.images[0])} alt={deal.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                    <img src={(typeof deal.images[0] === 'string' ? deal.images[0] : (deal.images[0] as any)?.url)} alt={deal.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                       <MapPin className="w-12 h-12 text-white opacity-50" />
