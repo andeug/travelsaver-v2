@@ -483,7 +483,7 @@ export default function InsuranceScreen() {
               disabled={submittingClaim}
             >
               {submittingClaim ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={theme.card} />
               ) : (
                 <Text style={styles.submitButtonText}>Submit Claim</Text>
               )}

@@ -220,7 +220,7 @@ export default function DestinationsScreen() {
             style={[styles.filterButton, { backgroundColor: theme.primary }]}
             onPress={() => setShowCategories((prev) => !prev)}
           >
-            <MaterialCommunityIcons name="tune-vertical" size={20} color={COLORS.white} />
+            <MaterialCommunityIcons name="tune-vertical" size={20} color={theme.card} />
           </TouchableOpacity>
         </View>
 
@@ -239,7 +239,7 @@ export default function DestinationsScreen() {
                   styles.categoryButton,
                   {
                     borderColor: isActive ? chipColor : theme.border,
-                    backgroundColor: isActive ? `${chipColor}15` : (isDark ? theme.background : COLORS.gray50),
+                    backgroundColor: isActive ? `${chipColor}15` : (isDark ? theme.background : theme.background),
                   },
                 ]}
                 onPress={() => setSelectedCategory(cat)}
@@ -272,7 +272,7 @@ export default function DestinationsScreen() {
               {featured.map((dest) => (
                 <TouchableOpacity
                   key={dest.id}
-                  style={[styles.featuredCard, { backgroundColor: isDark ? theme.background : COLORS.gray50, borderColor: theme.border }]}
+                  style={[styles.featuredCard, { backgroundColor: isDark ? theme.background : theme.background, borderColor: theme.border }]}
                   onPress={() => router.push({ pathname: '/destination/[id]', params: { id: dest.id } })}
                 >
                   {getDestinationImageUrl(dest) ? (
@@ -290,7 +290,7 @@ export default function DestinationsScreen() {
                       end={{ x: 1, y: 1 }}
                       style={styles.featuredGradient}
                     >
-                      <MaterialCommunityIcons name="map-marker" size={32} color={COLORS.white} />
+                      <MaterialCommunityIcons name="map-marker" size={32} color={theme.card} />
                     </LinearGradient>
                   )}
                   {/* Wishlist heart icon */}
@@ -309,7 +309,7 @@ export default function DestinationsScreen() {
                   <Text style={[styles.featuredCountry, { color: theme.textSecondary }]}>{dest.country}</Text>
                   {(dest.rating || 0) > 4.5 && (
                     <View style={styles.popularBadge}>
-                      <MaterialCommunityIcons name="fire" size={10} color={COLORS.white} />
+                      <MaterialCommunityIcons name="fire" size={10} color={theme.card} />
                       <Text style={styles.popularBadgeText}>Popular</Text>
                     </View>
                   )}
@@ -392,7 +392,7 @@ export default function DestinationsScreen() {
                       </TouchableOpacity>
                       {isPopular && (
                         <View style={styles.destCardPopularBadge}>
-                          <MaterialCommunityIcons name="fire" size={10} color={COLORS.white} />
+                          <MaterialCommunityIcons name="fire" size={10} color={theme.card} />
                           <Text style={styles.destCardPopularText}>Popular</Text>
                         </View>
                       )}

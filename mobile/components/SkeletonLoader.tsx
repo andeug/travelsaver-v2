@@ -52,7 +52,7 @@ const ShimmerBlock: React.FC<{
     outputRange: [0.3, 0.7],
   });
 
-  const shimmerColor = isDark ? '#374151' : '#E5E7EB';
+  const shimmerColor = theme.border;
 
   return (
     <Animated.View

@@ -85,7 +85,7 @@ export default function WalletHistoryScreen() {
               borderColor: filter === item ? COLORS.primary : theme.border,
             }]}
           >
-            <Text style={{ fontSize: 12, fontWeight: '600', color: filter === item ? COLORS.white : theme.textSecondary }}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: filter === item ? theme.card : theme.textSecondary }}>
               {item === 'all' ? 'All' : (TYPE_CONFIG[item]?.label || item)}
             </Text>
           </TouchableOpacity>

@@ -334,9 +334,9 @@ export default function GuidesScreen() {
                   <MaterialCommunityIcons
                     name={cat.icon as any}
                     size={14}
-                    color={isActive ? COLORS.white : theme.textSecondary}
+                    color={isActive ? theme.card : theme.textSecondary}
                   />
-                  <Text style={[styles.categoryChipText, { color: isActive ? COLORS.white : theme.text }]}>
+                  <Text style={[styles.categoryChipText, { color: isActive ? theme.card : theme.text }]}>
                     {cat.label}
                   </Text>
                 </TouchableOpacity>

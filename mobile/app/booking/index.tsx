@@ -114,11 +114,11 @@ function Calendar({ selectedStart, selectedEnd, onSelectDate, minDate }: Calenda
     <View>
       <View style={calStyles.header}>
         <TouchableOpacity onPress={goToPrevMonth} disabled={!canGoPrev}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color={canGoPrev ? COLORS.gray700 : COLORS.gray300} />
+          <MaterialCommunityIcons name="chevron-left" size={28} color={canGoPrev ? theme.text : COLORS.gray300} />
         </TouchableOpacity>
         <Text style={calStyles.monthLabel}>{MONTH_NAMES[viewMonth]} {viewYear}</Text>
         <TouchableOpacity onPress={goToNextMonth}>
-          <MaterialCommunityIcons name="chevron-right" size={28} color={COLORS.gray700} />
+          <MaterialCommunityIcons name="chevron-right" size={28} color={theme.text} />
         </TouchableOpacity>
       </View>
 
@@ -172,18 +172,18 @@ function Calendar({ selectedStart, selectedEnd, onSelectDate, minDate }: Calenda
 
 const calStyles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingHorizontal: 4 },
-  monthLabel: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
+  monthLabel: { fontSize: 16, fontWeight: '700', color: theme.text },
   dayNamesRow: { flexDirection: 'row', marginBottom: 8 },
-  dayName: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: COLORS.gray400 },
+  dayName: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: theme.textSecondary },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '14.28%', aspectRatio: 1, justifyContent: 'center', alignItems: 'center', marginVertical: 1 },
   cellSelected: { backgroundColor: COLORS.primary, borderRadius: 20 },
   cellStart: { backgroundColor: COLORS.primary, borderTopLeftRadius: 20, borderBottomLeftRadius: 20 },
   cellEnd: { backgroundColor: COLORS.primary, borderTopRightRadius: 20, borderBottomRightRadius: 20 },
   cellInRange: { backgroundColor: `${COLORS.primary}15` },
-  cellText: { fontSize: 14, fontWeight: '500', color: COLORS.gray900 },
+  cellText: { fontSize: 14, fontWeight: '500', color: theme.text },
   cellTextDisabled: { color: COLORS.gray300 },
-  cellTextSelected: { color: COLORS.white, fontWeight: '700' },
+  cellTextSelected: { color: theme.card, fontWeight: '700' },
   cellTextInRange: { color: COLORS.primary },
 });
 
@@ -313,7 +313,7 @@ export default function BookingStartScreen() {
       {/* Header */}
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={COLORS.gray700} />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.text }]}>New Booking</Text>
         <View style={{ width: 40 }} />
@@ -344,7 +344,7 @@ export default function BookingStartScreen() {
                 <MaterialCommunityIcons
                   name={type.icon as any}
                   size={28}
-                  color={bookingType === type.id ? COLORS.primary : COLORS.gray400}
+                  color={bookingType === type.id ? COLORS.primary : theme.textSecondary}
                 />
                 <Text
                   style={[
@@ -373,11 +373,11 @@ export default function BookingStartScreen() {
                   <Text style={styles.destName}>{selectedDestination.name}</Text>
                   <Text style={styles.destCountry}>{selectedDestination.country}</Text>
                 </View>
-                <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
+                <MaterialCommunityIcons name="chevron-right" size={22} color={theme.textSecondary} />
               </View>
             ) : (
               <View style={styles.destPlaceholder}>
-                <MaterialCommunityIcons name="magnify" size={22} color={COLORS.gray400} />
+                <MaterialCommunityIcons name="magnify" size={22} color={theme.textSecondary} />
                 <Text style={styles.destPlaceholderText}>Search destinations...</Text>
               </View>
             )}
@@ -400,7 +400,7 @@ export default function BookingStartScreen() {
                 {formatDisplayDate(checkIn)}
               </Text>
             </TouchableOpacity>
-            <MaterialCommunityIcons name="arrow-right" size={20} color={COLORS.gray400} />
+            <MaterialCommunityIcons name="arrow-right" size={20} color={theme.textSecondary} />
             <TouchableOpacity
               style={[
                 styles.dateBox, { backgroundColor: theme.card },
@@ -468,7 +468,7 @@ export default function BookingStartScreen() {
           disabled={!canProceed}
         >
           <Text style={styles.nextButtonText}>Select Accommodation</Text>
-          <MaterialCommunityIcons name="arrow-right" size={20} color={COLORS.white} />
+          <MaterialCommunityIcons name="arrow-right" size={20} color={theme.card} />
         </TouchableOpacity>
       </View>
 
@@ -478,25 +478,25 @@ export default function BookingStartScreen() {
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setShowDestPicker(false)}>
-                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray700} />
+                <MaterialCommunityIcons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
               <Text style={styles.modalTitle}>Select Destination</Text>
               <View style={{ width: 24 }} />
             </View>
 
             <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
-              <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray400} />
+              <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search destinations..."
-                placeholderTextColor={COLORS.gray400}
+                placeholderTextColor={theme.textSecondary}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 autoFocus
               />
               {searchQuery.length > 0 && (
                 <TouchableOpacity onPress={() => setSearchQuery('')}>
-                  <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.gray400} />
+                  <MaterialCommunityIcons name="close-circle" size={18} color={theme.textSecondary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -544,7 +544,7 @@ export default function BookingStartScreen() {
                 ListEmptyComponent={
                   <View style={{ padding: 32, alignItems: 'center' }}>
                     <MaterialCommunityIcons name="map-search" size={48} color={COLORS.gray300} />
-                    <Text style={{ marginTop: 12, color: COLORS.gray500 }}>No destinations found</Text>
+                    <Text style={{ marginTop: 12, color: theme.background0 }}>No destinations found</Text>
                   </View>
                 }
                 contentContainerStyle={{ paddingBottom: 40 }}

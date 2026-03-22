@@ -148,7 +148,7 @@ export default function ReferralScreen() {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
-              <MaterialCommunityIcons name="share-variant" size={18} color={COLORS.white} />
+              <MaterialCommunityIcons name="share-variant" size={18} color={theme.card} />
               <Text style={styles.shareButtonText}>Share</Text>
             </TouchableOpacity>
           </View>
