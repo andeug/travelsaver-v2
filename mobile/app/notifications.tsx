@@ -10,6 +10,7 @@ import {
   ScrollView,
   Animated,
   Alert,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -292,6 +293,7 @@ export default function NotificationsScreen() {
   } = useNotificationsStore();
 
   const [activeFilter, setActiveFilter] = useState('all');
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
   useEffect(() => {
     fetchNotifications(0);
@@ -318,13 +320,19 @@ export default function NotificationsScreen() {
       if (!notification.read) {
         markAsRead(notification.id);
       }
-      const target = getNavigationTarget(notification);
-      if (target) {
-        router.push(target as any);
-      }
+      setSelectedNotification(notification);
     },
-    [markAsRead, router]
+    [markAsRead]
   );
+
+  const handleGoToAction = useCallback(() => {
+    if (!selectedNotification) return;
+    const target = getNavigationTarget(selectedNotification);
+    setSelectedNotification(null);
+    if (target) {
+      router.push(target as any);
+    }
+  }, [selectedNotification, router]);
 
   const handleDelete = useCallback(
     (id: string) => {
@@ -553,6 +561,95 @@ export default function NotificationsScreen() {
           }
         />
       )}
+      {/* Notification Detail Modal */}
+      <Modal
+        visible={!!selectedNotification}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSelectedNotification(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+          <View style={{
+            backgroundColor: theme.card,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            padding: 20,
+            paddingBottom: 40,
+            maxHeight: '70%',
+          }}>
+            {selectedNotification && (
+              <>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <View style={{
+                      width: 40, height: 40, borderRadius: 20,
+                      backgroundColor: `${getNotificationColor(selectedNotification.type)}20`,
+                      alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <MaterialCommunityIcons
+                        name={getNotificationIcon(selectedNotification.type) as any}
+                        size={22}
+                        color={getNotificationColor(selectedNotification.type)}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: getNotificationColor(selectedNotification.type), textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                        {selectedNotification.type}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: theme.textSecondary || COLORS.gray500 }}>
+                        {formatTime(selectedNotification.created_at)}
+                      </Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity onPress={() => setSelectedNotification(null)}>
+                    <MaterialCommunityIcons name="close" size={24} color={COLORS.gray500} />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text || COLORS.gray900, marginBottom: 12 }}>
+                  {selectedNotification.title}
+                </Text>
+
+                <Text style={{ fontSize: 15, color: theme.textSecondary || COLORS.gray600, lineHeight: 22, marginBottom: 24 }}>
+                  {selectedNotification.body || selectedNotification.message || ''}
+                </Text>
+
+                {getNavigationTarget(selectedNotification) && (
+                  <TouchableOpacity
+                    style={{
+                      backgroundColor: COLORS.primary,
+                      borderRadius: 12,
+                      paddingVertical: 14,
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                    onPress={handleGoToAction}
+                  >
+                    <Text style={{ color: COLORS.white, fontSize: 15, fontWeight: '600' }}>
+                      View Details
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={{
+                    borderRadius: 12,
+                    paddingVertical: 14,
+                    alignItems: 'center',
+                    borderWidth: 1,
+                    borderColor: COLORS.gray200,
+                  }}
+                  onPress={() => setSelectedNotification(null)}
+                >
+                  <Text style={{ color: theme.text || COLORS.gray700, fontSize: 15, fontWeight: '600' }}>
+                    Dismiss
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
