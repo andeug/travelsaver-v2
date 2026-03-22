@@ -9,7 +9,7 @@ import {
   TrendingUp, Shield, Mail, Sparkles, CheckCircle,
   Heart, Award, Plane, PiggyBank, Search,
 } from 'lucide-react'
-import { destinationsApi } from '../services/api'
+import { destinationsApi, publicApi } from '../services/api'
 
 function AnimatedCounter({ end, suffix = '', prefix = '' }: { end: number; suffix?: string; prefix?: string }) {
   const [count, setCount] = useState(0)
@@ -233,9 +233,10 @@ export function HomePage() {
 
   const totalPages = Math.max(1, Math.ceil(destinations.length / 3))
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (email) {
+      try { await publicApi.newsletterSubscribe(email, 'homepage') } catch { /* non-fatal */ }
       setSubscribed(true)
       setEmail('')
     }

@@ -251,6 +251,13 @@ export const insuranceApi = {
   quote: (data: any) => api.post('/insurance/quote', data),
 }
 
+// Customer Interactions (newsletter, contact)
+export const interactionsApi = {
+  subscribers: (params?: any) => api.get('/admin/newsletter/subscribers', { params }),
+  contactSubmissions: (params?: any) => api.get('/admin/contact-submissions', { params }),
+  updateContactStatus: (id: string, status: string) => api.put(`/admin/contact-submissions/${id}?status=${status}`),
+}
+
 // Payments
 export const paymentsApi = {
   adminTransactions: (params?: any) => api.get('/payments/admin/transactions', { params }),

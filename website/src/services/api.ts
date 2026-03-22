@@ -265,4 +265,11 @@ export const priceAlertsApi = {
   history: (destinationId: string) => api.get(`/price-alerts/price-history/${destinationId}`),
 }
 
+// Newsletter & Contact (public, no auth)
+export const publicApi = {
+  newsletterSubscribe: (email: string, source?: string) => api.post('/newsletter/subscribe', { email, source: source || 'website' }),
+  newsletterUnsubscribe: (email: string) => api.post('/newsletter/unsubscribe', { email }),
+  contactSubmit: (data: { name: string; email: string; subject: string; message: string }) => api.post('/contact', data),
+}
+
 export default api

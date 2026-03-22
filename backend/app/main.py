@@ -482,7 +482,7 @@ from app.api.v1 import (
     community, notifications, ai,
     payments, communications, buddies, weather, gamification,
     group_savings, price_alerts, insurance, carbon, search,
-    wishlist, currency, webhooks, referrals, exports,
+    wishlist, currency, webhooks, referrals, exports, public,
 )
 
 # Core routers
@@ -518,6 +518,9 @@ app.include_router(wishlist.router, prefix="/api/v1", tags=["Wishlist"])
 app.include_router(currency.router, prefix="/api/v1", tags=["Currency"])
 app.include_router(referrals.router, prefix="/api/v1", tags=["Referrals"])
 app.include_router(exports.router, prefix="/api/v1", tags=["Exports"])
+
+# Public routers (no auth for subscribe/contact)
+app.include_router(public.router, prefix="/api/v1", tags=["Public"])
 
 # Webhook routers (no auth required -- signature-verified externally)
 app.include_router(webhooks.router, prefix="/api/v1", tags=["Webhooks"])

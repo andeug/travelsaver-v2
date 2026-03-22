@@ -6,7 +6,7 @@ import {
   MessageSquare, Globe, Twitter, Instagram, Facebook, Linkedin,
   ChevronDown, ExternalLink, Loader2,
 } from 'lucide-react'
-import { supportApi } from '../services/api'
+import { supportApi, publicApi } from '../services/api'
 
 type SubjectOption = 'general' | 'support' | 'partnership' | 'feedback'
 
@@ -61,17 +61,18 @@ export function ContactPage() {
 
     setSubmitting(true)
     try {
-      await supportApi.createTicket({
-        subject: `[${formData.subject?.toUpperCase()}] Contact Form: ${formData.name}`,
-        description: formData.message,
-        category: formData.subject,
-        contact_email: formData.email,
-        contact_name: formData.name,
-      })
+      // Store contact submission in dedicated table AND create support ticket
+      await Promise.all([
+        publicApi.contactSubmit(formData),
+        supportApi.createTicket({
+          subject: `[${formData.subject?.toUpperCase()}] Contact Form: ${formData.name}`,
+          description: `From: ${formData.name} (${formData.email})\n\n${formData.message}`,
+          category: formData.subject,
+        }).catch(() => {}), // ticket creation may fail if not logged in
+      ])
       setSubmitted(true)
       setFormData({ name: '', email: '', subject: '', message: '' })
     } catch {
-      // Even if API fails, show success for UX (message queued)
       setSubmitted(true)
       setFormData({ name: '', email: '', subject: '', message: '' })
     } finally {

@@ -68,6 +68,7 @@ const AnalyticsPage = React.lazy(() => import('./pages/analytics/AnalyticsPage')
 const AIInsightsPage = React.lazy(() => import('./pages/ai/AIInsightsPage'))
 const AIConfigPage = React.lazy(() => import('./pages/ai/AIConfigPage'))
 const InsurancePage = React.lazy(() => import('./pages/insurance/InsurancePage'))
+const InteractionsPage = React.lazy(() => import('./pages/interactions/InteractionsPage'))
 const PagesListPage = React.lazy(() => import('./pages/cms/PagesListPage'))
 const MediaLibraryPage = React.lazy(() => import('./pages/cms/MediaLibraryPage'))
 const ModerationPage = React.lazy(() => import('./pages/community/ModerationPage'))
@@ -202,6 +203,9 @@ function AppRoutes() {
 
           {/* Insurance */}
           <Route path="insurance" element={<InsurancePage />} />
+
+          {/* Customer Interactions */}
+          <Route path="interactions" element={<InteractionsPage />} />
 
           {/* CMS */}
           <Route path="cms/pages" element={<PagesListPage />} />

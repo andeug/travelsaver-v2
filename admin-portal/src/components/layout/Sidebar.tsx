@@ -247,6 +247,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
             )}
             <NavItem to="/partners" icon={Users} label="Partners" />
             <NavItem to="/insurance" icon={Shield} label="Insurance" />
+            <NavItem to="/interactions" icon={MessageCircle} label="Interactions" />
             <NavItem to="/reports" icon={FileBarChart} label="Reports" />
             <NavItem to="/settings" icon={Settings} label="Settings" />
           </div>
