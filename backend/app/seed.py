@@ -1093,6 +1093,32 @@ async def seed_database(session: AsyncSession):
         ("contact", "Contact Us", True),
         ("terms", "Terms & Conditions", True),
     ]
+    # Sections for each page (matching the actual website design)
+    page_sections = {
+        "home": [
+            ("hero", "Hero Section", "hero", "Save Smart. Travel Far. — Start your journey towards your dream destinations with TravelSaver. Save consistently, earn rewards, and book unforgettable experiences across Africa and beyond.", 0),
+            ("features", "Why TravelSaver", "features", "Smart Savings Goals — Set travel goals and save automatically. Earn up to 12% rewards.\nSeamless Bookings — Book flights, hotels, and experiences in one place. Best prices guaranteed.\nTravel Community — Connect with fellow travelers, share tips, and find travel buddies.\nAI Trip Planning — Let our AI plan your perfect itinerary based on your budget and preferences.", 1),
+            ("destinations", "Featured Destinations", "gallery", "Explore our hand-picked destinations across Africa and the world. From the Maasai Mara to Zanzibar, Diani Beach to Cape Town — your next adventure awaits.", 2),
+            ("how-it-works", "How It Works", "steps", "1. Set Your Goal — Choose a destination and set a savings target.\n2. Save Automatically — Auto-save weekly or monthly from M-Pesa or your bank.\n3. Book & Travel — Once you hit your goal, book everything in-app.\n4. Earn Rewards — Get cashback, points, and tier upgrades as you travel.", 3),
+            ("testimonials", "What Our Travelers Say", "testimonials", "\"TravelSaver helped me save for my dream trip to Zanzibar. The auto-save feature is a game changer!\" — Sarah K., Nairobi\n\"I love the community features. Found my travel buddy through the app!\" — Marcus O., Mombasa\n\"Best travel savings platform in Kenya. The rewards are amazing.\" — Emma W., Kisumu", 4),
+            ("cta", "Start Your Journey", "cta", "Join 50,000+ travelers who are saving smart and traveling far. Download the app or sign up today — your next adventure is just a goal away.", 5),
+        ],
+        "about": [
+            ("intro", "About TravelSaver", "text", "TravelSaver is Africa's leading travel savings and booking platform. Founded in Kenya, we help travelers save consistently, discover amazing destinations, and book unforgettable experiences — all in one place.", 0),
+            ("mission", "Our Mission", "text", "To make travel accessible to everyone in Africa by combining smart savings tools with seamless booking experiences. We believe every person deserves to explore the world.", 1),
+            ("stats", "By the Numbers", "stats", "50,000+ Active Users\n5,000+ Trips Booked\n25+ Destinations\n4.8 Star Rating", 2),
+        ],
+        "how-it-works": [
+            ("steps", "How TravelSaver Works", "steps", "Step 1: Create Your Account — Sign up in 2 minutes with your phone number or email.\nStep 2: Set a Savings Goal — Pick a destination and target amount. We'll help you plan.\nStep 3: Save Automatically — Link M-Pesa, bank, or card for automatic savings.\nStep 4: Book Everything — Flights, hotels, tours, insurance — all in one place.\nStep 5: Travel & Earn — Enjoy your trip and earn rewards for your next adventure.", 0),
+        ],
+        "contact": [
+            ("info", "Contact Us", "text", "Have questions? We're here to help!\n\nEmail: support@travelsaver.com\nPhone: +254 700 123 456\nOffice: Westlands, Nairobi, Kenya\n\nBusiness Hours: Mon-Fri 8am-6pm EAT", 0),
+        ],
+        "terms": [
+            ("terms", "Terms & Conditions", "text", "By using TravelSaver, you agree to these terms. TravelSaver provides travel savings, booking, and community services. All financial transactions are processed securely through licensed payment providers.", 0),
+        ],
+    }
+
     for slug, title, published in pages_data:
         page = Page(
             title=title, slug=slug, is_published=published,
@@ -1102,12 +1128,14 @@ async def seed_database(session: AsyncSession):
         session.add(page)
         await session.flush()
 
-        section = Section(
-            page_id=page.id, title=f"{title} Content",
-            section_type="text", content=f"Content for {title} page.",
-            sort_order=0,
-        )
-        session.add(section)
+        for sections in page_sections.get(slug, [("main", f"{title} Content", "text", f"Content for {title} page.", 0)]):
+            sec_id, sec_title, sec_type, sec_content, sec_order = sections
+            section = Section(
+                page_id=page.id, title=sec_title,
+                section_type=sec_type, content=sec_content,
+                sort_order=sec_order,
+            )
+            session.add(section)
 
     themes_data = [
         ("default", "TravelSaver Default", "#0F766E", "#334155", "#F59E0B", "#FFFFFF", "#1E293B", True),

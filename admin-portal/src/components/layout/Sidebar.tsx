@@ -20,6 +20,7 @@ import {
   Menu,
   X,
   FileBarChart,
+  Shield,
 } from 'lucide-react'
 import { supportApi, communityApi } from '../../services/api'
 
@@ -245,6 +246,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
               </h2>
             )}
             <NavItem to="/partners" icon={Users} label="Partners" />
+            <NavItem to="/insurance" icon={Shield} label="Insurance" />
             <NavItem to="/reports" icon={FileBarChart} label="Reports" />
             <NavItem to="/settings" icon={Settings} label="Settings" />
           </div>

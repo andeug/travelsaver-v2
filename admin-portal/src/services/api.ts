@@ -245,6 +245,12 @@ export const aiApi = {
   recommendations: (data: any) => api.post('/ai/recommendations', data),
 }
 
+// Insurance
+export const insuranceApi = {
+  policies: (params?: any) => api.get('/insurance/policies', { params }),
+  quote: (data: any) => api.post('/insurance/quote', data),
+}
+
 // Payments
 export const paymentsApi = {
   adminTransactions: (params?: any) => api.get('/payments/admin/transactions', { params }),
