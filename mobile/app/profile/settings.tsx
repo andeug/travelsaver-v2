@@ -21,6 +21,7 @@ import { AuthService } from '../../services/auth';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAppStore } from '../../stores/appStore';
+import { THEME_LIST } from '../../constants/themes';
 import { ApiClient } from '../../services/api';
 import { BiometricService } from '../../services/biometric';
 import { SkeletonLoader } from '../../components/SkeletonLoader';
@@ -390,22 +391,46 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      {/* Appearance & Security */}
-      <Text style={styles.sectionLabel}>Appearance & Security</Text>
+      {/* Theme */}
+      <Text style={styles.sectionLabel}>Theme</Text>
       <View style={[styles.card, { backgroundColor: theme.card }]}>
-        <View style={styles.row}>
-          <MaterialCommunityIcons name="theme-light-dark" size={22} color={COLORS.primary} />
-          <Text style={styles.label}>Dark Mode</Text>
-          <Switch
-            value={darkMode}
-            onValueChange={(v) => {
-              toggleSetting(SETTINGS_KEYS.DARK_MODE, v, setDarkMode);
-              setTheme(v ? 'dark' : 'light');
-            }}
-            trackColor={{ false: COLORS.gray200, true: `${COLORS.primary}40` }}
-            thumbColor={darkMode ? COLORS.primary : COLORS.gray400}
-          />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 12 }}>
+          {THEME_LIST.map((t) => {
+            const isActive = (useAppStore.getState().theme || 'light') === t.key;
+            return (
+              <TouchableOpacity
+                key={t.key}
+                onPress={() => {
+                  setTheme(t.key);
+                  setDarkMode(t.key === 'dark');
+                }}
+                style={{
+                  width: '30%', borderRadius: 12, padding: 10,
+                  borderWidth: 2, borderColor: isActive ? COLORS.primary : 'transparent',
+                  backgroundColor: t.preview[0],
+                  alignItems: 'center',
+                }}
+              >
+                <View style={{ flexDirection: 'row', gap: 4, marginBottom: 6 }}>
+                  {t.preview.slice(1).map((c, i) => (
+                    <View key={i} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c }} />
+                  ))}
+                </View>
+                <Text style={{
+                  fontSize: 11, fontWeight: isActive ? '700' : '500',
+                  color: t.key === 'light' || t.key === 'lavender' ? '#111' : '#FFF',
+                }}>
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+      </View>
+
+      {/* Security */}
+      <Text style={styles.sectionLabel}>Security</Text>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <View style={styles.divider} />
         <View style={styles.row}>
           <MaterialCommunityIcons name="fingerprint" size={22} color={COLORS.primary} />

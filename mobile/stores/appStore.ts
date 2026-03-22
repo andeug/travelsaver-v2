@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Theme = 'light' | 'dark';
+type Theme = string; // Supports: light, dark, ocean, sunset, forest, lavender, midnight_gold
 
 interface AppState {
   isOnline: boolean;
