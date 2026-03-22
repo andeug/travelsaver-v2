@@ -46,6 +46,7 @@ const ReferralPage = React.lazy(() => import('./pages/ReferralPage').then(m => (
 const WishlistPage = React.lazy(() => import('./pages/WishlistPage').then(m => ({ default: m.WishlistPage })))
 const ComparePage = React.lazy(() => import('./pages/ComparePage').then(m => ({ default: m.ComparePage })))
 const DealsPage = React.lazy(() => import('./pages/DealsPage').then(m => ({ default: m.DealsPage })))
+const MyTicketsPage = React.lazy(() => import('./pages/MyTicketsPage').then(m => ({ default: m.MyTicketsPage })))
 const VerifyEmailPage = React.lazy(() => import('./pages/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
@@ -107,6 +108,7 @@ function AppRoutes() {
           <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
           <Route path="/compare" element={<AnimatedPage><ComparePage /></AnimatedPage>} />
           <Route path="/deals" element={<AnimatedPage><DealsPage /></AnimatedPage>} />
+          <Route path="/my-tickets" element={<ProtectedRoute><AnimatedPage><MyTicketsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/verify-email" element={<AnimatedPage><VerifyEmailPage /></AnimatedPage>} />
           <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>

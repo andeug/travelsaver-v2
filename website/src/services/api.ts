@@ -141,6 +141,7 @@ export const supportApi = {
   tickets: (params?: any) => api.get('/support/tickets', { params }),
   createTicket: (data: any) => api.post('/support/tickets', data),
   getTicket: (id: string) => api.get(`/support/tickets/${id}`),
+  getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
   addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
   faqs: (params?: any) => api.get('/support/faqs', { params }),
 }

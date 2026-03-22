@@ -89,6 +89,12 @@ export default function SupportScreen() {
   const [submitted, setSubmitted] = useState(false);
   const [faqs, setFaqs] = useState<any[]>([]);
   const [loadingFaqs, setLoadingFaqs] = useState(true);
+  const [myTickets, setMyTickets] = useState<any[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [ticketMessages, setTicketMessages] = useState<any[]>([]);
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -109,6 +115,50 @@ export default function SupportScreen() {
       }
     })();
   }, []);
+
+  const fetchMyTickets = async () => {
+    try {
+      setLoadingTickets(true);
+      const res = await ApiClient.get<any>('/support/tickets?limit=20');
+      if (res.success && res.data) {
+        const items = res.data.items || res.data || [];
+        setMyTickets(Array.isArray(items) ? items : []);
+      }
+    } catch (e) {
+      console.error('Tickets fetch error:', e);
+    } finally {
+      setLoadingTickets(false);
+    }
+  };
+
+  useEffect(() => { fetchMyTickets(); }, []);
+
+  const openTicketDetail = async (ticket: any) => {
+    setSelectedTicket(ticket);
+    try {
+      const res = await ApiClient.get<any>(`/support/tickets/${ticket.id}/messages`);
+      if (res.success && res.data) {
+        const msgs = res.data.items || res.data || [];
+        setTicketMessages(Array.isArray(msgs) ? msgs : []);
+      }
+    } catch (e) {
+      console.error('Messages fetch error:', e);
+    }
+  };
+
+  const handleSendReply = async () => {
+    if (!replyText.trim() || !selectedTicket) return;
+    setSendingReply(true);
+    try {
+      await ApiClient.post(`/support/tickets/${selectedTicket.id}/messages`, { content: replyText.trim() });
+      setReplyText('');
+      openTicketDetail(selectedTicket); // refresh messages
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to send reply');
+    } finally {
+      setSendingReply(false);
+    }
+  };
 
   const handleSubmitTicket = async () => {
     if (!ticketSubject.trim()) {
@@ -131,6 +181,7 @@ export default function SupportScreen() {
         setSubmitted(true);
         setTicketSubject('');
         setTicketMessage('');
+        fetchMyTickets();
         setTimeout(() => setSubmitted(false), 5000);
       } else {
         Alert.alert('Error', res.error || 'Failed to submit ticket');
@@ -265,6 +316,125 @@ export default function SupportScreen() {
               </>
             )}
           </View>
+
+          {/* My Tickets */}
+          {myTickets.length > 0 && (
+            <View style={[styles.faqSection, { marginTop: 0 }]}>
+              <View style={styles.faqSectionHeader}>
+                <MaterialCommunityIcons name="ticket-confirmation" size={20} color={COLORS.primary} />
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>My Tickets ({myTickets.length})</Text>
+              </View>
+              {myTickets.slice(0, 5).map((ticket: any) => {
+                const statusColors: Record<string, string> = { open: COLORS.error, in_progress: '#F59E0B', resolved: COLORS.success, closed: COLORS.gray400 };
+                return (
+                  <TouchableOpacity
+                    key={ticket.id}
+                    style={[styles.ticketRow, { backgroundColor: theme.card, borderColor: theme.border }]}
+                    onPress={() => openTicketDetail(ticket)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.ticketSubject, { color: theme.text }]} numberOfLines={1}>{ticket.subject}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColors[ticket.status] || COLORS.gray400 }} />
+                        <Text style={{ fontSize: 12, color: theme.textSecondary }}>{(ticket.status || '').replace('_', ' ')}</Text>
+                        <Text style={{ fontSize: 12, color: theme.textSecondary }}>&middot;</Text>
+                        <Text style={{ fontSize: 12, color: theme.textSecondary }}>{ticket.priority}</Text>
+                      </View>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Ticket Detail Modal */}
+          {selectedTicket && (
+            <View style={{
+              position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+              backgroundColor: theme.background, zIndex: 100,
+            }}>
+              <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+                <TouchableOpacity onPress={() => setSelectedTicket(null)}>
+                  <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
+                </TouchableOpacity>
+                <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+                  {selectedTicket.subject}
+                </Text>
+                <View style={{ width: 24 }} />
+              </View>
+              <ScrollView style={{ flex: 1, padding: 16 }}>
+                <View style={{
+                  backgroundColor: theme.card, borderRadius: 12, padding: 16,
+                  borderWidth: 1, borderColor: theme.border, marginBottom: 16,
+                }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 8 }}>{selectedTicket.subject}</Text>
+                  <Text style={{ fontSize: 14, color: theme.textSecondary, lineHeight: 20 }}>{selectedTicket.description}</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.primary}15` }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.primary }}>{(selectedTicket.status || '').replace('_', ' ').toUpperCase()}</Text>
+                    </View>
+                    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.accent}15` }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.accent }}>{(selectedTicket.priority || '').toUpperCase()}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text, marginBottom: 12 }}>Conversation</Text>
+                {ticketMessages.length === 0 ? (
+                  <Text style={{ textAlign: 'center', color: theme.textSecondary, paddingVertical: 24 }}>No messages yet. Start the conversation below.</Text>
+                ) : (
+                  ticketMessages.map((msg: any) => {
+                    const isUser = msg.sender_type === 'user' || msg.role === 'user';
+                    return (
+                      <View key={msg.id} style={{
+                        alignSelf: isUser ? 'flex-end' : 'flex-start',
+                        backgroundColor: isUser ? COLORS.primary : theme.card,
+                        borderRadius: 16, borderBottomRightRadius: isUser ? 4 : 16,
+                        borderBottomLeftRadius: isUser ? 16 : 4,
+                        padding: 12, marginBottom: 8, maxWidth: '80%',
+                        borderWidth: isUser ? 0 : 1, borderColor: theme.border,
+                      }}>
+                        {!isUser && <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textSecondary, marginBottom: 4 }}>{msg.sender_name || 'Support Agent'}</Text>}
+                        <Text style={{ fontSize: 14, color: isUser ? COLORS.white : theme.text, lineHeight: 20 }}>{msg.content || msg.message || msg.body}</Text>
+                      </View>
+                    );
+                  })
+                )}
+              </ScrollView>
+              {selectedTicket.status !== 'closed' && (
+                <View style={{ flexDirection: 'row', padding: 12, gap: 8, backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border }}>
+                  <TextInput
+                    style={{
+                      flex: 1, backgroundColor: theme.surface, borderRadius: 20,
+                      paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: theme.text,
+                      borderWidth: 1, borderColor: theme.border,
+                    }}
+                    placeholder="Type your reply..."
+                    placeholderTextColor={theme.textSecondary}
+                    value={replyText}
+                    onChangeText={setReplyText}
+                  />
+                  <TouchableOpacity
+                    style={{
+                      width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary,
+                      alignItems: 'center', justifyContent: 'center',
+                      opacity: !replyText.trim() || sendingReply ? 0.5 : 1,
+                    }}
+                    onPress={handleSendReply}
+                    disabled={!replyText.trim() || sendingReply}
+                  >
+                    {sendingReply ? (
+                      <ActivityIndicator color={COLORS.white} size="small" />
+                    ) : (
+                      <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          )}
 
           {/* FAQ Section */}
           <View style={styles.faqSection}>
@@ -456,4 +626,16 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
   },
   loadingText: { fontSize: 13, fontWeight: '500' },
+  ticketRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  ticketSubject: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
 });
