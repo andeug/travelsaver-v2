@@ -301,7 +301,11 @@ export default function DestinationDetailScreen() {
         : ['https://via.placeholder.com/600x300?text=No+Image'];
 
   const activitiesList = destination.activities
-    ? destination.activities.split(',').map((a) => a.trim()).filter(Boolean)
+    ? (Array.isArray(destination.activities)
+        ? destination.activities
+        : typeof destination.activities === 'string'
+          ? destination.activities.split(',').map((a: string) => a.trim()).filter(Boolean)
+          : [])
     : [];
 
   const tagsList: string[] = destination.tags

@@ -96,7 +96,7 @@ export default function AccommodationScreen() {
         room_type_id: selectedRoom.id,
         room_type_name: selectedRoom.name,
         price_per_night: String(selectedRoom.price_per_night),
-        hotel_amenities: selectedHotel.amenities.join(','),
+        hotel_amenities: Array.isArray(selectedHotel.amenities) ? selectedHotel.amenities.join(',') : (selectedHotel.amenities || ''),
       },
     });
   };
@@ -240,7 +240,7 @@ export default function AccommodationScreen() {
 
                 {/* Amenities */}
                 <View style={styles.amenitiesRow}>
-                  {hotel.amenities.slice(0, 5).map((amenity) => (
+                  {(Array.isArray(hotel.amenities) ? hotel.amenities : (typeof hotel.amenities === 'string' ? hotel.amenities.split(',').map((s: string) => s.trim()) : [])).slice(0, 5).map((amenity: string) => (
                     <View key={amenity} style={styles.amenityChip}>
                       <MaterialCommunityIcons
                         name={(AMENITY_ICONS[amenity] || 'check-circle-outline') as any}
@@ -250,7 +250,7 @@ export default function AccommodationScreen() {
                       <Text style={styles.amenityText}>{amenity}</Text>
                     </View>
                   ))}
-                  {hotel.amenities.length > 5 && (
+                  {Array.isArray(hotel.amenities) && hotel.amenities.length > 5 && (
                     <View style={styles.amenityChip}>
                       <Text style={styles.amenityText}>+{hotel.amenities.length - 5} more</Text>
                     </View>
