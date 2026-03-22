@@ -3,10 +3,12 @@ import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Send, Paperclip, Loader2, AlertCircle } from 'lucide-react'
 import { supportApi } from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 
 export default function TicketDetailPage() {
   const { id } = useParams()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
   const [newMessage, setNewMessage] = useState('')
 
   const {
@@ -111,6 +113,16 @@ export default function TicketDetailPage() {
     }
   }
 
+  const handleAssignToMe = () => {
+    if (user?.id) {
+      updateTicketMutation.mutate({ assigned_to: user.id, status: 'in_progress' })
+    }
+  }
+
+  const handleSetInProgress = () => {
+    updateTicketMutation.mutate({ status: 'in_progress' })
+  }
+
   if (ticketLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -167,6 +179,11 @@ export default function TicketDetailPage() {
           >
             {ticket.status ? formatStatus(ticket.status) : 'Unknown'}
           </span>
+          {ticket.assigned_to && (
+            <span className="px-4 py-2 rounded-lg font-semibold text-sm bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200">
+              Assigned: {ticket.assigned_to_name || ticket.assigned_to}
+            </span>
+          )}
         </div>
       </div>
 
@@ -319,20 +336,33 @@ export default function TicketDetailPage() {
             <div className="space-y-2">
               <button
                 className="btn-primary w-full text-sm"
+                onClick={handleAssignToMe}
+                disabled={updateTicketMutation.isPending || ticket.assigned_to === user?.id}
+              >
+                {ticket.assigned_to === user?.id ? 'Assigned to You' : 'Assign to Me'}
+              </button>
+              {ticket.status === 'open' && (
+                <button
+                  className="btn-secondary w-full text-sm"
+                  onClick={handleSetInProgress}
+                  disabled={updateTicketMutation.isPending}
+                >
+                  Set In Progress
+                </button>
+              )}
+              <button
+                className="btn-secondary w-full text-sm"
                 onClick={handleResolve}
                 disabled={updateTicketMutation.isPending || ticket.status === 'resolved'}
               >
                 {updateTicketMutation.isPending ? 'Updating...' : 'Resolve Ticket'}
               </button>
               <button
-                className="btn-secondary w-full text-sm"
+                className="btn-ghost w-full text-sm border border-gray-300 dark:border-secondary-600"
                 onClick={handleChangePriority}
                 disabled={updateTicketMutation.isPending}
               >
-                Change Priority
-              </button>
-              <button className="btn-ghost w-full border border-gray-300 dark:border-secondary-600 text-sm">
-                Assign to Team
+                Change Priority ({ticket.priority})
               </button>
               <button
                 className="btn-ghost w-full border border-red-300 dark:border-red-600 text-red-600 dark:text-red-400 text-sm"

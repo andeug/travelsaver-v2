@@ -17,11 +17,19 @@ import { guidesApi } from '../../services/api'
 type SortField = 'name' | 'rating' | 'review_count' | 'experience_years' | 'hourly_rate'
 type SortDir = 'asc' | 'desc'
 
+const EMPTY_GUIDE = {
+  first_name: '', last_name: '', email: '', phone: '',
+  bio: '', specializations: '', languages: '', country: 'Kenya', city: '',
+  experience_years: 0, hourly_rate: 0, daily_rate: 0,
+}
+
 export default function GuidesListPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'suspended'>('all')
   const [sortField, setSortField] = useState<SortField>('rating')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [newGuide, setNewGuide] = useState({ ...EMPTY_GUIDE })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -42,6 +50,15 @@ export default function GuidesListPage() {
     mutationFn: (id: string) => guidesApi.update(id, { status: 'suspended', is_available: false }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guides'] })
+    },
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => guidesApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['guides'] })
+      setShowAddModal(false)
+      setNewGuide({ ...EMPTY_GUIDE })
     },
   })
 
@@ -108,13 +125,18 @@ export default function GuidesListPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">
-          Guides
-        </h1>
-        <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">
-          Manage travel guides and local experts on the platform
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">
+            Guides
+          </h1>
+          <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">
+            Manage travel guides and local experts on the platform
+          </p>
+        </div>
+        <button onClick={() => setShowAddModal(true)} className="btn-primary flex items-center gap-2">
+          <Users className="w-4 h-4" /> Add Guide
+        </button>
       </div>
 
       {/* Search & Filters */}
@@ -369,6 +391,89 @@ export default function GuidesListPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Add Guide Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold dark:text-white">Add New Guide</h2>
+              <button onClick={() => setShowAddModal(false)} className="text-secondary-400 hover:text-secondary-600">
+                <XCircle size={24} />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">First Name *</label>
+                  <input className="input-field" value={newGuide.first_name} onChange={(e) => setNewGuide({ ...newGuide, first_name: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Last Name *</label>
+                  <input className="input-field" value={newGuide.last_name} onChange={(e) => setNewGuide({ ...newGuide, last_name: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Email *</label>
+                <input className="input-field" type="email" value={newGuide.email} onChange={(e) => setNewGuide({ ...newGuide, email: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Phone</label>
+                <input className="input-field" value={newGuide.phone} onChange={(e) => setNewGuide({ ...newGuide, phone: e.target.value })} placeholder="+254..." />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Country</label>
+                  <input className="input-field" value={newGuide.country} onChange={(e) => setNewGuide({ ...newGuide, country: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">City</label>
+                  <input className="input-field" value={newGuide.city} onChange={(e) => setNewGuide({ ...newGuide, city: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Bio</label>
+                <textarea className="input-field min-h-[80px]" value={newGuide.bio} onChange={(e) => setNewGuide({ ...newGuide, bio: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Specializations (comma-separated)</label>
+                <input className="input-field" value={newGuide.specializations} onChange={(e) => setNewGuide({ ...newGuide, specializations: e.target.value })} placeholder="safari, cultural, adventure" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Languages (comma-separated)</label>
+                <input className="input-field" value={newGuide.languages} onChange={(e) => setNewGuide({ ...newGuide, languages: e.target.value })} placeholder="English, Swahili" />
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Experience (yrs)</label>
+                  <input className="input-field" type="number" value={newGuide.experience_years} onChange={(e) => setNewGuide({ ...newGuide, experience_years: Number(e.target.value) })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Hourly Rate</label>
+                  <input className="input-field" type="number" value={newGuide.hourly_rate} onChange={(e) => setNewGuide({ ...newGuide, hourly_rate: Number(e.target.value) })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Daily Rate</label>
+                  <input className="input-field" type="number" value={newGuide.daily_rate} onChange={(e) => setNewGuide({ ...newGuide, daily_rate: Number(e.target.value) })} />
+                </div>
+              </div>
+              {createMutation.isError && (
+                <p className="text-red-600 text-sm">Failed to create guide. Please check all fields.</p>
+              )}
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setShowAddModal(false)} className="btn-secondary flex-1">Cancel</button>
+                <button
+                  onClick={() => createMutation.mutate(newGuide)}
+                  disabled={!newGuide.first_name || !newGuide.last_name || !newGuide.email || createMutation.isPending}
+                  className="btn-primary flex-1 disabled:opacity-50"
+                >
+                  {createMutation.isPending ? 'Creating...' : 'Create Guide'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
