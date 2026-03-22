@@ -25,6 +25,8 @@ export default function DestinationsListPage() {
   const [sortField, setSortField] = useState<SortField>('name')
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [newDest, setNewDest] = useState({ name: '', country: '', description: '', price_from: '', category: 'beach', is_featured: false })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -52,6 +54,15 @@ export default function DestinationsListPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['destinations'] })
       setSelectedIds(new Set())
+    },
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => destinationsApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['destinations'] })
+      setShowCreateModal(false)
+      setNewDest({ name: '', country: '', description: '', price_from: '', category: 'beach', is_featured: false })
     },
   })
 
@@ -125,7 +136,7 @@ export default function DestinationsListPage() {
             Manage all travel destinations
           </p>
         </div>
-        <button className="btn-primary">Add Destination</button>
+        <button className="btn-primary" onClick={() => setShowCreateModal(true)}>Add Destination</button>
       </div>
 
       {/* Search & Controls */}
@@ -518,6 +529,61 @@ export default function DestinationsListPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Create Destination Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold dark:text-white">Add Destination</h2>
+              <button onClick={() => setShowCreateModal(false)} className="text-secondary-400 hover:text-secondary-600 text-xl">&times;</button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Name *</label>
+                <input className="input-field" value={newDest.name} onChange={(e) => setNewDest({ ...newDest, name: e.target.value })} placeholder="e.g. Maasai Mara" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Country *</label>
+                <input className="input-field" value={newDest.country} onChange={(e) => setNewDest({ ...newDest, country: e.target.value })} placeholder="e.g. Kenya" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Description</label>
+                <textarea className="input-field min-h-[100px]" value={newDest.description} onChange={(e) => setNewDest({ ...newDest, description: e.target.value })} placeholder="Describe the destination..." />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Price From (KES)</label>
+                  <input className="input-field" type="number" value={newDest.price_from} onChange={(e) => setNewDest({ ...newDest, price_from: e.target.value })} placeholder="15000" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Category</label>
+                  <select className="input-field" value={newDest.category} onChange={(e) => setNewDest({ ...newDest, category: e.target.value })}>
+                    {['beach', 'mountain', 'safari', 'city', 'cultural', 'adventure', 'island', 'desert', 'forest', 'lake'].map((c) => (
+                      <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={newDest.is_featured} onChange={(e) => setNewDest({ ...newDest, is_featured: e.target.checked })} className="w-4 h-4 rounded text-primary-600" />
+                <span className="text-sm dark:text-gray-300">Featured Destination</span>
+              </label>
+              {createMutation.isError && <p className="text-red-500 text-sm">Failed to create. Check required fields.</p>}
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setShowCreateModal(false)} className="btn-secondary flex-1">Cancel</button>
+                <button
+                  onClick={() => createMutation.mutate({ ...newDest, price_from: Number(newDest.price_from) || 0 })}
+                  disabled={!newDest.name.trim() || !newDest.country.trim() || createMutation.isPending}
+                  className="btn-primary flex-1 disabled:opacity-50"
+                >
+                  {createMutation.isPending ? 'Creating...' : 'Create Destination'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
