@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Mail, MessageSquare, Loader2, Search, CheckCircle, Clock, Archive, Reply } from 'lucide-react'
+import { Mail, MessageSquare, Loader2, Search, CheckCircle, Clock, Archive, Reply, Download } from 'lucide-react'
 import { interactionsApi } from '../../services/api'
 
 type Tab = 'subscribers' | 'contacts'
@@ -52,13 +52,52 @@ export default function InteractionsPage() {
         <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">Newsletter subscriptions, contact form submissions, and demo requests</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2">
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="card py-3 text-center">
+          <p className="text-2xl font-bold text-secondary-900 dark:text-white">{contacts.length}</p>
+          <p className="text-xs text-secondary-500">Total Contacts</p>
+        </div>
+        <div className="card py-3 text-center">
+          <p className="text-2xl font-bold text-red-600">{contacts.filter((c: any) => c.status === 'new').length}</p>
+          <p className="text-xs text-secondary-500">New (Unread)</p>
+        </div>
+        <div className="card py-3 text-center">
+          <p className="text-2xl font-bold text-green-600">{subscribers.length}</p>
+          <p className="text-xs text-secondary-500">Subscribers</p>
+        </div>
+        <div className="card py-3 text-center">
+          <p className="text-2xl font-bold text-blue-600">{contacts.filter((c: any) => c.subject === 'demo' || c.subject === 'Demo Request').length}</p>
+          <p className="text-xs text-secondary-500">Demo Requests</p>
+        </div>
+      </div>
+
+      {/* Tabs + Export */}
+      <div className="flex gap-2 items-center justify-between">
+        <div className="flex gap-2">
         <button onClick={() => setTab('contacts')} className={`px-4 py-2 rounded-lg font-medium text-sm ${tab === 'contacts' ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-500' : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400'}`}>
           <MessageSquare size={16} className="inline mr-2" /> Contact Submissions ({contacts.length})
         </button>
         <button onClick={() => setTab('subscribers')} className={`px-4 py-2 rounded-lg font-medium text-sm ${tab === 'subscribers' ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-500' : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400'}`}>
           <Mail size={16} className="inline mr-2" /> Newsletter ({subscribers.length})
+        </button>
+        </div>
+        <button
+          onClick={() => {
+            const data = tab === 'contacts' ? filteredContacts : filteredSubs
+            const headers = tab === 'contacts' ? 'Name,Email,Subject,Status,Date' : 'Email,Source,Active,Date'
+            const rows = data.map((r: any) => tab === 'contacts'
+              ? `"${r.name}","${r.email}","${r.subject}","${r.status}","${r.created_at || ''}"`
+              : `"${r.email}","${r.source}","${r.is_active}","${r.created_at || ''}"`)
+            const csv = [headers, ...rows].join('\n')
+            const blob = new Blob([csv], { type: 'text/csv' })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a'); a.href = url; a.download = `${tab}-export.csv`; a.click()
+            URL.revokeObjectURL(url)
+          }}
+          className="btn-secondary flex items-center gap-2 text-sm"
+        >
+          <Download size={16} /> Export CSV
         </button>
       </div>
 
