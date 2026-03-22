@@ -4,7 +4,7 @@ import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, M
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
-import { searchApi, notificationsApi } from '../../services/api'
+import { searchApi } from '../../services/api'
 
 interface SearchSuggestion {
   id: string

@@ -8,10 +8,12 @@ import {
 } from 'lucide-react'
 import { supportApi, publicApi } from '../services/api'
 
-type SubjectOption = 'general' | 'support' | 'partnership' | 'feedback'
+type SubjectOption = 'general' | 'support' | 'partnership' | 'feedback' | 'demo' | 'business'
 
 const subjectOptions: { value: SubjectOption; label: string }[] = [
   { value: 'general', label: 'General Inquiry' },
+  { value: 'demo', label: 'Request a Demo' },
+  { value: 'business', label: 'Business Inquiry' },
   { value: 'support', label: 'Technical Support' },
   { value: 'partnership', label: 'Partnership Opportunity' },
   { value: 'feedback', label: 'Feedback & Suggestions' },
