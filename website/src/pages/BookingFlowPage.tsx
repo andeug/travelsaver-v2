@@ -319,7 +319,7 @@ export function BookingFlowPage() {
                 <div className="card overflow-hidden mb-8">
                   <div className="relative h-48 md:h-56">
                     <img
-                      src={booking.destinationImage || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&h=400&fit=crop'}
+                      src={booking.destinationImage || 'https://picsum.photos/id/178/800/400'}
                       alt={destDisplay}
                       className="w-full h-full object-cover"
                     />

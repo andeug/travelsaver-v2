@@ -287,7 +287,7 @@ export default function DestinationsListPage() {
           {destinations.map((dest: any) => {
             const imageUrl =
               (dest.images?.[0]?.url || dest.images?.[0]) ||
-              'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&h=300&fit=crop'
+              'https://picsum.photos/id/110/400/300'
 
             return (
               <div

@@ -185,7 +185,7 @@ export default function DestinationEditPage() {
 
   const imageUrl =
     (destination.images?.[0]?.url || destination.images?.[0]) ||
-    'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop'
+    'https://picsum.photos/id/73/600/400'
 
   return (
     <div className="space-y-6">

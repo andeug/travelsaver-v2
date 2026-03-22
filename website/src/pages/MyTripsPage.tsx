@@ -54,10 +54,10 @@ const statusConfig: Record<string, { color: string; bg: string; darkBg: string; 
 const defaultStatus = { color: 'text-gray-700 dark:text-gray-300', bg: 'bg-gray-50', darkBg: 'dark:bg-gray-800', icon: AlertCircle, label: 'Unknown' }
 
 const placeholderImages = [
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=600&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=600&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&h=400&fit=crop',
+  'https://picsum.photos/id/207/600/400',
+  'https://picsum.photos/id/206/600/400',
+  'https://picsum.photos/id/79/600/400',
+  'https://picsum.photos/id/141/600/400',
 ]
 
 function getImage(booking: Booking, index: number): string {
