@@ -38,7 +38,7 @@ export function WalletPage() {
 
   // Top Up state
   const [topUpAmount, setTopUpAmount] = useState(1000)
-  const [topUpMethod, setTopUpMethod] = useState<'mpesa' | 'card' | 'bank'>('mpesa')
+  const [topUpMethod, setTopUpMethod] = useState<string>('mpesa')
   const [topUpPhone, setTopUpPhone] = useState('')
   const [cardNumber, setCardNumber] = useState('')
   const [cardExpiry, setCardExpiry] = useState('')
@@ -1106,12 +1106,13 @@ export function WalletPage() {
                     <div className="space-y-2">
                       {[
                         { key: 'mpesa', label: 'M-Pesa', icon: Smartphone, desc: 'Pay via M-Pesa STK Push', badge: 'Instant' },
+                        { key: 'pesalink', label: 'PesaLink', icon: Globe, desc: 'Interbank transfer' },
                         { key: 'card', label: 'Debit/Credit Card', icon: CreditCard, desc: 'Visa, Mastercard' },
                         { key: 'bank', label: 'Bank Transfer', icon: Wallet, desc: 'Direct bank transfer' },
                       ].map(({ key, label, icon: Icon, desc, badge }) => (
                         <button
                           key={key}
-                          onClick={() => setTopUpMethod(key as 'mpesa' | 'card' | 'bank')}
+                          onClick={() => setTopUpMethod(key)}
                           className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                             topUpMethod === key
                               ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/20'

@@ -20,6 +20,7 @@ const PRESET_AMOUNTS = [1000, 5000, 10000, 50000];
 
 const PAYMENT_METHODS = [
   { id: 'mpesa', name: 'M-Pesa', icon: 'cellphone' },
+  { id: 'pesalink', name: 'PesaLink', icon: 'bank-check' },
   { id: 'card', name: 'Credit/Debit Card', icon: 'credit-card' },
   { id: 'bank', name: 'Bank Transfer', icon: 'bank-transfer' },
   { id: 'paypal', name: 'PayPal', icon: 'wallet-outline' },
