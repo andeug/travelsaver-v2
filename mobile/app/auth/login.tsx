@@ -283,8 +283,8 @@ export default function LoginScreen() {
                     }}>
                       <MaterialCommunityIcons name="shield-lock" size={32} color={COLORS.primary} />
                     </View>
-                    <Text style={[styles.title, { textAlign: 'center' }]}>Two-Factor Authentication</Text>
-                    <Text style={{ color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, fontSize: 14 }}>
+                    <Text style={{ fontSize: 24, fontWeight: '700', color: COLORS.gray900, textAlign: 'center' }}>Two-Factor Authentication</Text>
+                    <Text style={{ color: COLORS.gray500, textAlign: 'center', marginTop: 8, fontSize: 14 }}>
                       Enter the 6-digit code from your authenticator app
                     </Text>
                   </View>
@@ -297,7 +297,7 @@ export default function LoginScreen() {
                     value={totpCode}
                     onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={COLORS.gray500}
                     keyboardType="number-pad"
                     maxLength={6}
                     autoFocus
@@ -478,58 +478,49 @@ export default function LoginScreen() {
                   )}
                 </TouchableOpacity>
               )}
-            </View>
 
-            {/* Social Login */}
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
+              {/* Social Login */}
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>or continue with</Text>
+                <View style={styles.dividerLine} />
+              </View>
 
-            <View style={styles.socialButtons}>
-              <TouchableOpacity
-                style={[styles.socialButton, googleLoading && styles.socialButtonLoading]}
-                disabled={isLoading || googleLoading || appleLoading}
-                onPress={handleGoogleSignIn}
-                activeOpacity={0.7}
-              >
-                {googleLoading ? (
-                  <ActivityIndicator size="small" color={COLORS.gray700} />
-                ) : (
-                  <>
-                    <MaterialCommunityIcons
-                      name="google"
-                      size={24}
-                      color={COLORS.gray700}
-                    />
-                    <Text style={styles.socialButtonText}>Google</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-
-              {Platform.OS === 'ios' && (
+              <View style={styles.socialButtons}>
                 <TouchableOpacity
-                  style={[styles.socialButton, appleLoading && styles.socialButtonLoading]}
+                  style={[styles.socialButton, googleLoading && styles.socialButtonLoading]}
                   disabled={isLoading || googleLoading || appleLoading}
-                  onPress={handleAppleSignIn}
+                  onPress={handleGoogleSignIn}
                   activeOpacity={0.7}
                 >
-                  {appleLoading ? (
+                  {googleLoading ? (
                     <ActivityIndicator size="small" color={COLORS.gray700} />
                   ) : (
                     <>
-                      <MaterialCommunityIcons
-                        name="apple"
-                        size={24}
-                        color={COLORS.gray700}
-                      />
-                      <Text style={styles.socialButtonText}>Apple</Text>
+                      <MaterialCommunityIcons name="google" size={24} color={COLORS.gray700} />
+                      <Text style={styles.socialButtonText}>Google</Text>
                     </>
                   )}
                 </TouchableOpacity>
-              )}
-            </View>
+
+                {Platform.OS === 'ios' && (
+                  <TouchableOpacity
+                    style={[styles.socialButton, appleLoading && styles.socialButtonLoading]}
+                    disabled={isLoading || googleLoading || appleLoading}
+                    onPress={handleAppleSignIn}
+                    activeOpacity={0.7}
+                  >
+                    {appleLoading ? (
+                      <ActivityIndicator size="small" color={COLORS.gray700} />
+                    ) : (
+                      <>
+                        <MaterialCommunityIcons name="apple" size={24} color={COLORS.gray700} />
+                        <Text style={styles.socialButtonText}>Apple</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
               </View>
               )}
             </View>
