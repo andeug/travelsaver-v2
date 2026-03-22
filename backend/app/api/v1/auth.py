@@ -74,6 +74,7 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
     remember_me: bool = False
+    client_type: Optional[str] = None  # "admin", "website", "mobile" — used to enforce role restrictions
 
 
 class TokenResponse(BaseModel):
@@ -232,6 +233,22 @@ async def login(request: LoginRequest, http_request: Request, db: AsyncSession =
 
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive")
+
+    # Enforce client-type role restrictions
+    STAFF_ROLES = {"support_agent", "content_manager", "data_analyst", "guide_manager", "finance_manager", "admin", "super_admin"}
+    user_role = user.role.value if hasattr(user.role, "value") else str(user.role)
+    is_staff = user_role in STAFF_ROLES
+
+    if request.client_type in ("website", "mobile") and is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Staff accounts must use the admin portal to sign in.",
+        )
+    if request.client_type == "admin" and not is_staff:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Staff account required.",
+        )
 
     # Check 2FA
     if user.is_2fa_enabled and user.two_factor and user.two_factor.is_enabled:

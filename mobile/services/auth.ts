@@ -63,7 +63,7 @@ export class AuthService {
   static async login(credentials: LoginRequest): Promise<AuthResponse | null> {
     try {
       console.log('[AuthService] Logging in with:', credentials.email);
-      const response = await ApiClient.post<AuthResponse>('/auth/login', credentials);
+      const response = await ApiClient.post<AuthResponse>('/auth/login', { ...credentials, client_type: 'mobile' });
       console.log('[AuthService] Login response:', JSON.stringify(response, null, 2));
 
       if (!response.success || !response.data) {

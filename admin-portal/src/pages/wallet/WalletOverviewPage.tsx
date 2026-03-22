@@ -210,7 +210,7 @@ export default function WalletOverviewPage() {
     setActionMessage(null)
     try {
       await paymentsApi.adminRefund({
-        wallet_id: refundWalletId.trim(),
+        transaction_id: refundWalletId.trim(),
         amount: parseFloat(refundAmount),
         reason: refundReason.trim(),
       })
@@ -714,13 +714,13 @@ export default function WalletOverviewPage() {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-1">
-                Wallet ID or User ID
+                Transaction ID
               </label>
               <input
                 type="text"
                 value={refundWalletId}
                 onChange={(e) => setRefundWalletId(e.target.value)}
-                placeholder="Enter wallet or user ID..."
+                placeholder="Enter payment transaction ID..."
                 className="input-field w-full dark:bg-gray-700 dark:text-white dark:border-gray-600"
               />
             </div>
