@@ -68,7 +68,17 @@ export default function ModerationPage() {
   })
 
   const _rawPosts = data?.data
-  const posts = Array.isArray(_rawPosts) ? _rawPosts : (_rawPosts?.items ?? _rawPosts?.data ?? [])
+  const _postsRaw = Array.isArray(_rawPosts) ? _rawPosts : (_rawPosts?.items ?? _rawPosts?.data ?? [])
+  // Normalize: backend returns is_approved/is_featured booleans, derive status string
+  const posts = _postsRaw.map((p: any) => ({
+    ...p,
+    author_id: p.author_id || p.user_id,
+    status: p.status || (
+      p.is_featured ? 'featured' :
+      p.is_approved === false ? (p.is_rejected ? 'rejected' : 'pending') :
+      p.is_approved ? 'approved' : 'pending'
+    ),
+  }))
 
   // Search filter
   const searchedPosts = useMemo(() => {
@@ -518,7 +528,10 @@ export default function ModerationPage() {
                     Warn User
                   </button>
                   <button
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      window.open(`/community/${post.id}`, '_blank')
+                    }}
                     className="btn-ghost border border-blue-300 dark:border-blue-600 text-blue-600 flex items-center justify-center gap-2 text-sm"
                   >
                     <Eye size={16} />
@@ -528,7 +541,22 @@ export default function ModerationPage() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <button
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={async (e) => {
+                      e.stopPropagation()
+                      const msg = prompt('Enter message to send to the post author:')
+                      if (msg?.trim()) {
+                        try {
+                          await communicationsApi.adminSend({
+                            user_id: post.author_id || post.user_id,
+                            message: msg,
+                            type: 'moderation',
+                          })
+                          alert('Message sent to author.')
+                        } catch {
+                          alert('Failed to send message.')
+                        }
+                      }
+                    }}
                     className="btn-ghost border border-yellow-300 dark:border-yellow-600 text-yellow-600 flex items-center justify-center gap-2 text-sm"
                   >
                     <MessageCircle size={16} />
