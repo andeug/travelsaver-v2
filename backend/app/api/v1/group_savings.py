@@ -39,6 +39,7 @@ async def create_group(data: GroupCreate, current_user: User = Depends(get_curre
     await db.flush()
     member = GroupMember(group_id=group.id, user_id=current_user.id, role="admin")
     db.add(member)
+    await db.commit()
     return {"id": str(group.id), "invite_code": invite_code, "name": data.name}
 
 
@@ -80,6 +81,7 @@ async def join_group(invite_code: str, current_user: User = Depends(get_current_
         raise HTTPException(status_code=400, detail="Already a member")
     member = GroupMember(group_id=group.id, user_id=current_user.id, role="member")
     db.add(member)
+    await db.commit()
     return {"message": f"Joined group: {group.name}"}
 
 
@@ -103,4 +105,5 @@ async def group_deposit(group_id: str, data: GroupDepositRequest, current_user: 
     member = member_result.scalars().first()
     if member:
         member.contributed_amount += data.amount
+    await db.commit()
     return {"message": f"KES {data.amount:,.0f} deposited to {group.name}", "group_total": group.current_amount}

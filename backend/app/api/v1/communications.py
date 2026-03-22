@@ -37,6 +37,7 @@ async def get_preferences(current_user: User = Depends(get_current_user), db: As
         prefs = NotificationPreference(user_id=current_user.id)
         db.add(prefs)
         await db.flush()
+        await db.commit()
     return {
         "email_enabled": prefs.email_enabled, "sms_enabled": prefs.sms_enabled,
         "push_enabled": prefs.push_enabled, "whatsapp_enabled": prefs.whatsapp_enabled,
@@ -59,6 +60,7 @@ async def update_preferences(
         db.add(prefs)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(prefs, field, value)
+    await db.commit()
     return {"message": "Preferences updated"}
 
 
@@ -80,6 +82,7 @@ async def admin_send_message(data: dict, current_user: User = Depends(get_curren
     channels = [Channel(c) for c in data.get("channels", ["in_app"])]
     req = SendMessageRequest(user_id=data["user_id"], template=MessageTemplate.WELCOME, channels=channels, priority=MessagePriority.HIGH, data=data.get("data", {}))
     results = await svc.send(req)
+    await db.commit()
     return {"message": "Message sent", "results": results}
 
 

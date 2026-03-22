@@ -23,6 +23,7 @@ async def create_alert(data: PriceAlertCreate, current_user: User = Depends(get_
     alert = PriceAlert(user_id=current_user.id, destination_id=uuid.UUID(data.destination_id), target_price=data.target_price)
     db.add(alert)
     await db.flush()
+    await db.commit()
     return {"id": str(alert.id), "message": "Price alert created"}
 
 
@@ -42,6 +43,7 @@ async def delete_alert(alert_id: str, current_user: User = Depends(get_current_u
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     await db.delete(alert)
+    await db.commit()
     return {"message": "Alert deleted"}
 
 

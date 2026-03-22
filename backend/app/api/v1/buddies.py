@@ -37,6 +37,7 @@ async def create_buddy_request(data: BuddyRequestCreate, current_user: User = De
     )
     db.add(req)
     await db.flush()
+    await db.commit()
     return {"id": str(req.id), "status": "active", "message": "Buddy request created"}
 
 
@@ -79,6 +80,7 @@ async def accept_match(match_id: str, current_user: User = Depends(get_current_u
     if current_user.id != requester_id and current_user.id != match.matched_user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
     match.status = "accepted"
+    await db.commit()
     return {"message": "Match accepted"}
 
 
@@ -97,6 +99,7 @@ async def decline_match(match_id: str, current_user: User = Depends(get_current_
     if current_user.id != requester_id and current_user.id != match.matched_user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
     match.status = "declined"
+    await db.commit()
     return {"message": "Match declined"}
 
 
@@ -108,4 +111,5 @@ async def delete_buddy_request(request_id: str, current_user: User = Depends(get
     if not req:
         raise HTTPException(status_code=404, detail="Request not found")
     req.status = "cancelled"
+    await db.commit()
     return {"message": "Buddy request cancelled"}
