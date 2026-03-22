@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Eye,
   EyeOff,
+  AlertTriangle,
 } from 'lucide-react'
 import { downloadCSV } from '../../utils/csv'
 import { destinationsApi } from '../../services/api'
@@ -26,6 +27,7 @@ export default function DestinationsListPage() {
   const [sortField, setSortField] = useState<SortField>('name')
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkConfirm, setBulkConfirm] = useState<{ action: boolean } | null>(null)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newDest, setNewDest] = useState({ name: '', country: '', description: '', price_from: '', category: 'beach', is_featured: false })
   const navigate = useNavigate()
@@ -125,6 +127,17 @@ export default function DestinationsListPage() {
     updateMutation.mutate({ id, payload: { is_featured: !currentValue } })
   }
 
+  const handleBulkAction = (active: boolean) => {
+    setBulkConfirm({ action: active })
+  }
+
+  const confirmBulkAction = () => {
+    if (bulkConfirm) {
+      bulkMutation.mutate(bulkConfirm.action)
+      setBulkConfirm(null)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -208,7 +221,7 @@ export default function DestinationsListPage() {
               {selectedIds.size} selected
             </span>
             <button
-              onClick={() => bulkMutation.mutate(true)}
+              onClick={() => handleBulkAction(true)}
               disabled={bulkMutation.isPending}
               className="btn-secondary text-xs flex items-center gap-1"
             >
@@ -216,7 +229,7 @@ export default function DestinationsListPage() {
               Publish
             </button>
             <button
-              onClick={() => bulkMutation.mutate(false)}
+              onClick={() => handleBulkAction(false)}
               disabled={bulkMutation.isPending}
               className="btn-secondary text-xs flex items-center gap-1"
             >
@@ -231,7 +244,40 @@ export default function DestinationsListPage() {
             </button>
           </div>
         )}
+
+        {/* Bulk operation error */}
+        {bulkMutation.isError && (
+          <div className="mt-4 flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <AlertTriangle size={16} className="text-red-600 dark:text-red-400" />
+            <span className="text-sm text-red-600 dark:text-red-400">
+              Bulk operation failed. Some destinations may not have been updated. Please try again.
+            </span>
+          </div>
+        )}
       </div>
+
+      {/* Bulk Action Confirmation Dialog */}
+      {bulkConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-bold text-secondary-900 dark:text-white mb-2">
+              Confirm Bulk {bulkConfirm.action ? 'Publish' : 'Unpublish'}
+            </h2>
+            <p className="text-sm text-secondary-600 dark:text-gray-400 mb-6">
+              Are you sure you want to {bulkConfirm.action ? 'publish' : 'unpublish'}{' '}
+              {selectedIds.size} destination{selectedIds.size !== 1 ? 's' : ''}? This will update their visibility immediately.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button onClick={() => setBulkConfirm(null)} className="btn-secondary">
+                Cancel
+              </button>
+              <button onClick={confirmBulkAction} className="btn-primary">
+                {bulkConfirm.action ? 'Publish' : 'Unpublish'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -328,7 +374,10 @@ export default function DestinationsListPage() {
                         e.stopPropagation()
                         toggleFeatured(dest.id, dest.is_featured)
                       }}
+                      disabled={updateMutation.isPending}
                       className={`p-1 rounded transition-all ${
+                        updateMutation.isPending ? 'opacity-50 cursor-not-allowed' : ''
+                      } ${
                         dest.is_featured
                           ? 'text-yellow-500 hover:text-yellow-600'
                           : 'text-gray-300 dark:text-gray-600 hover:text-yellow-400'
@@ -518,7 +567,10 @@ export default function DestinationsListPage() {
                   <td className="py-3 px-4">
                     <button
                       onClick={() => toggleFeatured(dest.id, dest.is_featured)}
+                      disabled={updateMutation.isPending}
                       className={`transition-all ${
+                        updateMutation.isPending ? 'opacity-50 cursor-not-allowed' : ''
+                      } ${
                         dest.is_featured
                           ? 'text-yellow-500 hover:text-yellow-600'
                           : 'text-gray-300 dark:text-gray-600 hover:text-yellow-400'

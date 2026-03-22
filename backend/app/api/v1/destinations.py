@@ -33,6 +33,14 @@ class DestinationImageResponse(BaseModel):
         from_attributes = True
 
 
+import re as _re
+
+def _validate_slug(v: str) -> str:
+    """Ensure slug is URL-safe: lowercase letters, digits, and hyphens only."""
+    if not _re.match(r'^[a-z0-9]+(?:-[a-z0-9]+)*$', v):
+        raise ValueError('Slug must contain only lowercase letters, digits, and hyphens (e.g. "mombasa-beach")')
+    return v
+
 class DestinationCreate(BaseModel):
     name: str
     slug: str
@@ -336,6 +344,12 @@ async def create_destination(
     destination list caches are invalidated on success. Returns 409 if the slug
     is already taken. Requires admin or super_admin role.
     """
+    # Validate slug format
+    try:
+        _validate_slug(destination.slug)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
     # Check if slug already exists
     stmt = select(Destination).where(Destination.slug == destination.slug)
     result = await db.execute(stmt)

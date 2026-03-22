@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { SEOHead } from '../components/shared/SEOHead'
 import { TestimonialsCarousel } from '../components/shared/TestimonialsCarousel'
 import { motion } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Search, Filter, MapPin, Star, Heart } from 'lucide-react'
+import { Search, Filter, MapPin, Star, Heart, AlertCircle, RefreshCw } from 'lucide-react'
 import { destinationsApi, wishlistApi } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -45,7 +45,9 @@ const destinationTestimonials = [
 
 export function DestinationsPage() {
   const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCountry, setSelectedCountry] = useState('')
   const [recentlyViewed] = useState<any[]>(() => {
@@ -75,9 +77,16 @@ export function DestinationsPage() {
     },
   })
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['destinations', searchQuery, selectedCountry],
-    queryFn: () => destinationsApi.list({ search: searchQuery || undefined, limit: 50 }),
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['destinations', searchQuery, selectedCountry, sortBy, budgetRange],
+    queryFn: () => destinationsApi.list({
+      search: searchQuery || undefined,
+      country: selectedCountry || undefined,
+      sort_by: sortBy !== 'popular' ? sortBy : undefined,
+      min_price: budgetRange[0] > 0 ? budgetRange[0] : undefined,
+      max_price: budgetRange[1] < 500000 ? budgetRange[1] : undefined,
+      limit: 50,
+    }),
   })
 
   const destRaw = data?.data
@@ -242,8 +251,38 @@ export function DestinationsPage() {
               </div>
             )}
 
-            {/* Loading State */}
-            {isLoading ? (
+            {/* Login Prompt Modal */}
+            {showLoginPrompt && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowLoginPrompt(false)}>
+                <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-sm w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
+                  <h3 className="text-lg font-bold mb-2 dark:text-white">Sign in required</h3>
+                  <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to save destinations to your wishlist.</p>
+                  <div className="flex gap-3">
+                    <button onClick={() => setShowLoginPrompt(false)} className="flex-1 px-4 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg font-semibold text-sm dark:text-gray-300">
+                      Cancel
+                    </button>
+                    <button onClick={() => { setShowLoginPrompt(false); navigate('/login') }} className="flex-1 btn-primary text-sm">
+                      Log In
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Error State */}
+            {isError ? (
+              <div className="text-center py-12">
+                <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
+                <h3 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">Failed to load destinations</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  {(error as any)?.message || 'Something went wrong. Please try again.'}
+                </p>
+                <button onClick={() => refetch()} className="btn-primary inline-flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4" />
+                  Retry
+                </button>
+              </div>
+            ) : isLoading ? (
               <div className="grid md:grid-cols-2 gap-8">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div key={i} className="card overflow-hidden animate-pulse flex flex-col dark:bg-gray-800">
@@ -313,9 +352,11 @@ export function DestinationsPage() {
                         onClick={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
-                          if (isAuthenticated) {
-                            wishlistToggle.mutate(destination.id)
+                          if (!isAuthenticated) {
+                            setShowLoginPrompt(true)
+                            return
                           }
+                          wishlistToggle.mutate(destination.id)
                         }}
                         className="absolute top-4 left-4 w-9 h-9 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-colors shadow-sm group/heart"
                       >
