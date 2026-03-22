@@ -227,6 +227,14 @@ class BookingService:
         Does *not* auto-commit -- caller is expected to commit (or the
         FastAPI ``get_db`` dependency does it on success).
         """
+        # Validate dates
+        if request.start_date and request.end_date and request.end_date <= request.start_date:
+            raise ValueError("End date must be after start date")
+        if request.total_amount is not None and request.total_amount <= 0:
+            raise ValueError("Total amount must be greater than zero")
+        if request.travelers_count is not None and request.travelers_count < 1:
+            raise ValueError("At least one traveler is required")
+
         booking_ref = self._generate_reference(user.id)
 
         booking = Booking(

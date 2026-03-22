@@ -77,7 +77,10 @@ export const bookingsApi = {
   list: (params?: any) => api.get('/bookings', { params }),
   my: () => api.get('/bookings', { params: { limit: 50 } }),
   get: (id: string) => api.get(`/bookings/${id}`),
+  confirm: (id: string) => api.put(`/bookings/${id}/confirm`),
   cancel: (id: string) => api.put(`/bookings/${id}/cancel`),
+  payment: (id: string, amount: number, method?: string) =>
+    api.put(`/bookings/${id}/payment`, null, { params: { amount, payment_method: method || 'card' } }),
 }
 
 // Wallet

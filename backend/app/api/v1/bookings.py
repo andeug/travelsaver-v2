@@ -372,7 +372,8 @@ async def cancel_booking(
 
     return {
         "message": "Booking cancelled successfully",
-        "refund_percentage": result.paid_amount,  # The result object fields
+        "refund_percentage": result.refund_percentage,
+        "refund_amount": result.refund_amount,
     }
 
 

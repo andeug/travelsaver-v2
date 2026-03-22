@@ -354,7 +354,7 @@ export class BookingsService {
     phone_number?: string;
     card_token?: string;
   }): Promise<{ success: boolean; reference?: string; message?: string }> {
-    const response = await ApiClient.post<any>(`/bookings/${bookingId}/pay`, paymentData);
+    const response = await ApiClient.put<any>(`/bookings/${bookingId}/payment?amount=${paymentData.amount}&payment_method=${paymentData.payment_method || 'card'}`);
 
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Payment failed');
