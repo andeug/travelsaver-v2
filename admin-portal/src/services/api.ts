@@ -174,6 +174,9 @@ export const analyticsApi = {
   insights: () => api.get('/analytics/insights'),
   events: (params?: any) => api.get('/analytics/events', { params }),
   reports: (params?: any) => api.get('/analytics/reports', { params }),
+  createReport: (data: any) => api.post('/analytics/reports', data),
+  deleteReport: (id: string) => api.delete(`/analytics/reports/${id}`),
+  exportDashboard: (data: any) => api.post('/analytics/dashboard/export', data),
 }
 
 // Admin
