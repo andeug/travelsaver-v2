@@ -232,13 +232,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS middleware
-# In development/debug mode, allow all origins so that mobile devices on the
-# local network (192.168.x.x, 10.x.x.x, etc.) and Expo dev servers can reach
-# the API.  In production, restrict to the configured origin list.
+# CORS middleware — always use explicit origin list, never wildcard
+# Add local network origins in dev for mobile devices and Expo dev servers
+_cors_origins = list(settings.CORS_ORIGINS)
+if settings.DEBUG:
+    _cors_origins.extend([
+        "http://localhost:19006", "http://localhost:19000", "http://localhost:8081",
+        "http://localhost:3010", "http://localhost:3011",
+    ])
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.DEBUG else settings.CORS_ORIGINS,
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=settings.CORS_ALLOW_METHODS,
     allow_headers=settings.CORS_ALLOW_HEADERS,

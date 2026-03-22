@@ -14,36 +14,9 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db
 from app.models.user import User, UserProfile, ActivityLog, UserRole
 from app.api.deps import get_current_user, require_role
+from app.api.v1.utils import to_dict
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-
-def to_dict(obj, exclude: set = None):
-    """Convert SQLAlchemy ORM object to dict.
-
-    Args:
-        obj: SQLAlchemy model instance.
-        exclude: Optional set of column names to omit from the output.
-                 Always omits 'hashed_password' to prevent accidental exposure.
-    """
-    if obj is None:
-        return None
-    # hashed_password is unconditionally excluded regardless of the caller's
-    # exclude argument to ensure it is never leaked through this helper.
-    _exclude = {"hashed_password"} | (exclude or set())
-    d = {}
-    for c in obj.__table__.columns:
-        if c.name in _exclude:
-            continue
-        val = getattr(obj, c.name)
-        if hasattr(val, 'isoformat'):
-            val = val.isoformat()
-        elif hasattr(val, 'value'):  # Enum
-            val = val.value
-        elif isinstance(val, uuid.UUID):
-            val = str(val)
-        d[c.name] = val
-    return d
 
 
 # Request/Response Schemas

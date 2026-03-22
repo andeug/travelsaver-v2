@@ -16,27 +16,13 @@ from app.core.redis import cache_get, cache_set, cache_delete
 from app.models.reward import Tier, Reward, UserReward
 from app.models.user import User, UserRole
 from app.api.deps import get_current_user, require_role
+from app.api.v1.utils import to_dict
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/rewards", tags=["rewards"])
 
 
-def to_dict(obj):
-    """Convert SQLAlchemy ORM object to dict."""
-    if obj is None:
-        return None
-    d = {}
-    for c in obj.__table__.columns:
-        val = getattr(obj, c.name)
-        if hasattr(val, 'isoformat'):
-            val = val.isoformat()
-        elif hasattr(val, 'value'):  # Enum
-            val = val.value
-        elif isinstance(val, uuid.UUID):
-            val = str(val)
-        d[c.name] = val
-    return d
 
 
 # Request/Response Schemas

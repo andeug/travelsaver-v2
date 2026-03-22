@@ -514,9 +514,9 @@ async def forgot_password(
     db.add(activity)
     await db.commit()
 
-    # In DEBUG mode, log the token so developers can test the flow
+    # In DEBUG mode, log that a reset was requested (never log the token itself)
     if settings.DEBUG:
-        logger.info(f"Password reset token for {request.email}: {reset_token}")
+        logger.info("Password reset requested for %s", request.email)
 
     # Build the reset URL and email content
     reset_url = f"{settings.FRONTEND_URL}/reset-password?token={reset_token}"

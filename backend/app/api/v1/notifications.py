@@ -18,23 +18,9 @@ from app.services.notification_service import (
     SendNotificationRequest,
     NotificationChannel,
 )
+from app.api.v1.utils import to_dict
 
 
-def to_dict(obj):
-    """Convert SQLAlchemy ORM object to dict."""
-    if obj is None:
-        return None
-    d = {}
-    for c in obj.__table__.columns:
-        val = getattr(obj, c.name)
-        if hasattr(val, 'isoformat'):
-            val = val.isoformat()
-        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
-            val = val.value
-        elif isinstance(val, _uuid.UUID):
-            val = str(val)
-        d[c.name] = val
-    return d
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 

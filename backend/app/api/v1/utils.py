@@ -1,25 +1,12 @@
 """Shared utilities for API v1 endpoints."""
-import uuid
-from datetime import datetime, date
+from app.utils.serializers import model_to_dict
 
 
-def to_dict(obj):
+def to_dict(obj, exclude: set = None):
     """Convert a SQLAlchemy ORM object to a JSON-serializable dict."""
-    if obj is None:
-        return None
-    d = {}
-    for c in obj.__table__.columns:
-        val = getattr(obj, c.name)
-        if isinstance(val, (datetime, date)):
-            val = val.isoformat()
-        elif isinstance(val, uuid.UUID):
-            val = str(val)
-        elif hasattr(val, 'value') and not isinstance(val, (str, int, float, bool)):
-            val = val.value
-        d[c.name] = val
-    return d
+    return model_to_dict(obj, exclude=exclude)
 
 
-def to_list(items):
+def to_list(items, exclude: set = None):
     """Convert a list of ORM objects to a list of dicts."""
-    return [to_dict(obj) for obj in items]
+    return [to_dict(obj, exclude=exclude) for obj in items]

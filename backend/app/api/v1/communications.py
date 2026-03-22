@@ -75,19 +75,33 @@ async def communication_history(
     return {"items": [{"id": str(l.id), "template": l.template, "channels": l.channels, "status": l.status, "created_at": l.created_at.isoformat() if l.created_at else None} for l in logs], "page": page}
 
 
+class AdminSendMessageRequest(BaseModel):
+    user_id: str
+    channels: list[str] = ["in_app"]
+    template: str = "welcome"
+    data: dict = {}
+
+
 @router.post("/admin/send")
-async def admin_send_message(data: dict, current_user: User = Depends(get_current_staff), db: AsyncSession = Depends(get_db)):
+async def admin_send_message(data: AdminSendMessageRequest, current_user: User = Depends(get_current_staff), db: AsyncSession = Depends(get_db)):
     from app.services.communication_service import CommunicationService, SendMessageRequest, MessageTemplate, Channel, MessagePriority
     svc = CommunicationService(db)
-    channels = [Channel(c) for c in data.get("channels", ["in_app"])]
-    req = SendMessageRequest(user_id=data["user_id"], template=MessageTemplate.WELCOME, channels=channels, priority=MessagePriority.HIGH, data=data.get("data", {}))
+    channels = [Channel(c) for c in data.channels]
+    req = SendMessageRequest(user_id=data.user_id, template=MessageTemplate.WELCOME, channels=channels, priority=MessagePriority.HIGH, data=data.data)
     results = await svc.send(req)
     await db.commit()
     return {"message": "Message sent", "results": results}
 
 
+class BroadcastRequest(BaseModel):
+    title: str = "Announcement"
+    message: str
+    channels: list[str] = ["in_app"]
+    notification_type: str = "announcement"
+
+
 @router.post("/admin/broadcast")
-async def admin_broadcast(data: dict, current_user: User = Depends(get_current_staff), db: AsyncSession = Depends(get_db)):
+async def admin_broadcast(data: BroadcastRequest, current_user: User = Depends(get_current_staff), db: AsyncSession = Depends(get_db)):
     """Broadcast a notification to all active users.
 
     Expects JSON body with ``title``, ``message``, and optionally ``channels``
@@ -99,10 +113,10 @@ async def admin_broadcast(data: dict, current_user: User = Depends(get_current_s
         NotificationService, NotificationChannel,
     )
 
-    title = data.get("title", "Announcement")
-    message = data.get("message", "")
-    notification_type = data.get("notification_type", "announcement")
-    raw_channels = data.get("channels", ["in_app"])
+    title = data.title
+    message = data.message
+    notification_type = data.notification_type
+    raw_channels = data.channels
 
     if not message:
         raise HTTPException(status_code=400, detail="Message body is required")
