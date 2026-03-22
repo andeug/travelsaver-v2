@@ -127,7 +127,7 @@ export default function SettingsScreen() {
       if (notifPush !== null) setNotificationPush(notifPush === 'true');
       if (dark !== null) {
         setDarkMode(dark === 'true');
-        // Don't override theme here — Zustand persists the selected theme (light/dark/ocean/etc.)
+        setTheme(dark === 'true' ? 'dark' : 'light');
       }
       if (bio !== null) setBiometric(bio === 'true');
       if (lang !== null) setLanguage(lang);

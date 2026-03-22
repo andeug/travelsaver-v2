@@ -169,7 +169,7 @@ export default function ProfileScreen() {
         >
           <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
             <View style={styles.profileContent}>
-              <TouchableOpacity style={styles.avatarContainer} onPress={() => router.push('/profile/edit')} activeOpacity={0.8}>
+              <View style={styles.avatarContainer}>
                 <View style={[styles.avatar, { backgroundColor: `${theme.primary}20` }]}>
                   <Text style={[styles.avatarInitial, { color: theme.primary }]}>{userInitials}</Text>
                 </View>
@@ -180,7 +180,7 @@ export default function ProfileScreen() {
                     color="#FFFFFF"
                   />
                 </View>
-              </TouchableOpacity>
+              </View>
 
               <View style={styles.profileInfo}>
                 <Text style={[styles.userName, { color: theme.text }]}>{userName}</Text>
