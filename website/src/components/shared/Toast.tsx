@@ -84,6 +84,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => [...prev, { id, type, message, duration }])
   }, [])
 
+  // Listen for global toast events (from React Query mutation errors, etc.)
+  useEffect(() => {
+    const handler = (e: any) => {
+      const { type, message } = e.detail || {}
+      if (message) addToast(type || 'error', message)
+    }
+    window.addEventListener('toast', handler)
+    return () => window.removeEventListener('toast', handler)
+  }, [addToast])
+
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}

@@ -20,6 +20,20 @@ const queryClient = new QueryClient({
       retry: 1,
       staleTime: 1000 * 60 * 5,
     },
+    mutations: {
+      onError: (error: any) => {
+        const message = error?.response?.data?.detail || error?.message || 'Something went wrong'
+        // Show a toast/alert for any unhandled mutation errors
+        console.error('[Mutation Error]', message)
+        // Use the toast if available, otherwise alert
+        try {
+          const event = new CustomEvent('toast', { detail: { type: 'error', message } })
+          window.dispatchEvent(event)
+        } catch {
+          // Fallback — at least log it
+        }
+      },
+    },
   },
 })
 

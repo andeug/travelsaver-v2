@@ -286,7 +286,7 @@ function PostCard({
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSubmitComment()}
-                  placeholder="Write a comment..."
+                  placeholder="Write a comment..." aria-label="Write a comment"
                   className="flex-1 px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 dark:text-white"
                 />
                 <button
