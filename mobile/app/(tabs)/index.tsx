@@ -84,6 +84,7 @@ export default function HomeScreen() {
   const [destinations, setDestinations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
+  const [sectionRetrying, setSectionRetrying] = useState<Record<string, boolean>>({});
   const [criticalError, setCriticalError] = useState(false);
   const { isOnline } = useNetworkStatus();
   const cachedDestinations = useDestinationsStore((s) => s.destinations);
@@ -151,6 +152,41 @@ export default function HomeScreen() {
     setCriticalError(!anySuccess && Object.keys(errors).length > 0);
     setLoading(false);
   }, [refreshWallet, getUnreadCount, fetchBookings, cachedDestinations]);
+
+  const retrySection = useCallback(async (section: string) => {
+    setSectionRetrying((prev) => ({ ...prev, [section]: true }));
+    try {
+      if (section === 'wallet') {
+        await refreshWallet();
+      } else if (section === 'destinations') {
+        const destRes = await ApiClient.get<any>('/destinations?limit=6&featured_only=true');
+        if (destRes.success && destRes.data) {
+          const items = destRes.data.destinations || destRes.data.items || destRes.data || [];
+          setDestinations(Array.isArray(items) ? items.slice(0, 6) : []);
+        }
+      } else if (section === 'savings') {
+        const savingsRes = await ApiClient.get<any>('/savings');
+        if (savingsRes.success && savingsRes.data) {
+          const goals = savingsRes.data.goals || savingsRes.data.items || savingsRes.data || [];
+          if (Array.isArray(goals)) {
+            setTotalSavings(goals.reduce((sum: number, g: any) => sum + (g.current_amount || 0), 0));
+            setSavingsGoal(goals.reduce((sum: number, g: any) => sum + (g.target_amount || 0), 0));
+          }
+        }
+      } else if (section === 'bookings') {
+        await fetchBookings();
+      }
+      setSectionErrors((prev) => {
+        const next = { ...prev };
+        delete next[section];
+        return next;
+      });
+    } catch (e) {
+      console.error(`Retry ${section} error:`, e);
+    } finally {
+      setSectionRetrying((prev) => ({ ...prev, [section]: false }));
+    }
+  }, [refreshWallet, fetchBookings]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -304,10 +340,12 @@ export default function HomeScreen() {
         )}
 
         {/* Section Error Banner */}
-        {Object.keys(sectionErrors).length > 0 && isOnline && (
+        {Object.keys(sectionErrors).length > 0 && (
           <View style={styles.sectionErrorBanner}>
             <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#92400E" />
-            <Text style={styles.sectionErrorText}>Some sections failed to load. Pull to refresh.</Text>
+            <Text style={styles.sectionErrorText}>
+              Failed to load: {Object.keys(sectionErrors).join(', ')}. Pull to refresh.
+            </Text>
           </View>
         )}
         {/* Gradient Header — fades in */}
@@ -370,6 +408,19 @@ export default function HomeScreen() {
 
         {/* Quick Stats Row */}
         <View style={[styles.statsRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+          {sectionErrors.wallet ? (
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
+              onPress={() => retrySection('wallet')}
+              accessibilityLabel="Retry loading wallet"
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="wallet" size={22} color={COLORS.error} />
+              <Text style={[styles.statLabel, { color: COLORS.error }]}>
+                {sectionRetrying.wallet ? 'Loading...' : 'Tap to retry'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
           <TouchableOpacity
             style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/wallet')}
@@ -385,6 +436,20 @@ export default function HomeScreen() {
               style={{ ...styles.statValue, color: theme.text }}
             />
           </TouchableOpacity>
+          )}
+          {sectionErrors.savings ? (
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
+              onPress={() => retrySection('savings')}
+              accessibilityLabel="Retry loading savings"
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="piggy-bank" size={22} color={COLORS.error} />
+              <Text style={[styles.statLabel, { color: COLORS.error }]}>
+                {sectionRetrying.savings ? 'Loading...' : 'Tap to retry'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
           <TouchableOpacity
             style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/savings')}
@@ -432,14 +497,26 @@ export default function HomeScreen() {
               <Text style={[styles.seeAllLink, { color: theme.primary }]}>See all</Text>
             </TouchableOpacity>
           </View>
-          {destinations.length === 0 ? (
+          {sectionErrors.destinations ? (
             <View style={{ paddingHorizontal: 16 }}>
-              <EmptyState
-                icon="map-marker-off"
-                title="No destinations"
-                description="Check back later for featured destinations."
+              <ErrorFallback
+                compact
+                message={sectionErrors.destinations}
+                onRetry={() => retrySection('destinations')}
               />
             </View>
+          ) : destinations.length === 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carouselContent}>
+              {[1, 2, 3].map((i) => (
+                <View key={i} style={[styles.destinationCard, { overflow: 'hidden' }]}>
+                  <SkeletonLoader width={CARD_WIDTH} height={140} borderRadius={0} />
+                  <View style={{ padding: 12 }}>
+                    <SkeletonLoader width={CARD_WIDTH * 0.6} height={16} borderRadius={4} />
+                    <SkeletonLoader width={CARD_WIDTH * 0.4} height={14} borderRadius={4} style={{ marginTop: 8 }} />
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
           ) : (
             <FlatList
               data={destinations}

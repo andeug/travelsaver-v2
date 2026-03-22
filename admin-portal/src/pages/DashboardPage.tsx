@@ -148,6 +148,12 @@ const KPICard = ({
     <div
       className={`card hover:shadow-lg transition-all border-l-4 ${borderColorMap[color]} ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''}`}
       onClick={onClick}
+      {...(onClick ? {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': `${label}: ${value}. ${change} vs last month`,
+        onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } },
+      } : {})}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
@@ -337,9 +343,9 @@ export default function DashboardPage() {
   const savingsChange = formatChange(savingsBalance, dd.prev_savings_balance)
 
   const trendsData = trendsQuery.data?.data ?? ({} as any)
-  const revenueChartData: any[] = trendsData.revenue?.length ? trendsData.revenue : []
-  const bookingTrendsData: any[] = trendsData.booking_trends?.length ? trendsData.booking_trends : []
-  const userGrowthData: any[] = trendsData.user_growth?.length ? trendsData.user_growth : []
+  const revenueChartData: any[] = Array.isArray(trendsData.revenue) && trendsData.revenue.length ? trendsData.revenue : []
+  const bookingTrendsData: any[] = Array.isArray(trendsData.booking_trends) && trendsData.booking_trends.length ? trendsData.booking_trends : []
+  const userGrowthData: any[] = Array.isArray(trendsData.user_growth) && trendsData.user_growth.length ? trendsData.user_growth : []
 
   const recentBookings = extractArray(bookingsQuery.data?.data)
   const supportTickets = extractArray(ticketsQuery.data?.data)
@@ -372,6 +378,12 @@ export default function DashboardPage() {
     trendsQuery.refetch()
     bookingsQuery.refetch()
     ticketsQuery.refetch()
+    insightsQuery.refetch()
+    topDestsQuery.refetch()
+    systemQuery.refetch()
+    healthQuery.refetch()
+    contactsQuery.refetch()
+    subsQuery.refetch()
   }
 
   return (
@@ -422,6 +434,25 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {/* Error Banner */}
+      {dashboardQuery.isError && (
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800" role="alert">
+          <AlertCircle size={20} className="text-red-500 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-red-700 dark:text-red-400">Failed to load dashboard data</p>
+            <p className="text-xs text-red-600 dark:text-red-400/80 mt-0.5">
+              {(dashboardQuery.error as Error)?.message || 'An unexpected error occurred. Please try again.'}
+            </p>
+          </div>
+          <button
+            onClick={() => dashboardQuery.refetch()}
+            className="px-3 py-1.5 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 text-sm font-medium rounded-md hover:bg-red-200 dark:hover:bg-red-700 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* KPI Cards - 6 cards in 3x2 grid for better readability */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -529,6 +560,8 @@ export default function DashboardPage() {
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
+          ) : trendsQuery.isError ? (
+            <EmptyChartState message="Failed to load revenue data" />
           ) : revenueChartData.length === 0 ? (
             <EmptyChartState message="No revenue data yet" />
           ) : (
@@ -641,6 +674,8 @@ export default function DashboardPage() {
           </div>
           {trendsQuery.isLoading ? (
             <SectionSpinner />
+          ) : trendsQuery.isError ? (
+            <EmptyChartState message="Failed to load user growth data" />
           ) : userGrowthData.length === 0 ? (
             <EmptyChartState message="No user growth data yet" />
           ) : (

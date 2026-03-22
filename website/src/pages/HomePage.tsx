@@ -7,7 +7,7 @@ import {
   ArrowRight, Zap, Target, DollarSign, MapPin, Star,
   Smartphone, ChevronRight, ChevronLeft, Globe, Users,
   TrendingUp, Shield, Mail, Sparkles, CheckCircle,
-  Heart, Award, Plane, PiggyBank, Search,
+  Heart, Award, Plane, PiggyBank, Search, AlertTriangle,
 } from 'lucide-react'
 import { destinationsApi, publicApi } from '../services/api'
 
@@ -64,6 +64,7 @@ export function HomePage() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
   const [activeTestimonial, setActiveTestimonial] = useState(0)
+  const [newsletterError, setNewsletterError] = useState('')
 
   const heroRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({
@@ -80,7 +81,7 @@ export function HomePage() {
     return () => clearInterval(interval)
   }, [])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['featured-destinations'],
     queryFn: () => destinationsApi.featured(),
   })
@@ -236,9 +237,14 @@ export function HomePage() {
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (email) {
-      try { await publicApi.newsletterSubscribe(email, 'homepage') } catch { /* non-fatal */ }
-      setSubscribed(true)
-      setEmail('')
+      setNewsletterError('')
+      try {
+        await publicApi.newsletterSubscribe(email, 'homepage')
+        setSubscribed(true)
+        setEmail('')
+      } catch {
+        setNewsletterError('Something went wrong. Please try again.')
+      }
     }
   }
 
@@ -359,7 +365,7 @@ export function HomePage() {
                     <img
                       key={seed}
                       src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`}
-                      alt=""
+                      alt={`${seed} avatar`}
                       className="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800"
                     />
                   ))}
@@ -677,7 +683,19 @@ export function HomePage() {
             )}
           </motion.div>
 
-          {isLoading ? (
+          {isError ? (
+            <div className="card p-12 text-center dark:bg-gray-800">
+              <AlertTriangle className="w-16 h-16 text-amber-400 mx-auto mb-4" />
+              <h3 className="text-xl font-bold mb-2 dark:text-white">Could not load destinations</h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-6">Something went wrong while fetching destinations.</p>
+              <button
+                onClick={() => refetch()}
+                className="btn-primary inline-flex items-center gap-2"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : isLoading ? (
             <div className="grid md:grid-cols-3 gap-8">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="card overflow-hidden animate-pulse dark:bg-gray-800">
@@ -782,8 +800,12 @@ export function HomePage() {
           ) : (
             <div className="card p-12 text-center dark:bg-gray-800">
               <MapPin className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-              <h3 className="text-xl font-bold mb-2 dark:text-white">Destinations Coming Soon</h3>
-              <p className="text-gray-600 dark:text-gray-400">We are curating the best destinations for you.</p>
+              <h3 className="text-xl font-bold mb-2 dark:text-white">No Destinations Found</h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-6">We are curating the best destinations for you.</p>
+              <Link to="/destinations" className="btn-outline inline-flex items-center gap-2 group">
+                Browse All Destinations
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </div>
           )}
 
