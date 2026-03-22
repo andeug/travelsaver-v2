@@ -256,7 +256,13 @@ export default function WalletOverviewPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button className="btn-primary flex items-center gap-2">
+          <button
+            className="btn-primary flex items-center gap-2"
+            onClick={() => {
+              setAdjustReason('Promotional top-up bonus')
+              setShowAdjustModal(true)
+            }}
+          >
             <Plus size={18} />
             Add Top-up Promo
           </button>

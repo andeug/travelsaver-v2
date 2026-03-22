@@ -85,6 +85,7 @@ export const bookingsApi = {
   hotel: (id: string) => api.get(`/bookings/${id}/hotel`),
   flight: (id: string) => api.get(`/bookings/${id}/flight`),
   adminUserBookings: (userId: string, params?: any) => api.get(`/bookings/admin/users/${userId}`, { params }),
+  create: (data: any) => api.post('/bookings', data),
 }
 
 // Wallet
@@ -211,6 +212,9 @@ export const notificationsApi = {
   stats: () => api.get('/notifications/stats'),
   markRead: (id: string) => api.put(`/notifications/${id}/read`),
   markAllRead: () => api.put('/notifications/read-all'),
+  delete: (id: string) => api.delete(`/notifications/${id}`),
+  deleteAll: () => api.delete('/notifications'),
+  sendToUser: (userId: string, data: any) => api.post(`/notifications/send-to-user/${userId}`, data),
   broadcast: (data: any) => api.post('/notifications/broadcast', data),
 }
 
