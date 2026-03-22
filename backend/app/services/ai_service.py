@@ -434,14 +434,31 @@ class AIService:
                 data={"booking_id": str(b.id)},
             ))
 
-        # Static price alert (placeholder for real price monitoring)
-        alerts.append(SmartAlert(
-            type="price_alert",
-            title="Flight Price Drop Detected",
-            message="Flights to your wishlist destinations are 20% cheaper today",
-            urgency="medium",
-            action_url="/destinations",
-        ))
+        # Real price alert based on wishlist price changes
+        try:
+            from app.models.enterprise import PriceHistory
+            from app.models.destination import Destination
+            wishlist_stmt = select(Destination).join(
+                PriceHistory, PriceHistory.destination_id == Destination.id
+            ).where(
+                PriceHistory.date >= datetime.now(timezone.utc).date() - timedelta(days=7)
+            ).limit(5)
+            price_result = await self.db.execute(wishlist_stmt)
+            destinations_with_drops = price_result.scalars().all()
+            for dest in destinations_with_drops:
+                if dest.price and dest.original_price and dest.price < dest.original_price:
+                    pct = round((1 - dest.price / dest.original_price) * 100)
+                    if pct >= 5:
+                        alerts.append(SmartAlert(
+                            type="price_alert",
+                            title=f"Price Drop: {dest.name}",
+                            message=f"{dest.name} is {pct}% cheaper now — KES {dest.price:,.0f}",
+                            urgency="medium" if pct < 20 else "high",
+                            action_url=f"/destinations/{dest.id}",
+                            data={"destination_id": str(dest.id), "discount_pct": pct},
+                        ))
+        except Exception:
+            pass  # Price alerts are non-critical
 
         return alerts
 

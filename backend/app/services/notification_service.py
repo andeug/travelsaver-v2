@@ -368,7 +368,7 @@ class NotificationService:
             client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
             tw_message = client.messages.create(
                 body=request.message,
-                from_=settings.TWILIO_ACCOUNT_SID,  # placeholder; use Twilio phone number
+                from_=settings.TWILIO_PHONE_NUMBER,
                 to=phone or "",
             )
             msg_id = tw_message.sid

@@ -484,35 +484,68 @@ async def set_default_theme(
 
 
 # Endpoints - System Settings
+
+# Default values for settings not yet in the DB
+_SETTING_DEFAULTS = {
+    "maintenance_mode": "false",
+    "max_upload_size": "10485760",
+    "session_timeout": "3600",
+    "api_rate_limit": "1000",
+    "email_notifications_enabled": "true",
+}
+
+
 @router.get("/settings", response_model=dict)
 async def get_system_settings(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
 ):
-    """Get system settings."""
-    # In production, retrieve from dedicated settings table
+    """Get system settings from the database."""
+    from app.models.enterprise import SystemSetting
+    stmt = select(SystemSetting)
+    result = await db.execute(stmt)
+    rows = result.scalars().all()
+
+    # Start with defaults, override with DB values
+    settings_dict = dict(_SETTING_DEFAULTS)
+    for row in rows:
+        settings_dict[row.key] = row.value
+
+    # Convert types for known boolean/int fields
     return {
-        "maintenance_mode": False,
-        "max_upload_size": 10485760,  # 10MB
-        "session_timeout": 3600,  # 1 hour
-        "api_rate_limit": 1000,
-        "email_notifications_enabled": True,
+        "maintenance_mode": settings_dict.get("maintenance_mode", "false").lower() == "true",
+        "max_upload_size": int(settings_dict.get("max_upload_size", "10485760")),
+        "session_timeout": int(settings_dict.get("session_timeout", "3600")),
+        "api_rate_limit": int(settings_dict.get("api_rate_limit", "1000")),
+        "email_notifications_enabled": settings_dict.get("email_notifications_enabled", "true").lower() == "true",
     }
 
 
 @router.put("/settings", status_code=status.HTTP_200_OK)
 async def update_system_settings(
-    settings: SystemSettingsUpdate,
+    settings_update: SystemSettingsUpdate,
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
+    current_user: User = Depends(require_role(UserRole.SUPER_ADMIN)),
 ):
-    """Update system settings (super admin only)."""
-    # In production, update dedicated settings table
-    updated_settings = settings.model_dump(exclude_unset=True)
+    """Update system settings in the database (super admin only)."""
+    from app.models.enterprise import SystemSetting
+    updated_fields = settings_update.model_dump(exclude_unset=True)
 
+    for key, value in updated_fields.items():
+        stmt = select(SystemSetting).where(SystemSetting.key == key)
+        result = await db.execute(stmt)
+        setting = result.scalars().first()
+        if setting:
+            setting.value = str(value)
+            setting.updated_by = current_user.id
+        else:
+            setting = SystemSetting(key=key, value=str(value), updated_by=current_user.id)
+            db.add(setting)
+
+    await db.commit()
     return {
         "message": "Settings updated successfully",
-        "updated_fields": list(updated_settings.keys()),
+        "updated_fields": list(updated_fields.keys()),
     }
 
 
@@ -559,7 +592,7 @@ async def get_system_status(
         "message_queue": "operational",
         # Fields used by admin portal DashboardPage system health cards
         "api_status": "healthy",
-        "api_latency": 12,  # placeholder — no reliable way to self-measure in-request
+        "api_latency": db_latency_ms,  # Use DB round-trip as a proxy for API health
         "db_status": "healthy" if db_ok else "degraded",
         "db_connections": db_latency_ms,  # re-use to show something meaningful
         "cpu_usage": None,  # would require psutil; omit for now
@@ -574,7 +607,27 @@ async def start_maintenance(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
 ):
-    """Start maintenance mode."""
+    """Start maintenance mode — persists to system_settings table."""
+    from app.models.enterprise import SystemSetting
+    stmt = select(SystemSetting).where(SystemSetting.key == "maintenance_mode")
+    result = await db.execute(stmt)
+    setting = result.scalars().first()
+    if setting:
+        setting.value = "true"
+    else:
+        setting = SystemSetting(key="maintenance_mode", value="true", description=reason)
+        db.add(setting)
+
+    # Also store reason
+    reason_stmt = select(SystemSetting).where(SystemSetting.key == "maintenance_reason")
+    reason_result = await db.execute(reason_stmt)
+    reason_setting = reason_result.scalars().first()
+    if reason_setting:
+        reason_setting.value = reason or ""
+    else:
+        db.add(SystemSetting(key="maintenance_reason", value=reason or ""))
+
+    await db.commit()
     return {
         "message": "Maintenance mode started",
         "reason": reason,
@@ -587,7 +640,14 @@ async def end_maintenance(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role(UserRole.SUPER_ADMIN)),
 ):
-    """End maintenance mode."""
+    """End maintenance mode — persists to system_settings table."""
+    from app.models.enterprise import SystemSetting
+    stmt = select(SystemSetting).where(SystemSetting.key == "maintenance_mode")
+    result = await db.execute(stmt)
+    setting = result.scalars().first()
+    if setting:
+        setting.value = "false"
+    await db.commit()
     return {
         "message": "Maintenance mode ended",
         "timestamp": datetime.now(),
@@ -644,7 +704,7 @@ async def list_partners(
         raw_status = g.status.value if hasattr(g.status, "value") else str(g.status)
         partner_status = status_map.get(raw_status.upper(), "active")
         full_name = f"{g.first_name} {g.last_name}".strip()
-        email = g.email or f"info@{full_name.lower().replace(' ', '')}.co.ke"
+        email = g.email or ""
 
         # Infer partner type from specializations
         specs_lower = (g.specializations or "").lower()
@@ -664,14 +724,14 @@ async def list_partners(
             "rating": float(g.rating or 4.0),
             "bookings_count": bookings_count,
             "email": email,
-            "phone": g.phone or "+254700000000",
+            "phone": g.phone or "",
             "description": g.bio or "",
-            "commission_rate": 15.0,
-            "contract_start": g.created_at.isoformat() if g.created_at else datetime.now().isoformat(),
-            "contract_end": (g.created_at.replace(year=g.created_at.year + 2) if g.created_at else datetime.now()).isoformat(),
-            "revenue_generated": float(bookings_count * (g.daily_rate or 5000)),
-            "response_time": "< 2 hours",
-            "cancellation_rate": 2.5,
+            "commission_rate": float(g.commission_rate) if hasattr(g, 'commission_rate') and g.commission_rate else 15.0,
+            "contract_start": g.created_at.isoformat() if g.created_at else None,
+            "contract_end": None,
+            "revenue_generated": float(bookings_count * (g.daily_rate or 0)),
+            "response_time": None,
+            "cancellation_rate": None,
             "created_at": g.created_at.isoformat() if g.created_at else datetime.now().isoformat(),
         })
 

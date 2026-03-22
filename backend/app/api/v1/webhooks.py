@@ -115,7 +115,10 @@ def _verify_mpesa_signature(body: bytes, signature: str) -> bool:
     """
     passkey = getattr(settings, "MPESA_PASSKEY", "")
     if not passkey:
-        # Demo / development mode -- accept all callbacks
+        if settings.APP_ENV == "production":
+            logger.error("M-Pesa passkey not configured in production — rejecting webhook")
+            return False
+        logger.warning("[DEV] M-Pesa passkey not configured — accepting unsigned webhook")
         return True
     expected = hmac.new(passkey.encode(), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature)
@@ -194,8 +197,11 @@ def _verify_stripe_signature(body: bytes, sig_header: str) -> bool:
     (demo mode).
     """
     webhook_secret = settings.STRIPE_WEBHOOK_SECRET
-    if not webhook_secret or webhook_secret.startswith("whsec_test_"):
-        # Demo / test mode
+    if not webhook_secret or webhook_secret.startswith("whsec_test_your_"):
+        if settings.APP_ENV == "production":
+            logger.error("Stripe webhook secret not configured in production — rejecting webhook")
+            return False
+        logger.warning("[DEV] Stripe webhook secret not configured — accepting unsigned webhook")
         return True
 
     # Stripe sends: t=<timestamp>,v1=<signature>[,v1=<sig>...]
@@ -288,7 +294,10 @@ def _verify_paypal_signature(body: bytes, headers: dict[str, str]) -> bool:
     """
     paypal_secret = settings.PAYPAL_CLIENT_SECRET
     if not paypal_secret or paypal_secret.startswith("your_"):
-        # Demo mode
+        if settings.APP_ENV == "production":
+            logger.error("PayPal credentials not configured in production — rejecting webhook")
+            return False
+        logger.warning("[DEV] PayPal credentials not configured — accepting unsigned webhook")
         return True
 
     # A robust implementation would POST to PayPal's verification API.

@@ -85,6 +85,31 @@ class Settings(BaseSettings):
     PAYPAL_CLIENT_SECRET: str = "your_paypal_client_secret"
     PAYPAL_MODE: str = "sandbox"
 
+    # M-Pesa (Safaricom Daraja API)
+    MPESA_CONSUMER_KEY: str = ""
+    MPESA_CONSUMER_SECRET: str = ""
+    MPESA_PASSKEY: str = ""
+    MPESA_SHORTCODE: str = ""
+    MPESA_CALLBACK_URL: str = ""
+    MPESA_ENV: str = "sandbox"  # "sandbox" or "production"
+
+    # Bank Transfer
+    BANK_NAME: str = "KCB Bank Kenya"
+    BANK_ACCOUNT_NUMBER: str = ""
+    BANK_ACCOUNT_NAME: str = "TravelSaver Ltd"
+    BANK_BRANCH: str = "Nairobi Main"
+    BANK_SWIFT_CODE: str = ""
+
+    # PesaLink
+    PESALINK_API_KEY: str = ""
+    PESALINK_API_SECRET: str = ""
+    PESALINK_MERCHANT_CODE: str = ""
+    PESALINK_CALLBACK_URL: str = ""
+    PESALINK_ENV: str = "sandbox"  # "sandbox" or "production"
+
+    # Twilio SMS
+    TWILIO_PHONE_NUMBER: str = ""
+
     # AWS
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""

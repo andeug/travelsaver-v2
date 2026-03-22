@@ -279,6 +279,39 @@ async def paypal_status(order_id: str, db: AsyncSession = Depends(get_db)):
     return await svc.verify_payment(order_id)
 
 
+# --- PesaLink ---
+class PesaLinkRequest(BaseModel):
+    amount: float = Field(gt=0, le=999_999)
+    account_number: str
+    bank_code: str = ""
+
+
+@router.post("/pesalink/initiate")
+async def pesalink_initiate(
+    request: PesaLinkRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    svc = PaymentService(db)
+    result = await svc.initiate_payment(PaymentRequest(
+        user_id=str(current_user.id), amount=request.amount, gateway=PaymentGateway.PESALINK,
+        phone_number=request.account_number,
+        description="PesaLink transfer",
+        metadata={"account_number": request.account_number, "bank_code": request.bank_code},
+    ))
+    if result.success and result.status.value == "completed":
+        await _credit_wallet(db, current_user.id, result.net_amount, result.reference, "PesaLink transfer", "pesalink")
+    await _record_payment_txn(db, current_user.id, result, "top_up", f"PesaLink transfer from {request.account_number}")
+    await db.commit()
+    return result.model_dump()
+
+
+@router.get("/pesalink/status/{reference}")
+async def pesalink_status(reference: str, db: AsyncSession = Depends(get_db)):
+    svc = PaymentService(db)
+    return await svc.verify_payment(reference)
+
+
 # --- Bank Transfer ---
 @router.post("/bank/initiate")
 async def bank_initiate(
