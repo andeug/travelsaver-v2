@@ -151,7 +151,7 @@ async def get_my_dashboard(
     from app.models.notification import Notification
     from app.models.reward import UserReward
 
-    user_d = to_dict(current_user)
+    user_d = to_dict(current_user, exclude={"hashed_password"})
     profile = to_dict(current_user.profile) if current_user.profile else {}
 
     # Wallet
@@ -204,7 +204,7 @@ async def get_my_dashboard(
         "savings": {
             "goals": [to_dict(s) for s in savings],
             "total_saved": sum(s.current_amount or 0 for s in savings),
-            "active_goals": sum(1 for s in savings if s.status == "active"),
+            "active_goals": len(savings),
         },
         "bookings": {
             "recent": [to_dict(b) for b in bookings],
