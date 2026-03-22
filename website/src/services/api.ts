@@ -216,6 +216,14 @@ export const gamificationApi = {
   leaderboard: () => api.get('/gamification/leaderboard'),
 }
 
+// Referrals
+export const referralsApi = {
+  getCode: () => api.get('/referrals/code'),
+  apply: (code: string) => api.post('/referrals/apply', null, { params: { code } }),
+  stats: () => api.get('/referrals/stats'),
+  leaderboard: (limit?: number) => api.get('/referrals/leaderboard', { params: { limit } }),
+}
+
 // Search
 export const searchApi = {
   search: (q: string, type?: string) => api.get('/search', { params: { q, type } }),

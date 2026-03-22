@@ -286,8 +286,8 @@ async def list_rewards(
     if available_only:
         stmt = stmt.where(Reward.quantity_available != 0)
 
-    # Count total
-    count_result = await db.execute(select(func.count(Reward.id)))
+    # Count total (apply same filters via subquery)
+    count_result = await db.execute(select(func.count()).select_from(stmt.subquery()))
     total = count_result.scalar()
 
     stmt = stmt.order_by(Reward.points_cost).offset(skip).limit(limit)
@@ -317,12 +317,8 @@ async def get_my_rewards(
     if used_only is not None:
         stmt = stmt.where(UserReward.is_used == used_only)
 
-    # Count total
-    count_result = await db.execute(
-        select(func.count(UserReward.id)).where(
-            UserReward.user_id == current_user.id
-        )
-    )
+    # Count total (apply same filters via subquery)
+    count_result = await db.execute(select(func.count()).select_from(stmt.subquery()))
     total = count_result.scalar()
 
     stmt = stmt.order_by(desc(UserReward.redeemed_at)).offset(skip).limit(limit)

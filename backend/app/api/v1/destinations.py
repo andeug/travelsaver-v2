@@ -560,7 +560,8 @@ async def add_review(
     # Update destination rating
     await db.flush()
     rating_stmt = select(func.avg(Review.rating)).where(
-        Review.destination_id == destination_id
+        Review.destination_id == destination_id,
+        Review.is_approved == True,
     )
     rating_result = await db.execute(rating_stmt)
     avg_rating = rating_result.scalar()
