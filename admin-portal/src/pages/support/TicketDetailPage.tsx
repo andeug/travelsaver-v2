@@ -217,7 +217,7 @@ export default function TicketDetailPage() {
                 </p>
               ) : (
                 messages.map((msg: any) => {
-                  const isSupport = msg.role === 'support' || msg.role === 'admin' || msg.sender_type === 'admin'
+                  const isSupport = msg.sender_type === 'agent' || msg.role === 'support' || msg.role === 'admin'
                   return (
                     <div key={msg.id} className={`flex gap-3 ${isSupport ? 'flex-row-reverse' : ''}`}>
                       <div className="w-10 h-10 rounded-full flex-shrink-0 bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
@@ -228,10 +228,10 @@ export default function TicketDetailPage() {
                       <div className={isSupport ? 'text-right' : ''}>
                         <div className="flex items-center gap-2 mb-1">
                           <p className="font-semibold text-secondary-900 dark:text-white text-sm">
-                            {msg.author || msg.sender_name || (isSupport ? 'Support' : 'Customer')}
+                            {msg.sender_name || (isSupport ? 'Support Agent' : 'Customer')}
                           </p>
-                          <span className="text-xs text-secondary-500 dark:text-gray-400">
-                            {isSupport ? 'Support' : 'Customer'}
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${isSupport ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
+                            {isSupport ? 'Agent' : 'Customer'}
                           </span>
                         </div>
                         <div

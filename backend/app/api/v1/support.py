@@ -346,7 +346,29 @@ async def get_ticket_messages(
     msg_result = await db.execute(msg_stmt)
     messages = msg_result.scalars().all()
 
-    return [to_dict(m) for m in messages]
+    # Enrich with sender_name, sender_type (user vs agent)
+    sender_ids = list({m.sender_id for m in messages})
+    sender_info: dict = {}
+    if sender_ids:
+        users_stmt = select(User).where(User.id.in_(sender_ids))
+        users_result = await db.execute(users_stmt)
+        for u in users_result.scalars().all():
+            sender_info[u.id] = {
+                "name": f"{u.first_name} {u.last_name}",
+                "role": u.role.value if hasattr(u.role, "value") else str(u.role),
+            }
+
+    result_items = []
+    for m in messages:
+        d = to_dict(m)
+        info = sender_info.get(m.sender_id, {"name": "Unknown", "role": "user"})
+        is_customer = m.sender_id == ticket.user_id
+        d["sender_name"] = info["name"]
+        d["sender_type"] = "user" if is_customer else "agent"
+        d["sender_role"] = info["role"]
+        result_items.append(d)
+
+    return result_items
 
 
 # Endpoints - FAQs
@@ -691,19 +713,29 @@ async def get_chat_messages(
     msg_result = await db.execute(msg_stmt)
     messages = msg_result.scalars().all()
 
-    # Enrich messages with sender_name
+    # Enrich messages with sender_name and sender_type
     sender_ids = list({m.sender_id for m in messages})
-    sender_map = {}
+    sender_map: dict[uuid.UUID, dict] = {}
     if sender_ids:
         users_stmt = select(User).where(User.id.in_(sender_ids))
         users_result = await db.execute(users_stmt)
         for u in users_result.scalars().all():
-            sender_map[u.id] = f"{u.first_name} {u.last_name}"
+            sender_map[u.id] = {
+                "name": f"{u.first_name} {u.last_name}",
+                "role": u.role.value if hasattr(u.role, "value") else str(u.role),
+            }
+
+    # The ticket's user_id is the customer
+    ticket_user_id = ticket.user_id if ticket else None
 
     result_items = []
     for m in messages:
         d = to_dict(m)
-        d["sender_name"] = sender_map.get(m.sender_id, "Unknown")
+        info = sender_map.get(m.sender_id, {"name": "Unknown", "role": "user"})
+        is_customer = m.sender_id == ticket_user_id
+        d["sender_name"] = info["name"]
+        d["sender_type"] = "user" if is_customer else "agent"
+        d["sender_role"] = info["role"]
         result_items.append(d)
 
     return result_items

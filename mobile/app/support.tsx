@@ -281,7 +281,12 @@ export default function SupportScreen() {
                   }}>
                     {!isUser && (
                       <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.primary, marginBottom: 4 }}>
-                        {msg.sender_name || 'Support Agent'}
+                        Support Agent{msg.sender_name ? ` (${msg.sender_name})` : ''}
+                      </Text>
+                    )}
+                    {isUser && (
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 4 }}>
+                        You
                       </Text>
                     )}
                     <Text style={{ fontSize: 14, color: isUser ? COLORS.white : theme.text, lineHeight: 20 }}>
