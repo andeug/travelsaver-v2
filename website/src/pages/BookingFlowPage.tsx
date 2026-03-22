@@ -7,7 +7,7 @@ import {
   Waves, Shield, Car, Compass, CreditCard, Smartphone, Wallet, Globe,
   Loader2, Download, Share2, Copy, CheckCircle, Tag, Percent,
 } from 'lucide-react'
-import { bookingsApi, walletApi, destinationsApi } from '../services/api'
+import { bookingsApi, walletApi, destinationsApi, guidesApi } from '../services/api'
 
 interface BookingState {
   destinationId: string
@@ -116,41 +116,32 @@ export function BookingFlowPage() {
 
   const basePrice = destination?.price_from ?? 15000
 
-  const hotels = [
-    {
-      id: 1,
-      name: `${booking.destinationName || 'Destination'} Grand Resort`,
-      stars: 5,
-      rating: 4.9,
-      reviews: 324,
-      price: Math.round(basePrice * 0.2),
-      image: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=500&h=300&fit=crop',
-      amenities: ['Free WiFi', 'Breakfast Included', 'Pool & Spa', 'Gym', 'Room Service'],
-      description: 'Luxury beachfront resort with stunning ocean views and world-class amenities.',
-    },
-    {
-      id: 2,
-      name: `${booking.destinationName || 'Destination'} Boutique Hotel`,
-      stars: 4,
-      rating: 4.7,
-      reviews: 198,
-      price: Math.round(basePrice * 0.12),
-      image: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=500&h=300&fit=crop',
-      amenities: ['Free WiFi', 'Kitchenette', 'Balcony', 'Concierge', 'Parking'],
-      description: 'Charming boutique hotel in the heart of the city with personalized service.',
-    },
-    {
-      id: 3,
-      name: `${booking.destinationName || 'Destination'} Budget Inn`,
-      stars: 3,
-      rating: 4.4,
-      reviews: 456,
-      price: Math.round(basePrice * 0.06),
-      image: 'https://images.unsplash.com/photo-1586195538326-c5793b4547f9?w=500&h=300&fit=crop',
-      amenities: ['Free WiFi', 'Shared Kitchen', 'Lounge', 'Lockers', 'Tours Desk'],
-      description: 'Clean and comfortable budget accommodation perfect for travelers.',
-    },
-  ]
+  // Fetch real hotel partners from API
+  const { data: hotelsData } = useQuery({
+    queryKey: ['hotels', booking.destinationName],
+    queryFn: () => guidesApi.hotels(booking.destinationName || undefined),
+  })
+
+  const apiHotels = hotelsData?.data?.items || []
+
+  // Use API hotels if available, otherwise generate from destination price
+  const hotels = apiHotels.length > 0
+    ? apiHotels.map((h: any, i: number) => ({
+        id: i + 1,
+        name: h.name,
+        stars: h.stars || 4,
+        rating: h.rating || 4.5,
+        reviews: h.reviews || 0,
+        price: h.price || Math.round(basePrice * 0.12),
+        image: h.image || `https://picsum.photos/id/${164 + i * 13}/500/300`,
+        amenities: Array.isArray(h.amenities) ? h.amenities : ['Free WiFi', 'Breakfast'],
+        description: h.description || '',
+      }))
+    : [
+        { id: 1, name: `${booking.destinationName || 'Destination'} Grand Resort`, stars: 5, rating: 4.9, reviews: 324, price: Math.round(basePrice * 0.2), image: 'https://picsum.photos/id/164/500/300', amenities: ['Free WiFi', 'Breakfast Included', 'Pool & Spa', 'Gym', 'Room Service'], description: 'Luxury beachfront resort.' },
+        { id: 2, name: `${booking.destinationName || 'Destination'} Boutique Hotel`, stars: 4, rating: 4.7, reviews: 198, price: Math.round(basePrice * 0.12), image: 'https://picsum.photos/id/177/500/300', amenities: ['Free WiFi', 'Kitchenette', 'Balcony', 'Concierge'], description: 'Charming boutique hotel.' },
+        { id: 3, name: `${booking.destinationName || 'Destination'} Budget Inn`, stars: 3, rating: 4.4, reviews: 456, price: Math.round(basePrice * 0.06), image: 'https://picsum.photos/id/188/500/300', amenities: ['Free WiFi', 'Shared Kitchen', 'Lounge'], description: 'Comfortable budget accommodation.' },
+      ]
 
   const nights = booking.checkIn && booking.checkOut
     ? Math.max(1, Math.ceil((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000))

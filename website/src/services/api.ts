@@ -134,6 +134,7 @@ export const guidesApi = {
   book: (id: string, data: any) => api.post(`/guides/${id}/book`, data),
   reviews: (id: string, params?: any) => api.get(`/guides/${id}/reviews`, { params }),
   addReview: (id: string, data: any) => api.post(`/guides/${id}/reviews`, data),
+  hotels: (destination?: string) => api.get('/guides/hotels', { params: { destination } }),
 }
 
 // Support

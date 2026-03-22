@@ -163,6 +163,59 @@ class PaginatedResponse(BaseModel):
 
 
 # Endpoints
+
+@router.get("/hotels")
+async def list_hotel_partners(
+    destination: Optional[str] = None,
+    limit: int = Query(10, ge=1, le=50),
+    db: AsyncSession = Depends(get_db),
+):
+    """List hotel/accommodation partners for booking.
+
+    Returns simplified partner data suitable for the booking flow.
+    Filters by specializations containing 'hotel', 'accommodation', 'lodge', etc.
+    """
+    hotel_keywords = ["hotel", "accommodation", "lodge", "resort", "hospitality"]
+    stmt = select(TourismGuide).where(
+        or_(*[TourismGuide.specializations.ilike(f"%{kw}%") for kw in hotel_keywords])
+    ).limit(limit)
+
+    if destination:
+        stmt = stmt.where(
+            or_(
+                TourismGuide.city.ilike(f"%{destination}%"),
+                TourismGuide.country.ilike(f"%{destination}%"),
+            )
+        )
+
+    result = await db.execute(stmt)
+    guides = result.scalars().all()
+
+    # If no hotel partners found, return all partners as accommodation options
+    if not guides:
+        stmt = select(TourismGuide).where(TourismGuide.is_available == True).limit(limit)
+        result = await db.execute(stmt)
+        guides = result.scalars().all()
+
+    hotels = []
+    for g in guides:
+        d = _normalize_guide(g)
+        hotels.append({
+            "id": d["id"],
+            "name": d["name"] or f"{d.get('first_name','')} {d.get('last_name','')}".strip(),
+            "stars": min(5, max(3, int((g.rating or 4) + 0.5))),
+            "rating": float(g.rating or 4.0),
+            "reviews": g.review_count or 0,
+            "price": float(g.daily_rate or g.hourly_rate or 5000),
+            "image": g.avatar_url or f"https://picsum.photos/id/{hash(str(g.id)) % 200 + 100}/500/300",
+            "amenities": d.get("specializations", []),
+            "description": g.bio or "",
+            "location": d.get("location", ""),
+        })
+
+    return {"items": hotels, "total": len(hotels)}
+
+
 @router.get("")
 async def list_guides(
     skip: int = Query(0, ge=0),

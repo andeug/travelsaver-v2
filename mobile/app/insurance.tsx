@@ -123,16 +123,39 @@ export default function InsuranceScreen() {
     fetchData();
   }, [fetchData]);
 
+  const [purchasing, setPurchasing] = useState(false);
+
   const handlePurchase = (tier: string) => {
+    const quote = plans.find((q: InsuranceQuote) => q.tier === tier);
+    const premium = quote?.premium || 0;
     Alert.alert(
       'Purchase Insurance',
-      `Would you like to purchase the ${tier} plan? You will be redirected to complete payment.`,
+      `Purchase the ${tier.charAt(0).toUpperCase() + tier.slice(1)} plan for KES ${premium.toLocaleString()}?\n\nThis will be deducted from your wallet.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Continue',
-          onPress: () => {
-            router.push('/wallet' as never);
+          text: `Pay KES ${premium.toLocaleString()}`,
+          onPress: async () => {
+            setPurchasing(true);
+            try {
+              const result = await InsuranceService.purchase({
+                booking_id: '00000000-0000-0000-0000-000000000000',
+                destination_id: '00000000-0000-0000-0000-000000000001',
+                duration_days: 7,
+                travelers: 1,
+                tier,
+              });
+              Alert.alert(
+                'Insurance Purchased!',
+                `Your ${tier} policy is now active.\nPolicy ID: ${result.policy_id}`,
+                [{ text: 'View Policies', onPress: () => setActiveTab('policies') }]
+              );
+              setActiveTab('policies'); fetchData();
+            } catch (e: any) {
+              Alert.alert('Purchase Failed', e.message || 'Could not complete purchase. Check your wallet balance.');
+            } finally {
+              setPurchasing(false);
+            }
           },
         },
       ]
