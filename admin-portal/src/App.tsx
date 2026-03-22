@@ -110,6 +110,39 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+/** Route guard that additionally checks the user's role. */
+function RoleProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
+  const { isAuthenticated, isLoading, user } = useAuth()
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-700"></div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
+  const userRole = user?.role || ''
+  if (!allowedRoles.includes(userRole)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+        <div className="text-6xl font-bold text-gray-200 dark:text-secondary-700 mb-4">403</div>
+        <h1 className="text-2xl font-bold text-secondary-900 dark:text-white mb-2">Access Denied</h1>
+        <p className="text-secondary-500 dark:text-gray-400 mb-6 max-w-md">
+          You do not have permission to access this page. Contact your administrator if you need access.
+        </p>
+        <Navigate to="/dashboard" replace />
+      </div>
+    )
+  }
+
+  return <>{children}</>
+}
+
 function NotFoundPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -165,10 +198,10 @@ function AppRoutes() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
 
-          {/* Users */}
-          <Route path="users" element={<UsersListPage />} />
-          <Route path="users/:id" element={<UserDetailPage />} />
-          <Route path="users/:id/360" element={<Customer360Page />} />
+          {/* Users — admin & super_admin only for management */}
+          <Route path="users" element={<RoleProtectedRoute allowedRoles={['admin', 'super_admin', 'support_agent']}><UsersListPage /></RoleProtectedRoute>} />
+          <Route path="users/:id" element={<RoleProtectedRoute allowedRoles={['admin', 'super_admin', 'support_agent']}><UserDetailPage /></RoleProtectedRoute>} />
+          <Route path="users/:id/360" element={<RoleProtectedRoute allowedRoles={['super_admin']}><Customer360Page /></RoleProtectedRoute>} />
 
           {/* Bookings */}
           <Route path="bookings" element={<BookingsPage />} />
@@ -199,7 +232,7 @@ function AppRoutes() {
 
           {/* AI */}
           <Route path="ai/insights" element={<AIInsightsPage />} />
-          <Route path="ai/config" element={<AIConfigPage />} />
+          <Route path="ai/config" element={<RoleProtectedRoute allowedRoles={['admin', 'super_admin']}><AIConfigPage /></RoleProtectedRoute>} />
 
           {/* Insurance */}
           <Route path="insurance" element={<InsurancePage />} />
@@ -216,11 +249,11 @@ function AppRoutes() {
 
           {/* Reports */}
           <Route path="reports" element={<ReportsPage />} />
-          {/* Partners */}
-          <Route path="partners" element={<PartnersPage />} />
+          <Route path="partners" element={<RoleProtectedRoute allowedRoles={['admin', 'super_admin', 'finance_manager']}><PartnersPage /></RoleProtectedRoute>} />
 
-          {/* Settings */}
+          {/* Settings — admin only for system settings, all staff for profile */}
           <Route path="settings" element={<SettingsPage />} />
+          {/* Partners — admin & finance only */}
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

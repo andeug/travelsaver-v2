@@ -1,6 +1,68 @@
 import { ApiClient } from './api';
 import { StorageService } from './storage';
 
+/** Error categories for callers to distinguish failure types */
+export type AuthErrorCategory = 'network' | 'auth' | 'server' | 'unknown';
+
+export class AuthError extends Error {
+  category: AuthErrorCategory;
+
+  constructor(message: string, category: AuthErrorCategory) {
+    super(message);
+    this.name = 'AuthError';
+    this.category = category;
+  }
+}
+
+/**
+ * Classify an error into a category for consistent handling.
+ */
+function categorizeError(error: any): AuthError {
+  const message = error?.message || String(error);
+
+  // Network / connectivity issues
+  if (
+    message.includes('Network request failed') ||
+    message.includes('timeout') ||
+    message.includes('ERR_NETWORK') ||
+    message.includes('Failed to fetch') ||
+    message.includes('ECONNREFUSED')
+  ) {
+    return new AuthError(
+      'Unable to reach the server. Please check your internet connection and try again.',
+      'network',
+    );
+  }
+
+  // Authentication / authorization failures
+  if (
+    message.includes('401') ||
+    message.includes('403') ||
+    message.includes('Unauthorized') ||
+    message.includes('Invalid credentials') ||
+    message.includes('Session expired') ||
+    message.includes('token')
+  ) {
+    return new AuthError(message, 'auth');
+  }
+
+  // Server-side errors (5xx)
+  if (
+    message.includes('500') ||
+    message.includes('502') ||
+    message.includes('503') ||
+    message.includes('Internal Server Error') ||
+    message.includes('Service Unavailable')
+  ) {
+    return new AuthError(
+      'The server encountered an error. Please try again later.',
+      'server',
+    );
+  }
+
+  return new AuthError(message, 'unknown');
+}
+
 export interface User {
   id: string;
   email: string;
@@ -62,9 +124,7 @@ export class AuthService {
    */
   static async login(credentials: LoginRequest): Promise<AuthResponse | null> {
     try {
-      console.log('[AuthService] Logging in with:', credentials.email);
       const response = await ApiClient.post<AuthResponse>('/auth/login', { ...credentials, client_type: 'mobile' });
-      console.log('[AuthService] Login response:', JSON.stringify(response, null, 2));
 
       if (!response.success || !response.data) {
         const errMsg = typeof response.error === 'string' ? response.error : JSON.stringify(response.error);
@@ -118,8 +178,10 @@ export class AuthService {
 
       return { ...data, user };
     } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+      if (error instanceof TwoFactorRequiredError) {
+        throw error;
+      }
+      throw categorizeError(error);
     }
   }
 
@@ -177,8 +239,7 @@ export class AuthService {
       await StorageService.setSecure('user_data', JSON.stringify(user));
       return { ...data, user };
     } catch (error) {
-      console.error('2FA validation error:', error);
-      throw error;
+      throw categorizeError(error);
     }
   }
 
@@ -246,8 +307,7 @@ export class AuthService {
 
       return { ...response.data, user };
     } catch (error) {
-      console.error('Registration error:', error);
-      throw error;
+      throw categorizeError(error);
     }
   }
 
@@ -276,8 +336,7 @@ export class AuthService {
         await StorageService.setSecure('refresh_token', response.data.refresh_token);
       }
       return true;
-    } catch (error) {
-      console.error('Token refresh error:', error);
+    } catch {
       return false;
     }
   }
@@ -289,8 +348,8 @@ export class AuthService {
     try {
       // Optionally notify backend of logout
       await ApiClient.post('/auth/logout', {});
-    } catch (error) {
-      console.error('Logout API error:', error);
+    } catch {
+      // Logout API failure is non-critical — still clear local data
     } finally {
       // Clear local storage
       await StorageService.clearAll();
@@ -307,8 +366,7 @@ export class AuthService {
         return null;
       }
       return JSON.parse(userData);
-    } catch (error) {
-      console.error('Error retrieving user:', error);
+    } catch {
       return null;
     }
   }
@@ -320,8 +378,7 @@ export class AuthService {
     try {
       const token = await StorageService.getSecure('auth_token');
       return !!token;
-    } catch (error) {
-      console.error('Error checking authentication:', error);
+    } catch {
       return false;
     }
   }
@@ -336,8 +393,7 @@ export class AuthService {
       });
       return response.success;
     } catch (error) {
-      console.error('Password reset request error:', error);
-      throw error;
+      throw categorizeError(error);
     }
   }
 
@@ -374,8 +430,7 @@ export class AuthService {
 
       return updatedUser;
     } catch (error) {
-      console.error('Profile update error:', error);
-      throw error;
+      throw categorizeError(error);
     }
   }
 
@@ -393,8 +448,7 @@ export class AuthService {
       });
       return response.success;
     } catch (error) {
-      console.error('Change password error:', error);
-      throw error;
+      throw categorizeError(error);
     }
   }
 

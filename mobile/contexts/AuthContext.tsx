@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { AuthService, User, AuthResponse, LoginRequest, RegisterRequest, TwoFactorRequiredError } from '../services/auth';
 import { StorageService } from '../services/storage';
 import { ApiClient } from '../services/api';
@@ -32,6 +33,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     await StorageService.clearAll();
     setUser(null);
     setIsSignedIn(false);
+    Alert.alert(
+      'Session Expired',
+      'Your session has expired. Please sign in again to continue.',
+    );
   }, []);
 
   // Subscribe to force-logout events from ApiClient (e.g. refresh token expired)
@@ -169,14 +174,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setIsLoading(true);
       await AuthService.logout();
-      setUser(null);
-      setIsSignedIn(false);
     } catch (error) {
       console.error('Logout context error:', error);
+    } finally {
+      // Always ensure full cleanup regardless of API success/failure
+      await StorageService.removeSecure('user_data');
+      await StorageService.removeSecure('auth_token');
+      await StorageService.removeSecure('refresh_token');
+      await StorageService.removeSecure('remember_me');
       await StorageService.clearAll();
       setUser(null);
       setIsSignedIn(false);
-    } finally {
       setIsLoading(false);
     }
   };

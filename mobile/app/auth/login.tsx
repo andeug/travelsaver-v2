@@ -28,8 +28,8 @@ import {
   authenticateWithBackend,
 } from '../../services/socialAuth';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 6;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN_PASSWORD_LENGTH = 8;
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -142,7 +142,20 @@ export default function LoginScreen() {
         Alert.alert('Biometric Login', 'Authentication failed or was cancelled.');
       }
     } catch (error: any) {
-      Alert.alert('Biometric Login Failed', getErrorMessage(error));
+      const message = getErrorMessage(error);
+      const isStaleToken =
+        message.toLowerCase().includes('session expired') ||
+        message.toLowerCase().includes('token') ||
+        message.toLowerCase().includes('unauthorized');
+
+      if (isStaleToken) {
+        Alert.alert(
+          'Session Expired',
+          'Your saved session has expired. Please sign in with your email and password.',
+        );
+      } else {
+        Alert.alert('Biometric Login Failed', message);
+      }
     } finally {
       setBiometricLoading(false);
     }
@@ -198,8 +211,9 @@ export default function LoginScreen() {
       await googlePromptAsync();
       // The response is handled by the useEffect above
     } catch (error: any) {
-      setGoogleLoading(false);
       Alert.alert('Google Sign-In Failed', getErrorMessage(error));
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -219,7 +233,19 @@ export default function LoginScreen() {
       await authenticateWithBackend(result);
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert('Apple Sign-In Failed', getErrorMessage(error));
+      // Apple Sign-In cancellation (error code 1001) — ignore silently
+      if (error?.code === 'ERR_REQUEST_CANCELED' || error?.code === '1001') {
+        return;
+      }
+      // Show user-friendly message instead of raw error / crash
+      const rawMessage = getErrorMessage(error);
+      const friendlyMessage =
+        rawMessage.includes('network') || rawMessage.includes('NSURLError')
+          ? 'A network error occurred. Please check your connection and try again.'
+          : rawMessage.includes('credential') || rawMessage.includes('authorization')
+          ? 'Apple could not verify your identity. Please try again.'
+          : rawMessage || 'Something went wrong with Apple Sign-In. Please try again.';
+      Alert.alert('Apple Sign-In Failed', friendlyMessage);
     } finally {
       setAppleLoading(false);
     }
@@ -301,6 +327,8 @@ export default function LoginScreen() {
                     keyboardType="number-pad"
                     maxLength={6}
                     autoFocus
+                    accessibilityLabel="Two-factor authentication code"
+                    accessibilityHint="Enter the 6-digit code from your authenticator app"
                   />
 
                   <TouchableOpacity

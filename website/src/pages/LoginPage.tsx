@@ -23,6 +23,8 @@ export function LoginPage() {
   const [tempToken, setTempToken] = useState('')
   const [totpCode, setTotpCode] = useState('')
   const [verifying2FA, setVerifying2FA] = useState(false)
+  const [backupCodeMode, setBackupCodeMode] = useState(false)
+  const [backupCode, setBackupCode] = useState('')
   const { login, verify2FA, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -45,8 +47,8 @@ export function LoginPage() {
       setError('Please enter a valid email address')
       return
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters')
       return
     }
 
@@ -110,6 +112,32 @@ export function LoginPage() {
       const message = err instanceof Error ? err.message : 'Verification failed'
       setError(message)
       setTotpCode('')
+    } finally {
+      setVerifying2FA(false)
+    }
+  }
+
+  const handleBackupCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!backupCode.trim()) {
+      setError('Please enter a backup code')
+      return
+    }
+    setVerifying2FA(true)
+    setError('')
+    try {
+      const response = await authApi.recoverWith2FABackup(tempToken, backupCode.trim())
+      const { access_token, refresh_token } = response.data
+      localStorage.setItem('authToken', access_token)
+      localStorage.setItem('refresh_token', refresh_token)
+      if (rememberMe) {
+        localStorage.setItem('remember_email', email)
+      }
+      navigate(from, { replace: true })
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : (err as any)?.response?.data?.detail || 'Invalid backup code'
+      setError(message)
+      setBackupCode('')
     } finally {
       setVerifying2FA(false)
     }
@@ -283,12 +311,55 @@ export function LoginPage() {
                 </button>
               </form>
 
-              <button
-                onClick={() => { setTwoFactorMode(false); setTotpCode(''); setTempToken(''); setError('') }}
-                className="mt-6 text-teal-600 hover:text-teal-700 font-semibold text-sm"
-              >
-                &larr; Back to sign in
-              </button>
+              <div className="mt-6 flex flex-col items-center gap-3">
+                {!backupCodeMode ? (
+                  <button
+                    type="button"
+                    onClick={() => { setBackupCodeMode(true); setError(''); setTotpCode('') }}
+                    className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-sm"
+                  >
+                    Lost access to your authenticator? Use a backup code
+                  </button>
+                ) : (
+                  <form onSubmit={handleBackupCodeSubmit} className="w-full space-y-3">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                      Enter one of your backup codes:
+                    </p>
+                    <input
+                      type="text"
+                      value={backupCode}
+                      onChange={(e) => { setBackupCode(e.target.value); setError('') }}
+                      placeholder="Enter backup code"
+                      className="input-field text-center font-mono"
+                      autoFocus
+                    />
+                    <button
+                      type="submit"
+                      disabled={verifying2FA || !backupCode.trim()}
+                      className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {verifying2FA ? (
+                        <><Loader2 className="w-5 h-5 animate-spin" /> Verifying...</>
+                      ) : (
+                        'Use Backup Code'
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setBackupCodeMode(false); setBackupCode(''); setError('') }}
+                      className="w-full text-center text-sm text-gray-500 hover:text-gray-700"
+                    >
+                      Use authenticator code instead
+                    </button>
+                  </form>
+                )}
+                <button
+                  onClick={() => { setTwoFactorMode(false); setTotpCode(''); setTempToken(''); setError(''); setBackupCodeMode(false); setBackupCode('') }}
+                  className="text-teal-600 hover:text-teal-700 font-semibold text-sm"
+                >
+                  &larr; Back to sign in
+                </button>
+              </div>
             </motion.div>
           ) : forgotPasswordMode ? (
             /* Forgot Password Form */
@@ -422,6 +493,7 @@ export function LoginPage() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>

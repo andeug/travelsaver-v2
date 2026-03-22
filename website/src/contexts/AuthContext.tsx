@@ -8,6 +8,7 @@ export interface User {
   last_name: string
   role: string
   is_active: boolean
+  is_verified: boolean
   avatar?: string
 }
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         last_name: data.last_name,
         role: data.role,
         is_active: data.is_active,
+        is_verified: data.is_verified ?? true,
         avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.email}`,
       }
       setUser(u)
@@ -146,9 +148,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
+    // Fire-and-forget: notify the backend for audit trail
+    authApi.logout().catch(() => {})
     localStorage.removeItem('authToken')
     localStorage.removeItem('refresh_token')
     localStorage.removeItem('auth_user')
+    // Keep remember_email for UX (user can still see their email on login)
     setUser(null)
   }
 

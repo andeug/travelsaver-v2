@@ -5,6 +5,7 @@ const baseURL = '/api/v1'
 const api: AxiosInstance = axios.create({
   baseURL,
   headers: { 'Content-Type': 'application/json' },
+  timeout: 30000,
 })
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
@@ -15,12 +16,39 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
+// Token refresh queue to handle concurrent 401s
+let isRefreshing = false
+let failedQueue: { resolve: (token: string) => void; reject: (error: unknown) => void }[] = []
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (token) {
+      prom.resolve(token)
+    } else {
+      prom.reject(error)
+    }
+  })
+  failedQueue = []
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
     if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        // Queue this request until the refresh completes
+        return new Promise<string>((resolve, reject) => {
+          failedQueue.push({ resolve, reject })
+        }).then((token) => {
+          originalRequest.headers.Authorization = `Bearer ${token}`
+          return api(originalRequest)
+        })
+      }
+
       originalRequest._retry = true
+      isRefreshing = true
+
       try {
         const refreshToken = localStorage.getItem('refresh_token')
         if (refreshToken) {
@@ -29,13 +57,18 @@ api.interceptors.response.use(
           localStorage.setItem('auth_token', access_token)
           localStorage.setItem('refresh_token', newRefresh)
           originalRequest.headers.Authorization = `Bearer ${access_token}`
+          processQueue(null, access_token)
           return api(originalRequest)
         }
-      } catch {
+        processQueue(error, null)
+      } catch (refreshError) {
+        processQueue(refreshError, null)
         localStorage.removeItem('auth_token')
         localStorage.removeItem('refresh_token')
         localStorage.removeItem('auth_user')
         window.location.href = '/login'
+      } finally {
+        isRefreshing = false
       }
     }
     return Promise.reject(error)

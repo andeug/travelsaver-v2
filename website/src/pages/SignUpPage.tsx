@@ -280,6 +280,7 @@ export function SignUpPage() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -329,6 +330,7 @@ export function SignUpPage() {
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       className="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                     >
                       {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -374,7 +376,7 @@ export function SignUpPage() {
               >
                 <div>
                   <h2 className="text-xl font-bold mb-1 dark:text-white">Travel Preferences</h2>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Help us personalize your experience (optional)</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">Help us personalize your experience (you can skip this step)</p>
                 </div>
 
                 <div>

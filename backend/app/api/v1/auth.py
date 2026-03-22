@@ -147,10 +147,16 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db),
             detail="Email already registered",
         )
 
+    # Validate and hash password
+    try:
+        hashed_pw = hash_password(request.password)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
     # Create new user
     user = User(
         email=request.email,
-        hashed_password=hash_password(request.password),
+        hashed_password=hashed_pw,
         first_name=request.first_name,
         last_name=request.last_name,
         role=UserRole.USER,
@@ -187,10 +193,9 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db),
         "token_type": "bearer",
     }
 
-    # In debug mode, include verification token for testing
-    if app_settings.DEBUG:
-        response["verify_token"] = verify_token
-        response["verify_url"] = verify_url
+    # NOTE: Never expose tokens in API responses, even in debug mode.
+    # Use server logs for development testing.
+    logger.debug("Verification token generated for user %s (check logs, not response)", user.email)
 
     return response
 
@@ -225,7 +230,13 @@ async def login(request: LoginRequest, http_request: Request, db: AsyncSession =
             user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
             if user.failed_login_attempts >= 5:
                 user.locked_until = datetime.now(timezone.utc) + timedelta(minutes=30)
+                logger.warning("Account locked after %d failed attempts: %s", user.failed_login_attempts, user.email)
+            # Log failed attempt in activity trail
+            activity = _make_activity(user.id, "login_failed", http_request, details=f"attempt:{user.failed_login_attempts}")
+            db.add(activity)
             await db.commit()
+        else:
+            logger.info("Login attempt for non-existent email: %s", request.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -488,7 +499,10 @@ async def change_password(
             detail="Current password is incorrect",
         )
 
-    current_user.hashed_password = hash_password(request.new_password)
+    try:
+        current_user.hashed_password = hash_password(request.new_password)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     # Log password change
     activity = _make_activity(current_user.id, "change_password", http_request)
@@ -566,10 +580,9 @@ async def forgot_password(
     ))
     await db.commit()
 
-    response: dict = {"message": "If the email exists, a password reset link has been sent."}
-    if settings.DEBUG:
-        response["reset_token"] = reset_token
-    return response
+    # NOTE: Never expose tokens in API responses, even in debug mode.
+    logger.debug("Password reset token generated for user %s (check logs, not response)", request.email)
+    return {"message": "If the email exists, a password reset link has been sent."}
 
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
@@ -617,7 +630,10 @@ async def reset_password(
                 detail="This reset link has already been used. Please request a new one.",
             )
 
-    user.hashed_password = hash_password(request.new_password)
+    try:
+        user.hashed_password = hash_password(request.new_password)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     # Log password reset activity with jti to prevent reuse
     activity = _make_activity(
@@ -877,6 +893,27 @@ async def recover_with_backup_code(
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
+# ── Logout ────────────────────────────────────────────────────────────────
+
+
+@router.post("/logout", status_code=status.HTTP_200_OK)
+async def logout(
+    http_request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Log out the current user.
+
+    Records the logout event in the activity trail. Client-side token
+    invalidation is expected (remove tokens from storage). In a production
+    system, the refresh token JTI should be added to a server-side blacklist.
+    """
+    activity = _make_activity(current_user.id, "logout", http_request)
+    db.add(activity)
+    await db.commit()
+    return {"message": "Logged out successfully"}
+
+
 # ── Email Verification ───────────────────────────────────────────────────
 
 
@@ -964,10 +1001,6 @@ async def resend_verification(
 
     logger.info("Email verification link generated for user %s: %s", user.email, verify_url)
 
-    # In debug mode, return the token for testing
-    response = dict(generic_response)
-    if app_settings.DEBUG:
-        response["verify_token"] = verify_token
-        response["verify_url"] = verify_url
-
-    return response
+    # NOTE: Never expose tokens in API responses, even in debug mode.
+    logger.debug("Verification token generated for user %s (check logs, not response)", user.email)
+    return generic_response

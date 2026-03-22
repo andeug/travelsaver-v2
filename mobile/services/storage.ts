@@ -42,11 +42,13 @@ export class StorageService {
    */
   static async clearAll(): Promise<void> {
     try {
-      // Get all keys
       const keys = [
         'auth_token',
         'refresh_token',
         'user_data',
+        'remember_me',
+        'biometric_auth_token',
+        'biometric_enabled',
       ];
 
       for (const key of keys) {

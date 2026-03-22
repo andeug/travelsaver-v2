@@ -61,7 +61,7 @@ class Settings(BaseSettings):
         return v
     CORS_ALLOW_CREDENTIALS: bool = True
     CORS_ALLOW_METHODS: List[str] = ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
-    CORS_ALLOW_HEADERS: List[str] = ["*"]
+    CORS_ALLOW_HEADERS: List[str] = ["Content-Type", "Authorization", "Accept", "X-Request-ID", "X-Requested-With"]
 
     # Email
     SMTP_HOST: str = "smtp.gmail.com"
@@ -241,10 +241,41 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 
+_INSECURE_DEFAULT_KEYS = {
+    "your-secret-key-change-in-production",
+    "your-jwt-secret-change-in-production",
+}
+
+
 @lru_cache()
 def get_settings() -> Settings:
     """Get cached settings instance."""
-    return Settings()
+    import logging
+    _settings = Settings()
+
+    _logger = logging.getLogger("travelsaver.config")
+
+    # Warn (loudly) when running with default insecure secrets
+    if _settings.SECRET_KEY in _INSECURE_DEFAULT_KEYS:
+        _logger.critical(
+            "SECRET_KEY is set to the default insecure value! "
+            "Set SECRET_KEY in your environment before deploying to production."
+        )
+    if _settings.JWT_SECRET_KEY in _INSECURE_DEFAULT_KEYS:
+        _logger.critical(
+            "JWT_SECRET_KEY is set to the default insecure value! "
+            "Set JWT_SECRET_KEY in your environment before deploying to production."
+        )
+
+    # In non-debug production mode, refuse to start with defaults
+    if not _settings.DEBUG and _settings.APP_ENV == "production":
+        if _settings.SECRET_KEY in _INSECURE_DEFAULT_KEYS or _settings.JWT_SECRET_KEY in _INSECURE_DEFAULT_KEYS:
+            raise RuntimeError(
+                "Cannot start in production with default SECRET_KEY or JWT_SECRET_KEY. "
+                "Set secure values in your environment."
+            )
+
+    return _settings
 
 
 # Export singleton instance

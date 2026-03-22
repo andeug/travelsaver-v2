@@ -11,6 +11,7 @@ export interface User {
   role: UserRole
   is_active: boolean
   avatar?: string
+  two_factor_enabled?: boolean
 }
 
 export interface AuthContextType {
@@ -76,16 +77,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true)
     try {
-      const response = await api.post('/auth/login', { email, password })
+      const response = await api.post('/auth/login', { email, password, client_type: 'admin' })
       const data = response.data
 
       // Check if 2FA is required
       if (data.requires_2fa) {
-        setIsLoading(false)
         const error = new Error('2FA_REQUIRED') as any
         error.temp_token = data.temp_token
         error.method = data.method
-        throw error
+        throw error // finally block handles setIsLoading(false)
       }
 
       const { access_token, refresh_token: rToken } = data
@@ -104,7 +104,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Access denied. Staff account required.')
       }
     } catch (error: any) {
-      setIsLoading(false)
       if (error.message === '2FA_REQUIRED') throw error
       if (error.response?.data?.detail) {
         throw new Error(error.response.data.detail)
@@ -136,7 +135,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Access denied. Staff account required.')
       }
     } catch (error: any) {
-      setIsLoading(false)
       if (error.response?.data?.detail) {
         throw new Error(error.response.data.detail)
       }
@@ -147,6 +145,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchMe])
 
   const logout = useCallback(() => {
+    // Fire-and-forget: notify the backend for audit trail
+    api.post('/auth/logout').catch(() => {})
     localStorage.removeItem('auth_token')
     localStorage.removeItem('refresh_token')
     localStorage.removeItem('auth_user')

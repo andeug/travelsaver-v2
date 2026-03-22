@@ -63,6 +63,7 @@ const DealsPage = React.lazy(() => import('./pages/DealsPage').then(m => ({ defa
 const MyTicketsPage = React.lazy(() => import('./pages/MyTicketsPage').then(m => ({ default: m.MyTicketsPage })))
 const VerifyEmailPage = React.lazy(() => import('./pages/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })))
 const LegalPage = React.lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
+const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -125,6 +126,7 @@ function AppRoutes() {
           <Route path="/deals" element={<AnimatedPage><DealsPage /></AnimatedPage>} />
           <Route path="/my-tickets" element={<ProtectedRoute><AnimatedPage><MyTicketsPage /></AnimatedPage></ProtectedRoute>} />
           <Route path="/verify-email" element={<AnimatedPage><VerifyEmailPage /></AnimatedPage>} />
+          <Route path="/reset-password" element={<AnimatedPage><ResetPasswordPage /></AnimatedPage>} />
           <Route path="/legal/:slug" element={<AnimatedPage><LegalPage /></AnimatedPage>} />
           <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>

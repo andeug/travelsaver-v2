@@ -222,6 +222,7 @@ export default function SettingsPage() {
     email: user?.email || '',
   })
   const [profileSuccess, setProfileSuccess] = useState('')
+  const [profileError, setProfileError] = useState('')
 
   useEffect(() => {
     if (user) {
@@ -236,8 +237,13 @@ export default function SettingsPage() {
   const profileMutation = useMutation({
     mutationFn: (data: ProfileForm) => profileApi.update(data),
     onSuccess: () => {
+      setProfileError('')
       setProfileSuccess('Profile updated successfully.')
       setTimeout(() => setProfileSuccess(''), 4000)
+    },
+    onError: (err: any) => {
+      setProfileSuccess('')
+      setProfileError(err?.response?.data?.detail || err.message || 'Failed to update profile.')
     },
   })
 
@@ -247,7 +253,9 @@ export default function SettingsPage() {
     new_password: '',
     confirm_password: '',
   })
-  const [showPw, setShowPw] = useState(false)
+  const [showCurrentPw, setShowCurrentPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
   const [pwSuccess, setPwSuccess] = useState('')
   const [pwError, setPwError] = useState('')
 
@@ -272,6 +280,18 @@ export default function SettingsPage() {
       setPwError('Password must be at least 8 characters.')
       return
     }
+    if (!/[A-Z]/.test(pwForm.new_password)) {
+      setPwError('Password must contain at least one uppercase letter.')
+      return
+    }
+    if (!/[a-z]/.test(pwForm.new_password)) {
+      setPwError('Password must contain at least one lowercase letter.')
+      return
+    }
+    if (!/\d/.test(pwForm.new_password)) {
+      setPwError('Password must contain at least one digit.')
+      return
+    }
     if (pwForm.new_password !== pwForm.confirm_password) {
       setPwError('Passwords do not match.')
       return
@@ -283,7 +303,13 @@ export default function SettingsPage() {
   }
 
   // ── 2FA state ──
-  const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  const [twoFAEnabled, setTwoFAEnabled] = useState(!!user?.two_factor_enabled)
+
+  useEffect(() => {
+    if (user?.two_factor_enabled !== undefined) {
+      setTwoFAEnabled(!!user.two_factor_enabled)
+    }
+  }, [user])
 
   const enable2FAMutation = useMutation({
     mutationFn: () => profileApi.enable2FA(),
@@ -439,9 +465,7 @@ export default function SettingsPage() {
           </div>
 
           {profileSuccess && <SuccessMessage message={profileSuccess} />}
-          {profileMutation.isError && (
-            <ErrorMessage message={(profileMutation.error as Error).message} />
-          )}
+          {profileError && <ErrorMessage message={profileError} />}
 
           <button
             type="submit"
@@ -663,7 +687,7 @@ export default function SettingsPage() {
             </label>
             <div className="relative">
               <input
-                type={showPw ? 'text' : 'password'}
+                type={showCurrentPw ? 'text' : 'password'}
                 value={pwForm.current_password}
                 onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
                 className="input-field pr-10"
@@ -671,10 +695,10 @@ export default function SettingsPage() {
               />
               <button
                 type="button"
-                onClick={() => setShowPw(!showPw)}
+                onClick={() => setShowCurrentPw(!showCurrentPw)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
-                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showCurrentPw ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
@@ -682,29 +706,82 @@ export default function SettingsPage() {
             <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
               New Password
             </label>
-            <input
-              type={showPw ? 'text' : 'password'}
-              value={pwForm.new_password}
-              onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
-              className="input-field"
-              required
-              minLength={8}
-            />
-            <p className="text-xs text-secondary-400 dark:text-gray-500 mt-1">
-              Minimum 8 characters
-            </p>
+            <div className="relative">
+              <input
+                type={showNewPw ? 'text' : 'password'}
+                value={pwForm.new_password}
+                onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
+                className="input-field pr-10"
+                required
+                minLength={8}
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPw(!showNewPw)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                {showNewPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {/* Password strength indicator */}
+            {pwForm.new_password.length > 0 && (() => {
+              let score = 0
+              if (pwForm.new_password.length >= 8) score++
+              if (/[A-Z]/.test(pwForm.new_password)) score++
+              if (/[a-z]/.test(pwForm.new_password)) score++
+              if (/\d/.test(pwForm.new_password)) score++
+              if (/[^A-Za-z0-9]/.test(pwForm.new_password)) score++
+              const strengthLabel = score <= 1 ? 'Weak' : score <= 2 ? 'Fair' : score <= 3 ? 'Good' : score <= 4 ? 'Strong' : 'Very Strong'
+              const strengthColor = score <= 1 ? 'bg-red-500' : score <= 2 ? 'bg-orange-500' : score <= 3 ? 'bg-yellow-500' : score <= 4 ? 'bg-green-500' : 'bg-green-600'
+              const strengthTextColor = score <= 1 ? 'text-red-600 dark:text-red-400' : score <= 2 ? 'text-orange-600 dark:text-orange-400' : score <= 3 ? 'text-yellow-600 dark:text-yellow-400' : 'text-green-600 dark:text-green-400'
+              return (
+                <div className="mt-2">
+                  <div className="flex gap-1 mb-1">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= score ? strengthColor : 'bg-gray-200 dark:bg-secondary-600'}`} />
+                    ))}
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <p className={`text-xs font-medium ${strengthTextColor}`}>{strengthLabel}</p>
+                    <p className="text-xs text-secondary-400 dark:text-gray-500">
+                      {pwForm.new_password.length < 8 ? `${8 - pwForm.new_password.length} more chars needed` : '8+ chars'}
+                    </p>
+                  </div>
+                  <div className="mt-1 space-y-0.5">
+                    <p className={`text-xs ${/[A-Z]/.test(pwForm.new_password) ? 'text-green-600 dark:text-green-400' : 'text-secondary-400 dark:text-gray-500'}`}>
+                      {/[A-Z]/.test(pwForm.new_password) ? '\u2713' : '\u2022'} Uppercase letter
+                    </p>
+                    <p className={`text-xs ${/[a-z]/.test(pwForm.new_password) ? 'text-green-600 dark:text-green-400' : 'text-secondary-400 dark:text-gray-500'}`}>
+                      {/[a-z]/.test(pwForm.new_password) ? '\u2713' : '\u2022'} Lowercase letter
+                    </p>
+                    <p className={`text-xs ${/\d/.test(pwForm.new_password) ? 'text-green-600 dark:text-green-400' : 'text-secondary-400 dark:text-gray-500'}`}>
+                      {/\d/.test(pwForm.new_password) ? '\u2713' : '\u2022'} Digit
+                    </p>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
           <div>
             <label className="block text-sm font-medium text-secondary-700 dark:text-gray-300 mb-2">
               Confirm New Password
             </label>
-            <input
-              type={showPw ? 'text' : 'password'}
-              value={pwForm.confirm_password}
-              onChange={(e) => setPwForm({ ...pwForm, confirm_password: e.target.value })}
-              className="input-field"
-              required
-            />
+            <div className="relative">
+              <input
+                type={showConfirmPw ? 'text' : 'password'}
+                value={pwForm.confirm_password}
+                onChange={(e) => setPwForm({ ...pwForm, confirm_password: e.target.value })}
+                className="input-field pr-10"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPw(!showConfirmPw)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                {showConfirmPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
 
           {pwSuccess && <SuccessMessage message={pwSuccess} />}

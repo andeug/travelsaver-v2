@@ -15,23 +15,64 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// Token refresh queue to prevent race conditions when multiple
+// requests receive 401 simultaneously. Only one refresh request
+// is made; all others wait for the same promise to resolve.
+let isRefreshing = false
+let refreshSubscribers: Array<(token: string) => void> = []
+
+function subscribeTokenRefresh(cb: (token: string) => void) {
+  refreshSubscribers.push(cb)
+}
+
+function onTokenRefreshed(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token))
+  refreshSubscribers = []
+}
+
+function onRefreshFailed() {
+  refreshSubscribers = []
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true
+
+      // If a refresh is already in progress, queue this request
+      if (isRefreshing) {
+        return new Promise((resolve) => {
+          subscribeTokenRefresh((newToken: string) => {
+            originalRequest.headers.Authorization = `Bearer ${newToken}`
+            resolve(api(originalRequest))
+          })
+        })
+      }
+
+      const refreshToken = localStorage.getItem('refresh_token')
+      if (!refreshToken) {
+        return Promise.reject(error)
+      }
+
+      isRefreshing = true
+
       try {
-        const refreshToken = localStorage.getItem('refresh_token')
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: refreshToken })
-          const { access_token, refresh_token: newRefresh } = response.data
-          localStorage.setItem('authToken', access_token)
-          localStorage.setItem('refresh_token', newRefresh)
-          originalRequest.headers.Authorization = `Bearer ${access_token}`
-          return api(originalRequest)
-        }
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: refreshToken })
+        const { access_token, refresh_token: newRefresh } = response.data
+        localStorage.setItem('authToken', access_token)
+        localStorage.setItem('refresh_token', newRefresh)
+
+        // Notify all queued requests with the new token
+        onTokenRefreshed(access_token)
+        isRefreshing = false
+
+        originalRequest.headers.Authorization = `Bearer ${access_token}`
+        return api(originalRequest)
       } catch {
+        onRefreshFailed()
+        isRefreshing = false
         localStorage.removeItem('authToken')
         localStorage.removeItem('refresh_token')
         localStorage.removeItem('auth_user')
@@ -56,9 +97,13 @@ export const authApi = {
   setup2FA: () => api.post('/auth/2fa/setup'),
   verify2FA: (code: string) => api.post('/auth/2fa/verify', { code }),
   disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
+  regenerateBackupCodes: (code: string) => api.post('/auth/2fa/backup-codes', { code }),
+  recoverWith2FABackup: (temp_token: string, backup_code: string) => api.post('/auth/2fa/recover', { temp_token, backup_code }),
   validate2FA: (temp_token: string, code: string) => api.post('/auth/2fa/validate', { temp_token, code }),
+  resetPassword: (token: string, new_password: string) => api.post('/auth/reset-password', { token, new_password }),
   verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
   resendVerification: (email: string) => api.post('/auth/resend-verification', { email }),
+  logout: () => api.post('/auth/logout'),
   deleteAccount: () => api.delete('/users/me'),
 }
 

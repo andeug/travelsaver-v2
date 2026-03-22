@@ -4,8 +4,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { MapPin, ArrowRight, Shield } from 'lucide-react'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => localStorage.getItem('admin_remember_email') || '')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(() => !!localStorage.getItem('admin_remember_email'))
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [show2FA, setShow2FA] = useState(false)
@@ -22,9 +23,19 @@ export default function LoginPage() {
     try {
       if (show2FA) {
         await verify2FA(tempToken, totpCode)
+        if (rememberMe) {
+          localStorage.setItem('admin_remember_email', email)
+        } else {
+          localStorage.removeItem('admin_remember_email')
+        }
         navigate('/dashboard')
       } else {
         await login(email, password)
+        if (rememberMe) {
+          localStorage.setItem('admin_remember_email', email)
+        } else {
+          localStorage.removeItem('admin_remember_email')
+        }
         navigate('/dashboard')
       }
     } catch (err: any) {
@@ -134,9 +145,11 @@ export default function LoginPage() {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
                     <input
                       type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
                       className="w-4 h-4 rounded border-gray-300 dark:border-secondary-600 text-primary-700"
                     />
                     <span className="text-secondary-700 dark:text-secondary-300">Remember me</span>

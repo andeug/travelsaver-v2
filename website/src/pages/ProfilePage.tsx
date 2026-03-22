@@ -34,7 +34,8 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [editForm, setEditForm] = useState({
-    name: `${user?.first_name || ''} ${user?.last_name || ''}`.trim(),
+    first_name: user?.first_name || '',
+    last_name: user?.last_name || '',
     email: user?.email || '',
     phone: '',
   })
@@ -60,11 +61,13 @@ export function ProfilePage() {
   const [twoFAError, setTwoFAError] = useState<string | null>(null)
   const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([])
   const [showBackupCodes, setShowBackupCodes] = useState(false)
+  const [disableTwoFACode, setDisableTwoFACode] = useState('')
+  const [disableTwoFAOpen, setDisableTwoFAOpen] = useState(false)
 
   const queryClient = useQueryClient()
 
   // Unified dashboard query — single request for all profile data
-  const { data: dashData, isLoading: dashLoading } = useQuery({
+  const { data: dashData } = useQuery({
     queryKey: ['my-dashboard'],
     queryFn: () => authApi.dashboard(),
     enabled: isAuthenticated,
@@ -119,11 +122,35 @@ export function ProfilePage() {
   const editProfileMutation = useMutation({
     mutationFn: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) =>
       authApi.updateProfile(data),
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Refresh user data from context without full page reload
+      try {
+        const token = localStorage.getItem('authToken')
+        if (token) {
+          const response = await authApi.me()
+          const data = response.data
+          // Update cached auth_user in localStorage for AuthContext
+          const u = {
+            id: data.id,
+            email: data.email,
+            first_name: data.first_name,
+            last_name: data.last_name,
+            role: data.role,
+            is_active: data.is_active,
+            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.email}`,
+          }
+          localStorage.setItem('auth_user', JSON.stringify(u))
+        }
+      } catch {
+        // Silently continue — data will refresh on next page load
+      }
       queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
+      queryClient.invalidateQueries({ queryKey: ['my-dashboard'] })
       setEditModalOpen(false)
-      // Reload to refresh user data from AuthContext
-      window.location.reload()
+    },
+    onError: (error: any) => {
+      // Show error to user instead of failing silently
+      setDeleteError(error?.response?.data?.detail || 'Failed to update profile. Please try again.')
     },
   })
 
@@ -164,6 +191,20 @@ export function ProfilePage() {
     },
     onError: (error: any) => {
       setTwoFAError(error?.response?.data?.detail || 'Invalid code. Please try again.')
+    },
+  })
+
+  // 2FA disable mutation
+  const disable2FAMutation = useMutation({
+    mutationFn: (code: string) => authApi.disable2FA(code),
+    onSuccess: () => {
+      setTwoFAEnabled(false)
+      setDisableTwoFAOpen(false)
+      setDisableTwoFACode('')
+      setTwoFAError(null)
+    },
+    onError: (error: any) => {
+      setTwoFAError(error?.response?.data?.detail || 'Invalid code. Could not disable 2FA.')
     },
   })
 
@@ -729,9 +770,56 @@ export function ProfilePage() {
                   Add an extra layer of security to protect your account and funds.
                 </p>
                 {twoFAEnabled ? (
-                  <div className="flex items-center gap-2 text-emerald-600 text-sm font-semibold">
-                    <Check className="w-5 h-5" />
-                    2FA is enabled on your account
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-emerald-600 text-sm font-semibold">
+                      <Check className="w-5 h-5" />
+                      2FA is enabled on your account
+                    </div>
+                    {disableTwoFAOpen ? (
+                      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 space-y-3">
+                        <p className="text-sm text-red-700 dark:text-red-300">
+                          Enter your authenticator code to disable 2FA:
+                        </p>
+                        {twoFAError && (
+                          <p className="text-red-600 text-sm">{twoFAError}</p>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={disableTwoFACode}
+                            onChange={(e) => { setDisableTwoFACode(e.target.value.replace(/\D/g, '').slice(0, 6)); setTwoFAError(null) }}
+                            placeholder="000000"
+                            className="input-field text-center text-lg tracking-widest font-mono flex-1"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => disable2FAMutation.mutate(disableTwoFACode)}
+                            disabled={disableTwoFACode.length !== 6 || disable2FAMutation.isPending}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg font-semibold text-sm hover:bg-red-700 disabled:opacity-50"
+                          >
+                            {disable2FAMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Disable'}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setDisableTwoFAOpen(false); setDisableTwoFACode(''); setTwoFAError(null) }}
+                          className="text-sm text-gray-500 hover:text-gray-700"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDisableTwoFAOpen(true)}
+                        className="text-sm text-red-600 hover:text-red-700 font-semibold"
+                      >
+                        Disable 2FA
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <button
@@ -1047,26 +1135,36 @@ export function ProfilePage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                const nameParts = editForm.name.trim().split(/\s+/)
-                const firstName = nameParts[0] || ''
-                const lastName = nameParts.slice(1).join(' ') || ''
                 editProfileMutation.mutate({
-                  first_name: firstName,
-                  last_name: lastName,
+                  first_name: editForm.first_name.trim(),
+                  last_name: editForm.last_name.trim(),
                   email: editForm.email,
                   phone: editForm.phone || undefined,
                 })
               }}
               className="space-y-4"
             >
-              <div>
-                <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Full Name</label>
-                <input
-                  type="text"
-                  value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="input-field"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">First Name</label>
+                  <input
+                    type="text"
+                    value={editForm.first_name}
+                    onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
+                    className="input-field"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Last Name</label>
+                  <input
+                    type="text"
+                    value={editForm.last_name}
+                    onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
+                    className="input-field"
+                    required
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-semibold mb-2 dark:text-gray-200">Email</label>
