@@ -215,6 +215,131 @@ export default function SupportScreen() {
         <View style={{ width: 24 }} />
       </View>
 
+      {/* Ticket Detail — Full Screen Overlay (OUTSIDE ScrollView) */}
+      {selectedTicket && (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1, backgroundColor: theme.background }}
+        >
+          <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+            <TouchableOpacity onPress={() => { setSelectedTicket(null); setTicketMessages([]); }}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
+            </TouchableOpacity>
+            <Text style={[styles.title, { color: theme.text, flex: 1, marginHorizontal: 12 }]} numberOfLines={1}>
+              {selectedTicket.subject}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: `${COLORS.primary}15` }}>
+                <Text style={{ fontSize: 10, fontWeight: '700', color: COLORS.primary }}>{(selectedTicket.status || '').replace('_', ' ').toUpperCase()}</Text>
+              </View>
+            </View>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1, padding: 16 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: 20 }}
+          >
+            {/* Ticket Info Card */}
+            <View style={{
+              backgroundColor: theme.card, borderRadius: 12, padding: 16,
+              borderWidth: 1, borderColor: theme.border, marginBottom: 16,
+            }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text, marginBottom: 6 }}>{selectedTicket.subject}</Text>
+              <Text style={{ fontSize: 13, color: theme.textSecondary, lineHeight: 20 }}>{selectedTicket.description}</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.accent}15` }}>
+                  <Text style={{ fontSize: 10, fontWeight: '600', color: COLORS.accent }}>{(selectedTicket.priority || 'medium').toUpperCase()}</Text>
+                </View>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.gray200}` }}>
+                  <Text style={{ fontSize: 10, fontWeight: '600', color: COLORS.gray600 }}>{selectedTicket.category || 'general'}</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Messages */}
+            <Text style={{ fontSize: 13, fontWeight: '700', color: theme.text, marginBottom: 10 }}>Conversation</Text>
+            {ticketMessages.length === 0 ? (
+              <View style={{ alignItems: 'center', paddingVertical: 30 }}>
+                <MaterialCommunityIcons name="message-text-outline" size={40} color={theme.textSecondary} />
+                <Text style={{ textAlign: 'center', color: theme.textSecondary, marginTop: 8, fontSize: 13 }}>
+                  No messages yet.{'\n'}Start the conversation below.
+                </Text>
+              </View>
+            ) : (
+              ticketMessages.map((msg: any) => {
+                const isUser = msg.sender_type === 'user' || msg.role === 'user';
+                return (
+                  <View key={msg.id} style={{
+                    alignSelf: isUser ? 'flex-end' : 'flex-start',
+                    backgroundColor: isUser ? COLORS.primary : theme.card,
+                    borderRadius: 16,
+                    borderBottomRightRadius: isUser ? 4 : 16,
+                    borderBottomLeftRadius: isUser ? 16 : 4,
+                    padding: 12, marginBottom: 8, maxWidth: '80%',
+                    borderWidth: isUser ? 0 : 1, borderColor: theme.border,
+                  }}>
+                    {!isUser && (
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.primary, marginBottom: 4 }}>
+                        {msg.sender_name || 'Support Agent'}
+                      </Text>
+                    )}
+                    <Text style={{ fontSize: 14, color: isUser ? COLORS.white : theme.text, lineHeight: 20 }}>
+                      {msg.content || msg.message || msg.body}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: isUser ? 'rgba(255,255,255,0.6)' : theme.textSecondary, marginTop: 4, textAlign: isUser ? 'right' : 'left' }}>
+                      {msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    </Text>
+                  </View>
+                );
+              })
+            )}
+          </ScrollView>
+
+          {/* Reply Input — Always visible at bottom */}
+          {selectedTicket.status !== 'closed' ? (
+            <View style={{
+              flexDirection: 'row', padding: 12, gap: 8,
+              backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border,
+            }}>
+              <TextInput
+                style={{
+                  flex: 1, backgroundColor: theme.surface, borderRadius: 20,
+                  paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: theme.text,
+                  borderWidth: 1, borderColor: theme.border, maxHeight: 100,
+                }}
+                placeholder="Type your reply..."
+                placeholderTextColor={theme.textSecondary}
+                value={replyText}
+                onChangeText={setReplyText}
+                multiline
+              />
+              <TouchableOpacity
+                style={{
+                  width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary,
+                  alignItems: 'center', justifyContent: 'center',
+                  opacity: !replyText.trim() || sendingReply ? 0.5 : 1,
+                }}
+                onPress={handleSendReply}
+                disabled={!replyText.trim() || sendingReply}
+              >
+                {sendingReply ? (
+                  <ActivityIndicator color={COLORS.white} size="small" />
+                ) : (
+                  <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
+                )}
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={{ padding: 16, backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border, alignItems: 'center' }}>
+              <Text style={{ fontSize: 13, color: theme.textSecondary }}>This ticket is closed. Open a new one if you need help.</Text>
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      )}
+
+      {/* Main Support Content */}
+      {!selectedTicket && (
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
@@ -349,93 +474,6 @@ export default function SupportScreen() {
             </View>
           )}
 
-          {/* Ticket Detail Modal */}
-          {selectedTicket && (
-            <View style={{
-              position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-              backgroundColor: theme.background, zIndex: 100,
-            }}>
-              <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-                <TouchableOpacity onPress={() => setSelectedTicket(null)}>
-                  <MaterialCommunityIcons name="arrow-left" size={24} color={theme.text} />
-                </TouchableOpacity>
-                <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-                  {selectedTicket.subject}
-                </Text>
-                <View style={{ width: 24 }} />
-              </View>
-              <ScrollView style={{ flex: 1, padding: 16 }}>
-                <View style={{
-                  backgroundColor: theme.card, borderRadius: 12, padding: 16,
-                  borderWidth: 1, borderColor: theme.border, marginBottom: 16,
-                }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 8 }}>{selectedTicket.subject}</Text>
-                  <Text style={{ fontSize: 14, color: theme.textSecondary, lineHeight: 20 }}>{selectedTicket.description}</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.primary}15` }}>
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.primary }}>{(selectedTicket.status || '').replace('_', ' ').toUpperCase()}</Text>
-                    </View>
-                    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${COLORS.accent}15` }}>
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: COLORS.accent }}>{(selectedTicket.priority || '').toUpperCase()}</Text>
-                    </View>
-                  </View>
-                </View>
-
-                <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text, marginBottom: 12 }}>Conversation</Text>
-                {ticketMessages.length === 0 ? (
-                  <Text style={{ textAlign: 'center', color: theme.textSecondary, paddingVertical: 24 }}>No messages yet. Start the conversation below.</Text>
-                ) : (
-                  ticketMessages.map((msg: any) => {
-                    const isUser = msg.sender_type === 'user' || msg.role === 'user';
-                    return (
-                      <View key={msg.id} style={{
-                        alignSelf: isUser ? 'flex-end' : 'flex-start',
-                        backgroundColor: isUser ? COLORS.primary : theme.card,
-                        borderRadius: 16, borderBottomRightRadius: isUser ? 4 : 16,
-                        borderBottomLeftRadius: isUser ? 16 : 4,
-                        padding: 12, marginBottom: 8, maxWidth: '80%',
-                        borderWidth: isUser ? 0 : 1, borderColor: theme.border,
-                      }}>
-                        {!isUser && <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textSecondary, marginBottom: 4 }}>{msg.sender_name || 'Support Agent'}</Text>}
-                        <Text style={{ fontSize: 14, color: isUser ? COLORS.white : theme.text, lineHeight: 20 }}>{msg.content || msg.message || msg.body}</Text>
-                      </View>
-                    );
-                  })
-                )}
-              </ScrollView>
-              {selectedTicket.status !== 'closed' && (
-                <View style={{ flexDirection: 'row', padding: 12, gap: 8, backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border }}>
-                  <TextInput
-                    style={{
-                      flex: 1, backgroundColor: theme.surface, borderRadius: 20,
-                      paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: theme.text,
-                      borderWidth: 1, borderColor: theme.border,
-                    }}
-                    placeholder="Type your reply..."
-                    placeholderTextColor={theme.textSecondary}
-                    value={replyText}
-                    onChangeText={setReplyText}
-                  />
-                  <TouchableOpacity
-                    style={{
-                      width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary,
-                      alignItems: 'center', justifyContent: 'center',
-                      opacity: !replyText.trim() || sendingReply ? 0.5 : 1,
-                    }}
-                    onPress={handleSendReply}
-                    disabled={!replyText.trim() || sendingReply}
-                  >
-                    {sendingReply ? (
-                      <ActivityIndicator color={COLORS.white} size="small" />
-                    ) : (
-                      <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          )}
-
           {/* FAQ Section */}
           <View style={styles.faqSection}>
             <View style={styles.faqSectionHeader}>
@@ -460,6 +498,7 @@ export default function SupportScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   );
 }
