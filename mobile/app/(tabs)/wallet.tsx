@@ -103,7 +103,7 @@ export default function WalletScreen() {
     { label: 'Top Up', icon: 'plus-circle' as const, route: '/wallet/topup', color: theme.primary },
     { label: 'Send', icon: 'send' as const, route: '/wallet/send', color: '#3B82F6' },
     { label: 'Pay', icon: 'credit-card' as const, route: '/wallet/pay', color: '#8B5CF6' },
-    { label: 'History', icon: 'history' as const, route: null, color: '#F59E0B' },
+    { label: 'History', icon: 'history' as const, route: '/wallet/history' as any, color: '#F59E0B' },
   ];
 
   if (isLoading && transactions.length === 0 && balance === 0) {

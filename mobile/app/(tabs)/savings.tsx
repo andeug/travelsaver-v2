@@ -102,16 +102,58 @@ export default function SavingsScreen() {
 
   const handleDeposit = async (goalId: string, goalName: string) => {
     Alert.prompt ? Alert.prompt('Deposit', `Enter amount to deposit to "${goalName}" (KES)`, async (amount) => {
-      if (!amount || isNaN(Number(amount))) return;
-      const res = await ApiClient.post<any>(`/savings/${goalId}/deposit?amount=${Number(amount)}`);
-      if (res.success) {
-        Alert.alert('Success', `KES ${Number(amount).toLocaleString()} deposited!`);
-        fetchGoals();
-        refreshWallet();
-      } else {
-        Alert.alert('Error', res.error || 'Deposit failed');
+      if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
+      try {
+        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: Number(amount) } });
+        if (res.success) {
+          Alert.alert('Success', `KES ${Number(amount).toLocaleString()} deposited to ${goalName}!`);
+          fetchGoals();
+          refreshWallet();
+        } else {
+          Alert.alert('Error', res.error || 'Deposit failed');
+        }
+      } catch (e: any) {
+        Alert.alert('Error', e.message || 'Deposit failed');
       }
-    }) : Alert.alert('Deposit', 'Use the Top Up feature to add funds to your savings goals');
+    }, 'plain-text', '', 'numeric-pad') : Alert.alert('Deposit', 'Enter an amount to deposit', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Deposit KES 500', onPress: async () => {
+        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: 500 } });
+        if (res.success) { Alert.alert('Success', 'KES 500 deposited!'); fetchGoals(); refreshWallet(); }
+      }},
+      { text: 'Deposit KES 1,000', onPress: async () => {
+        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: 1000 } });
+        if (res.success) { Alert.alert('Success', 'KES 1,000 deposited!'); fetchGoals(); refreshWallet(); }
+      }},
+    ]);
+  };
+
+  const handleWithdraw = async (goalId: string, goalName: string, currentAmount: number) => {
+    Alert.prompt ? Alert.prompt('Withdraw', `Enter amount to withdraw from "${goalName}" (Balance: KES ${currentAmount.toLocaleString()})`, async (amount) => {
+      if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
+      if (Number(amount) > currentAmount) {
+        Alert.alert('Error', 'Amount exceeds available balance');
+        return;
+      }
+      try {
+        const res = await ApiClient.post<any>(`/savings/${goalId}/withdrawal`, null, { params: { amount: Number(amount) } });
+        if (res.success) {
+          Alert.alert('Success', `KES ${Number(amount).toLocaleString()} withdrawn from ${goalName}!`);
+          fetchGoals();
+          refreshWallet();
+        } else {
+          Alert.alert('Error', res.error || 'Withdrawal failed');
+        }
+      } catch (e: any) {
+        Alert.alert('Error', e.message || 'Withdrawal failed');
+      }
+    }, 'plain-text', '', 'numeric-pad') : Alert.alert('Withdraw', `Withdraw from ${goalName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Withdraw All', style: 'destructive', onPress: async () => {
+        const res = await ApiClient.post<any>(`/savings/${goalId}/withdrawal`, null, { params: { amount: currentAmount } });
+        if (res.success) { Alert.alert('Success', `KES ${currentAmount.toLocaleString()} withdrawn!`); fetchGoals(); refreshWallet(); }
+      }},
+    ]);
   };
 
   if (loading) {
@@ -218,7 +260,7 @@ export default function SavingsScreen() {
               <TouchableOpacity
                 key={goal.id}
                 style={[styles.goalCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-                onPress={() => handleDeposit(goal.id, goal.name)}
+                activeOpacity={0.9}
               >
                 <View style={styles.goalHeader}>
                   <View style={[styles.goalIconContainer, { backgroundColor: theme.primary + '15' }]}>
@@ -256,6 +298,26 @@ export default function SavingsScreen() {
                 </View>
 
                 <Text style={[styles.motivationalText, { color: progressColor }]}>{motivationalText}</Text>
+
+                {/* Action Buttons */}
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                  <TouchableOpacity
+                    style={{ flex: 1, backgroundColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}
+                    onPress={() => handleDeposit(goal.id, goal.name)}
+                  >
+                    <MaterialCommunityIcons name="plus-circle" size={16} color={COLORS.white} />
+                    <Text style={{ color: COLORS.white, fontSize: 13, fontWeight: '600' }}>Deposit</Text>
+                  </TouchableOpacity>
+                  {(goal.current_amount || 0) > 0 && (
+                    <TouchableOpacity
+                      style={{ flex: 1, backgroundColor: theme.surface, borderRadius: 10, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: theme.border }}
+                      onPress={() => handleWithdraw(goal.id, goal.name, goal.current_amount || 0)}
+                    >
+                      <MaterialCommunityIcons name="arrow-down-circle" size={16} color={theme.text} />
+                      <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }}>Withdraw</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </TouchableOpacity>
             );
           })}

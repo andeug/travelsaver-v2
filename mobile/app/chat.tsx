@@ -337,7 +337,7 @@ export default function ChatScreen() {
     }
 
     // Initialize encryption
-    setEncryptionActive(isEncryptionAvailable());
+    setEncryptionActive(false); // Disabled: admin portal cannot decrypt E2E messages
 
     // Connect WebSocket
     if (session.status !== 'closed') {
@@ -361,7 +361,7 @@ export default function ChatScreen() {
     try {
       const session = await SupportService.createChatSession();
       setSessionId(session.id);
-      setEncryptionActive(isEncryptionAvailable());
+      setEncryptionActive(false); // Disabled: admin portal cannot decrypt E2E messages
       connectWebSocket(session.id);
     } catch (error) {
       console.error('Failed to create session:', error);
