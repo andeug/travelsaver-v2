@@ -165,7 +165,7 @@ export default function SupportScreen() {
         type: asset.mimeType || 'image/jpeg',
         name: asset.fileName || 'photo.jpg',
       } as any);
-      const res = await ApiClient.upload('/support/upload', formData);
+      const res = await ApiClient.post<any>('/support/upload', formData);
       if (res.success && res.data?.url) {
         setAttachUrl(res.data.url);
       } else {

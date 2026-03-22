@@ -44,11 +44,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Initialize auth state on app launch
   useEffect(() => {
-    // Safety timeout: if bootstrap takes > 5s, stop loading anyway
-    const timeout = setTimeout(() => {
-      setIsLoading(false);
-    }, 5000);
-    bootstrapAsync().finally(() => clearTimeout(timeout));
+    bootstrapAsync();
   }, []);
 
   const bootstrapAsync = async () => {
