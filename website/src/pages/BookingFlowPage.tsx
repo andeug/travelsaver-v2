@@ -108,7 +108,7 @@ export function BookingFlowPage() {
         ...prev,
         destinationName: destination.name || prev.destinationName,
         destinationCountry: destination.country || prev.destinationCountry,
-        destinationImage: destination.image_url || destination.images?.[0] || prev.destinationImage,
+        destinationImage: destination.image_url || destination.images?.[0]?.url || prev.destinationImage,
         destinationId: destination.id || prev.destinationId,
       }))
     }

@@ -270,7 +270,7 @@ export function DestinationsPage() {
                     <div className="relative h-56 overflow-hidden">
                       {destination.images?.[0] ? (
                         <img
-                          src={destination.images[0]}
+                          src={(destination.images[0]?.url || destination.images[0])}
                           alt={destination.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"

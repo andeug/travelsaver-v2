@@ -205,7 +205,9 @@ export function DestinationDetailPage() {
     )
   }
 
-  const images: string[] = destination.images?.length > 0 ? destination.images : []
+  const images: string[] = destination.images?.length > 0
+    ? destination.images.map((img: any) => typeof img === 'string' ? img : img?.url).filter(Boolean)
+    : []
   const averageRating = destination.rating || 0
   const reviewCount = destination.review_count ?? reviews.length
 
@@ -1107,7 +1109,7 @@ export function DestinationDetailPage() {
                     <div className="relative h-48 overflow-hidden">
                       {dest.images?.[0] ? (
                         <img
-                          src={dest.images[0]}
+                          src={(dest.images[0]?.url || dest.images[0])}
                           alt={dest.name}
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"

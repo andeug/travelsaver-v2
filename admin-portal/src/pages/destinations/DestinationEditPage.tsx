@@ -176,7 +176,7 @@ export default function DestinationEditPage() {
   }
 
   const imageUrl =
-    destination.images?.[0] ||
+    (destination.images?.[0]?.url || destination.images?.[0]) ||
     'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop'
 
   return (
@@ -791,7 +791,7 @@ export default function DestinationEditPage() {
             <div className="p-6 space-y-4">
               {(formData.images || []).length > 0 && (
                 <img
-                  src={formData.images[0]}
+                  src={formData.images[0]?.url || formData.images[0]}
                   alt={formData.name}
                   className="w-full h-56 object-cover rounded-lg"
                 />

@@ -275,7 +275,7 @@ export default function DestinationsListPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {destinations.map((dest: any) => {
             const imageUrl =
-              dest.images?.[0] ||
+              (dest.images?.[0]?.url || dest.images?.[0]) ||
               'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&h=300&fit=crop'
 
             return (

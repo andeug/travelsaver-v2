@@ -450,22 +450,7 @@ export default function ChatScreen() {
     };
     setMessages((prev) => [...prev, optimisticMsg]);
 
-    // Try WebSocket first
-    if (useWebSocket && wsRef.current?.isConnected) {
-      const sent = wsRef.current.send({
-        type: 'text',
-        content: wireContent,
-        local_id: localId,
-        encrypted: isEncrypted,
-      });
-      if (sent) {
-        // Keep as 'sending' until we get message_ack from server
-        setSending(false);
-        return;
-      }
-    }
-
-    // Fallback to HTTP
+    // Always persist via HTTP API to guarantee storage
     try {
       const sentMessage = await SupportService.sendChatMessage(sessionId, wireContent);
       setMessages((prev) =>
@@ -475,9 +460,20 @@ export default function ChatScreen() {
             : m
         )
       );
+
+      // Also push via WebSocket for real-time delivery to other participants
+      if (useWebSocket && wsRef.current?.isConnected) {
+        wsRef.current.send({
+          type: 'text',
+          content: wireContent,
+          local_id: localId,
+          message_id: sentMessage.id,
+          encrypted: isEncrypted,
+          already_persisted: true,
+        });
+      }
     } catch (error) {
       console.error('Failed to send message:', error);
-      // Remove optimistic message and restore input
       setMessages((prev) => prev.filter((m) => m.local_id !== localId));
       setInputText(content);
     } finally {

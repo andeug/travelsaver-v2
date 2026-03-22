@@ -176,7 +176,7 @@ export function ComparePage() {
                   {/* Hero Image */}
                   <div className="h-48 overflow-hidden">
                     {slot.images?.[0] ? (
-                      <img src={slot.images[0]} alt={slot.name} className="w-full h-full object-cover" />
+                      <img src={(slot.images[0]?.url || slot.images[0])} alt={slot.name} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                         <MapPin className="w-12 h-12 text-white opacity-50" />
@@ -330,7 +330,7 @@ export function ComparePage() {
                       >
                         <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
                           {dest.images?.[0] ? (
-                            <img src={dest.images[0]} alt={dest.name} className="w-full h-full object-cover" />
+                            <img src={(dest.images[0]?.url || dest.images[0])} alt={dest.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center">
                               <MapPin className="w-5 h-5 text-white opacity-50" />

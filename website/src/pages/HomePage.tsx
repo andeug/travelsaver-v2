@@ -715,7 +715,7 @@ export function HomePage() {
                       <div className="relative h-56 overflow-hidden">
                         {dest.images?.[0] ? (
                           <img
-                            src={dest.images[0]}
+                            src={(dest.images[0]?.url || dest.images[0])}
                             alt={dest.name}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                           />
