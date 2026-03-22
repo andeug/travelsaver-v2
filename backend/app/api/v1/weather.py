@@ -15,7 +15,16 @@ async def get_weather(destination_id: str, db: AsyncSession = Depends(get_db)):
     stmt = select(DestinationWeather).where(DestinationWeather.destination_id == uuid.UUID(destination_id)).order_by(DestinationWeather.date).limit(30)
     result = await db.execute(stmt)
     forecasts = result.scalars().all()
-    return {"forecasts": [{"date": f.date.isoformat() if f.date else None, "temp_high": f.temp_high, "temp_low": f.temp_low, "condition": f.condition, "humidity": f.humidity, "wind_speed": f.wind_speed, "rain_chance": f.rain_chance} for f in forecasts]}
+    items = [{"date": f.date.isoformat() if f.date else None, "temp_high": f.temp_high, "temp_low": f.temp_low, "condition": f.condition, "humidity": f.humidity, "wind_speed": f.wind_speed, "rain_chance": f.rain_chance} for f in forecasts]
+    # Add summary fields for the website detail page
+    today = items[0] if items else None
+    return {
+        "forecasts": items,
+        "temperature": today["temp_high"] if today else None,
+        "condition": today["condition"] if today else None,
+        "humidity": today["humidity"] if today else None,
+        "best_time_to_visit": "Check seasonal forecasts for the best travel window",
+    }
 
 
 @router.get("/destinations/{destination_id}/advisories")

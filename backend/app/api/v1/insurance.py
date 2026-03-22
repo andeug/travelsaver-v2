@@ -68,7 +68,11 @@ async def purchase_insurance(data: InsurancePurchaseRequest, current_user: User 
 
 @router.get("/policies")
 async def list_policies(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    stmt = select(InsurancePolicy).where(InsurancePolicy.user_id == current_user.id)
+    # Admin/staff see all policies; regular users see only their own
+    if current_user.is_staff:
+        stmt = select(InsurancePolicy).order_by(InsurancePolicy.created_at.desc()).limit(100)
+    else:
+        stmt = select(InsurancePolicy).where(InsurancePolicy.user_id == current_user.id)
     result = await db.execute(stmt)
     policies = result.scalars().all()
-    return {"items": [{"id": str(p.id), "booking_id": str(p.booking_id), "tier": p.tier, "premium": p.premium, "status": p.status, "coverage_start": p.coverage_start.isoformat() if p.coverage_start else None, "coverage_end": p.coverage_end.isoformat() if p.coverage_end else None} for p in policies]}
+    return {"items": [{"id": str(p.id), "user_id": str(p.user_id), "booking_id": str(p.booking_id), "tier": p.tier, "premium": p.premium, "status": p.status, "claim_count": p.claim_count, "coverage_start": p.coverage_start.isoformat() if p.coverage_start else None, "coverage_end": p.coverage_end.isoformat() if p.coverage_end else None, "created_at": p.created_at.isoformat() if p.created_at else None} for p in policies]}

@@ -253,8 +253,9 @@ async def get_page_by_slug(
     slug: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Get page by slug."""
-    stmt = select(Page).where(Page.slug == slug)
+    """Get page by slug with its sections."""
+    from sqlalchemy.orm import selectinload
+    stmt = select(Page).where(Page.slug == slug).options(selectinload(Page.sections))
     result = await db.execute(stmt)
     page = result.scalars().first()
 
@@ -264,7 +265,12 @@ async def get_page_by_slug(
             detail="Page not found",
         )
 
-    return to_dict(page)
+    d = to_dict(page)
+    d["sections"] = sorted(
+        [to_dict(s) for s in (page.sections or [])],
+        key=lambda s: s.get("sort_order", 0),
+    )
+    return d
 
 
 @router.put("/pages/{page_id}")
