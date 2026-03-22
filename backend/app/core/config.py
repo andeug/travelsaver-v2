@@ -95,6 +95,9 @@ class Settings(BaseSettings):
     GOOGLE_OAUTH_CLIENT_ID: str = ""
     GOOGLE_OAUTH_CLIENT_SECRET: str = ""
 
+    # Apple Sign-In
+    APPLE_CLIENT_ID: str = ""
+
     # JWT
     JWT_SECRET_KEY: str = "your-jwt-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"

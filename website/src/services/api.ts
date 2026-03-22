@@ -55,6 +55,9 @@ export const authApi = {
   setup2FA: () => api.post('/auth/2fa/setup'),
   verify2FA: (code: string) => api.post('/auth/2fa/verify', { code }),
   disable2FA: (code: string) => api.post('/auth/2fa/disable', { code }),
+  validate2FA: (temp_token: string, code: string) => api.post('/auth/2fa/validate', { temp_token, code }),
+  verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
+  resendVerification: (email: string) => api.post('/auth/resend-verification', { email }),
   deleteAccount: () => api.delete('/users/me'),
 }
 

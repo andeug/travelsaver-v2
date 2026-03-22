@@ -78,6 +78,16 @@ export default function SettingsScreen() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const [show2FAModal, setShow2FAModal] = useState(false);
+
+  // 2FA state
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
+  const [twoFASecret, setTwoFASecret] = useState('');
+  const [twoFAQrUri, setTwoFAQrUri] = useState('');
+  const [twoFACode, setTwoFACode] = useState('');
+  const [twoFAStep, setTwoFAStep] = useState<'setup' | 'verify' | 'codes' | 'loading'>('loading');
+  const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([]);
+  const [twoFAError, setTwoFAError] = useState('');
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -180,6 +190,55 @@ export default function SettingsScreen() {
       Alert.alert('Error', err.message || 'Failed to change password.');
     } finally {
       setChangingPassword(false);
+    }
+  };
+
+  const handleSetup2FA = async () => {
+    setShow2FAModal(true);
+    setTwoFAStep('loading');
+    setTwoFAError('');
+    setTwoFACode('');
+    try {
+      const response = await ApiClient.post<any>('/auth/2fa/setup', {});
+      if (response.success && response.data) {
+        setTwoFASecret(response.data.secret || '');
+        setTwoFAQrUri(response.data.qr_uri || '');
+        setTwoFAStep('setup');
+      } else {
+        setTwoFAError('Failed to set up 2FA. Please try again.');
+        setTwoFAStep('setup');
+      }
+    } catch (err: any) {
+      setTwoFAError(err.message || 'Failed to set up 2FA.');
+      setTwoFAStep('setup');
+    }
+  };
+
+  const handleVerify2FA = async () => {
+    if (twoFACode.length !== 6) {
+      setTwoFAError('Please enter a 6-digit code.');
+      return;
+    }
+    setTwoFAStep('loading');
+    setTwoFAError('');
+    try {
+      const response = await ApiClient.post<any>('/auth/2fa/verify', { code: twoFACode });
+      if (response.success && response.data) {
+        setTwoFAEnabled(true);
+        const codes = response.data.backup_codes || [];
+        setTwoFABackupCodes(codes);
+        setTwoFAStep(codes.length > 0 ? 'codes' : 'setup');
+        if (codes.length === 0) {
+          Alert.alert('Success', '2FA has been enabled on your account.');
+          setShow2FAModal(false);
+        }
+      } else {
+        setTwoFAError('Invalid verification code.');
+        setTwoFAStep('verify');
+      }
+    } catch (err: any) {
+      setTwoFAError(err.message || 'Verification failed.');
+      setTwoFAStep('verify');
     }
   };
 
@@ -382,6 +441,19 @@ export default function SettingsScreen() {
           <Text style={styles.label}>Change Password</Text>
           <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
         </TouchableOpacity>
+        <View style={styles.divider} />
+        <TouchableOpacity style={styles.row} onPress={twoFAEnabled ? undefined : handleSetup2FA}>
+          <MaterialCommunityIcons name="two-factor-authentication" size={22} color={COLORS.primary} />
+          <Text style={styles.label}>Two-Factor Auth</Text>
+          {twoFAEnabled ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.success }} />
+              <Text style={{ fontSize: 13, color: COLORS.success, fontWeight: '600' }}>Enabled</Text>
+            </View>
+          ) : (
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.gray400} />
+          )}
+        </TouchableOpacity>
       </View>
 
       {/* Preferences */}
@@ -531,6 +603,141 @@ export default function SettingsScreen() {
                 <Text style={styles.saveButtonText}>Update Password</Text>
               )}
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── 2FA Setup Modal ────────────────────────────────────────────── */}
+      <Modal
+        visible={show2FAModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShow2FAModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {twoFAStep === 'codes' ? 'Backup Codes' : 'Enable 2FA'}
+              </Text>
+              <TouchableOpacity onPress={() => setShow2FAModal(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={COLORS.gray500} />
+              </TouchableOpacity>
+            </View>
+
+            {twoFAStep === 'loading' && (
+              <View style={{ alignItems: 'center', padding: 20 }}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={{ marginTop: 12, color: COLORS.gray500 }}>Setting up...</Text>
+              </View>
+            )}
+
+            {twoFAStep === 'setup' && (
+              <View>
+                <Text style={{ fontSize: 14, color: COLORS.gray600, marginBottom: 16 }}>
+                  Scan this code with your authenticator app, then enter the 6-digit code below.
+                </Text>
+
+                {twoFASecret ? (
+                  <View style={{
+                    backgroundColor: COLORS.gray50, borderRadius: 10, padding: 12, marginBottom: 16,
+                  }}>
+                    <Text style={{ fontSize: 12, color: COLORS.gray500, marginBottom: 4 }}>Manual entry key:</Text>
+                    <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, fontWeight: '600', color: COLORS.gray900 }} selectable>
+                      {twoFASecret}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {twoFAQrUri ? (
+                  <View style={{
+                    backgroundColor: COLORS.gray50, borderRadius: 10, padding: 12, marginBottom: 16,
+                  }}>
+                    <Text style={{ fontSize: 12, color: COLORS.gray500, marginBottom: 4 }}>OTP Auth URI (paste into app):</Text>
+                    <Text style={{ fontSize: 12, color: COLORS.gray700 }} selectable numberOfLines={3}>
+                      {twoFAQrUri}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.inputLabel}>Verification Code</Text>
+                <TextInput
+                  style={[styles.textInput, {
+                    textAlign: 'center', fontSize: 24, letterSpacing: 8,
+                    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                  }]}
+                  value={twoFACode}
+                  onChangeText={(text) => { setTwoFACode(text.replace(/\D/g, '').slice(0, 6)); setTwoFAError(''); }}
+                  placeholder="000000"
+                  placeholderTextColor={COLORS.gray400}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                />
+
+                {twoFAError ? (
+                  <Text style={{ color: COLORS.error, fontSize: 13, marginTop: 8 }}>{twoFAError}</Text>
+                ) : null}
+
+                <TouchableOpacity
+                  style={[styles.saveButton, twoFACode.length !== 6 && { opacity: 0.5 }]}
+                  onPress={handleVerify2FA}
+                  disabled={twoFACode.length !== 6}
+                >
+                  <Text style={styles.saveButtonText}>Verify & Enable</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {twoFAStep === 'verify' && (
+              <View style={{ alignItems: 'center', padding: 20 }}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={{ marginTop: 12, color: COLORS.gray500 }}>Verifying...</Text>
+              </View>
+            )}
+
+            {twoFAStep === 'codes' && (
+              <View>
+                <View style={{
+                  backgroundColor: '#FEF3C7', borderRadius: 10, padding: 12, marginBottom: 16,
+                  borderWidth: 1, borderColor: '#F59E0B40',
+                }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#92400E', marginBottom: 4 }}>
+                    Save your backup codes
+                  </Text>
+                  <Text style={{ fontSize: 12, color: '#A16207' }}>
+                    Each code can only be used once if you lose access to your authenticator app.
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+                  {twoFABackupCodes.map((code, i) => (
+                    <View key={i} style={{
+                      backgroundColor: COLORS.gray50, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8,
+                      width: '47%',
+                    }}>
+                      <Text style={{
+                        fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                        fontSize: 14, textAlign: 'center', color: COLORS.gray900,
+                      }} selectable>
+                        {code}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <TouchableOpacity
+                  style={styles.saveButton}
+                  onPress={() => {
+                    setShow2FAModal(false);
+                    setTwoFABackupCodes([]);
+                    setTwoFAStep('setup');
+                    Alert.alert('2FA Enabled', 'Two-factor authentication is now active on your account.');
+                  }}
+                >
+                  <Text style={styles.saveButtonText}>I've Saved My Codes</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </View>
       </Modal>

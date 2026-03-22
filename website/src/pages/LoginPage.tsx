@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Mail, Lock, LogIn, AlertCircle, Loader2, CheckCircle } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext'
+import { Eye, EyeOff, Mail, Lock, LogIn, AlertCircle, Loader2, CheckCircle, Shield } from 'lucide-react'
+import { useAuth, TwoFactorRequiredError } from '../contexts/AuthContext'
 import { authApi } from '../services/api'
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons'
 
@@ -17,7 +17,12 @@ export function LoginPage() {
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSent, setForgotSent] = useState(false)
   const [forgotLoading, setForgotLoading] = useState(false)
-  const { login, isAuthenticated } = useAuth()
+  // 2FA state
+  const [twoFactorMode, setTwoFactorMode] = useState(false)
+  const [tempToken, setTempToken] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const [verifying2FA, setVerifying2FA] = useState(false)
+  const { login, verify2FA, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as any)?.from?.pathname || '/'
@@ -54,8 +59,14 @@ export function LoginPage() {
       }
       navigate(from, { replace: true })
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Login failed'
-      setError(message)
+      if (err instanceof TwoFactorRequiredError) {
+        setTempToken(err.tempToken)
+        setTwoFactorMode(true)
+        setError('')
+      } else {
+        const message = err instanceof Error ? err.message : 'Login failed'
+        setError(message)
+      }
     } finally {
       setLoading(false)
     }
@@ -77,6 +88,29 @@ export function LoginPage() {
       setForgotSent(true)
     } finally {
       setForgotLoading(false)
+    }
+  }
+
+  const handle2FASubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (totpCode.length !== 6) {
+      setError('Please enter a 6-digit code')
+      return
+    }
+    setVerifying2FA(true)
+    setError('')
+    try {
+      await verify2FA(tempToken, totpCode)
+      if (rememberMe) {
+        localStorage.setItem('remember_email', email)
+      }
+      navigate(from, { replace: true })
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Verification failed'
+      setError(message)
+      setTotpCode('')
+    } finally {
+      setVerifying2FA(false)
     }
   }
 
@@ -188,7 +222,73 @@ export function LoginPage() {
         className="flex flex-col justify-center items-center p-6 md:p-12 bg-white dark:bg-gray-900"
       >
         <div className="w-full max-w-md">
-          {forgotPasswordMode ? (
+          {twoFactorMode ? (
+            /* 2FA Verification Form */
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="text-center"
+            >
+              <div className="w-16 h-16 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-6">
+                <Shield className="w-8 h-8 text-teal-600 dark:text-teal-400" />
+              </div>
+              <h2 className="text-3xl font-bold mb-2 dark:text-white">Two-Factor Authentication</h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-8">
+                Enter the 6-digit code from your authenticator app
+              </p>
+
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2"
+                >
+                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                  {error}
+                </motion.div>
+              )}
+
+              <form onSubmit={handle2FASubmit} className="space-y-6">
+                <div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 6)
+                      setTotpCode(val)
+                      setError('')
+                    }}
+                    placeholder="000000"
+                    className="input-field text-center text-2xl tracking-[0.5em] font-mono"
+                    autoFocus
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={verifying2FA || totpCode.length !== 6}
+                  className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {verifying2FA ? (
+                    <><Loader2 className="w-5 h-5 animate-spin" /> Verifying...</>
+                  ) : (
+                    'Verify Code'
+                  )}
+                </button>
+              </form>
+
+              <button
+                onClick={() => { setTwoFactorMode(false); setTotpCode(''); setTempToken(''); setError('') }}
+                className="mt-6 text-teal-600 hover:text-teal-700 font-semibold text-sm"
+              >
+                &larr; Back to sign in
+              </button>
+            </motion.div>
+          ) : forgotPasswordMode ? (
             /* Forgot Password Form */
             <motion.div
               initial={{ opacity: 0, y: 20 }}

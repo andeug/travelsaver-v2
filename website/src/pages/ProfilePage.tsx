@@ -57,6 +57,8 @@ export function ProfilePage() {
   const [twoFACode, setTwoFACode] = useState('')
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
   const [twoFAError, setTwoFAError] = useState<string | null>(null)
+  const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([])
+  const [showBackupCodes, setShowBackupCodes] = useState(false)
 
   const queryClient = useQueryClient()
 
@@ -133,15 +135,23 @@ export function ProfilePage() {
   // 2FA verify mutation
   const verify2FAMutation = useMutation({
     mutationFn: (code: string) => authApi.verify2FA(code),
-    onSuccess: () => {
+    onSuccess: (response) => {
       setTwoFAEnabled(true)
       setTwoFACode('')
       setTwoFAError(null)
-      setTimeout(() => {
-        setTwoFAModalOpen(false)
-        setTwoFAQrUrl(null)
-        setTwoFASecret(null)
-      }, 2000)
+      // Capture backup codes from the response
+      const codes = response.data?.backup_codes || []
+      if (codes.length > 0) {
+        setTwoFABackupCodes(codes)
+        setShowBackupCodes(true)
+        // Don't auto-close the modal — user must dismiss after saving codes
+      } else {
+        setTimeout(() => {
+          setTwoFAModalOpen(false)
+          setTwoFAQrUrl(null)
+          setTwoFASecret(null)
+        }, 2000)
+      }
     },
     onError: (error: any) => {
       setTwoFAError(error?.response?.data?.detail || 'Invalid code. Please try again.')
@@ -877,12 +887,68 @@ export function ProfilePage() {
                 <p className="text-sm text-gray-500 mt-3">Generating QR code...</p>
               </div>
             ) : twoFAEnabled ? (
-              <div className="text-center py-8">
-                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Check className="w-8 h-8 text-emerald-600" />
+              <div className="py-4">
+                <div className="text-center mb-4">
+                  <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Check className="w-8 h-8 text-emerald-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-emerald-600 mb-2">2FA Enabled Successfully</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Your account is now protected with two-factor authentication.</p>
                 </div>
-                <h3 className="text-lg font-bold text-emerald-600 mb-2">2FA Enabled Successfully</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Your account is now protected with two-factor authentication.</p>
+
+                {showBackupCodes && twoFABackupCodes.length > 0 && (
+                  <div className="mt-4">
+                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-4">
+                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1">Save your backup codes</p>
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Store these codes in a safe place. Each code can only be used once to log in if you lose access to your authenticator app.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mb-4">
+                      {twoFABackupCodes.map((code, i) => (
+                        <div key={i} className="bg-gray-50 dark:bg-gray-900 rounded px-3 py-2 font-mono text-sm text-center text-gray-800 dark:text-gray-200 select-all">
+                          {code}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(twoFABackupCodes.join('\n'))
+                        }}
+                        className="flex-1 btn-secondary text-sm"
+                      >
+                        Copy All
+                      </button>
+                      <button
+                        onClick={() => {
+                          const blob = new Blob([`TravelSaver 2FA Backup Codes\n${'='.repeat(30)}\n\n${twoFABackupCodes.join('\n')}\n\nEach code can only be used once.`], { type: 'text/plain' })
+                          const url = URL.createObjectURL(blob)
+                          const a = document.createElement('a')
+                          a.href = url
+                          a.download = 'travelsaver-backup-codes.txt'
+                          a.click()
+                          URL.revokeObjectURL(url)
+                        }}
+                        className="flex-1 btn-secondary text-sm"
+                      >
+                        Download
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setTwoFAModalOpen(false)
+                        setTwoFAQrUrl(null)
+                        setTwoFASecret(null)
+                        setTwoFABackupCodes([])
+                        setShowBackupCodes(false)
+                      }}
+                      className="w-full mt-4 btn-primary text-sm"
+                    >
+                      I&apos;ve saved my codes
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-5">

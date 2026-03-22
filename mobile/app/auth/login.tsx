@@ -17,7 +17,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
-import { AuthService } from '../../services/auth';
+import { AuthService, TwoFactorRequiredError } from '../../services/auth';
 import { BiometricService, BiometricStatus } from '../../services/biometric';
 import { StorageService } from '../../services/storage';
 import { getErrorMessage } from '../../services/api';
@@ -33,7 +33,7 @@ const MIN_PASSWORD_LENGTH = 6;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, isLoading } = useAuth();
+  const { login, verify2FA, isLoading } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,6 +43,11 @@ export default function LoginScreen() {
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
+  // 2FA state
+  const [twoFactorMode, setTwoFactorMode] = useState(false);
+  const [tempToken, setTempToken] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [verifying2FA, setVerifying2FA] = useState(false);
 
   // Google Auth hook (must be called at top level)
   const { request: googleRequest, response: googleResponse, promptAsync: googlePromptAsync } = useGoogleAuth();
@@ -157,7 +162,29 @@ export default function LoginScreen() {
       await login({ email: email.trim().toLowerCase(), password, rememberMe });
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert('Login Failed', getErrorMessage(error));
+      if (error instanceof TwoFactorRequiredError) {
+        setTempToken(error.tempToken);
+        setTwoFactorMode(true);
+      } else {
+        Alert.alert('Login Failed', getErrorMessage(error));
+      }
+    }
+  };
+
+  const handle2FAVerify = async () => {
+    if (totpCode.length !== 6) {
+      Alert.alert('Invalid Code', 'Please enter a 6-digit verification code.');
+      return;
+    }
+    setVerifying2FA(true);
+    try {
+      await verify2FA(tempToken, totpCode);
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      Alert.alert('Verification Failed', getErrorMessage(error));
+      setTotpCode('');
+    } finally {
+      setVerifying2FA(false);
     }
   };
 
@@ -245,6 +272,67 @@ export default function LoginScreen() {
 
             {/* Form */}
             <View style={styles.form}>
+              {twoFactorMode ? (
+                /* 2FA Verification */
+                <View>
+                  <View style={{ alignItems: 'center', marginBottom: 24 }}>
+                    <View style={{
+                      width: 64, height: 64, borderRadius: 32,
+                      backgroundColor: `${COLORS.primary}20`,
+                      alignItems: 'center', justifyContent: 'center', marginBottom: 16,
+                    }}>
+                      <MaterialCommunityIcons name="shield-lock" size={32} color={COLORS.primary} />
+                    </View>
+                    <Text style={[styles.title, { textAlign: 'center' }]}>Two-Factor Authentication</Text>
+                    <Text style={{ color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, fontSize: 14 }}>
+                      Enter the 6-digit code from your authenticator app
+                    </Text>
+                  </View>
+
+                  <TextInput
+                    style={[styles.input, {
+                      textAlign: 'center', fontSize: 24, letterSpacing: 8,
+                      fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                    }]}
+                    value={totpCode}
+                    onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    placeholderTextColor={COLORS.textSecondary}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    autoFocus
+                  />
+
+                  <TouchableOpacity
+                    style={[styles.loginButton, {
+                      marginTop: 20,
+                      opacity: totpCode.length !== 6 || verifying2FA ? 0.5 : 1,
+                    }]}
+                    onPress={handle2FAVerify}
+                    disabled={totpCode.length !== 6 || verifying2FA}
+                  >
+                    {verifying2FA ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <Text style={styles.loginButtonText}>Verify Code</Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={{ alignItems: 'center', marginTop: 16 }}
+                    onPress={() => {
+                      setTwoFactorMode(false);
+                      setTotpCode('');
+                      setTempToken('');
+                    }}
+                  >
+                    <Text style={{ color: COLORS.primary, fontSize: 14, fontWeight: '600' }}>
+                      Back to sign in
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+              <View>
               {/* Email Input */}
               <View style={[styles.inputContainer, emailError ? styles.inputError : null]}>
                 <MaterialCommunityIcons
@@ -440,6 +528,9 @@ export default function LoginScreen() {
                     </>
                   )}
                 </TouchableOpacity>
+              )}
+            </View>
+              </View>
               )}
             </View>
 

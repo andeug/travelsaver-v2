@@ -46,6 +46,7 @@ const ReferralPage = React.lazy(() => import('./pages/ReferralPage').then(m => (
 const WishlistPage = React.lazy(() => import('./pages/WishlistPage').then(m => ({ default: m.WishlistPage })))
 const ComparePage = React.lazy(() => import('./pages/ComparePage').then(m => ({ default: m.ComparePage })))
 const DealsPage = React.lazy(() => import('./pages/DealsPage').then(m => ({ default: m.DealsPage })))
+const VerifyEmailPage = React.lazy(() => import('./pages/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })))
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 
 function LoadingSpinner() {
@@ -106,6 +107,7 @@ function AppRoutes() {
           <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
           <Route path="/compare" element={<AnimatedPage><ComparePage /></AnimatedPage>} />
           <Route path="/deals" element={<AnimatedPage><DealsPage /></AnimatedPage>} />
+          <Route path="/verify-email" element={<AnimatedPage><VerifyEmailPage /></AnimatedPage>} />
           <Route path="*" element={<AnimatedPage><NotFound /></AnimatedPage>} />
         </Routes>
       </Suspense>

@@ -1,7 +1,6 @@
 """Enterprise authentication endpoints: register, login, refresh token, password management, 2FA, social auth."""
-import base64
-import json
 import hashlib
+import json
 import logging
 import secrets
 import uuid
@@ -10,7 +9,7 @@ from typing import Optional
 from uuid import UUID
 
 import pyotp
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -23,6 +22,8 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    verify_social_id_token,
+    generate_social_auth_password,
 )
 from app.models.user import User, UserRole, UserProfile, ActivityLog, TwoFactorAuth
 from app.models.savings import Wallet
@@ -33,6 +34,32 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
+
+
+def _make_activity(
+    user_id: uuid.UUID,
+    action: str,
+    request: Request | None = None,
+    resource_type: str = "user",
+    resource_id: str | None = None,
+    details: str | None = None,
+) -> ActivityLog:
+    """Create an ActivityLog with IP and User-Agent from the request."""
+    ip_address = None
+    user_agent = None
+    if request:
+        # Prefer X-Forwarded-For for clients behind a reverse proxy
+        ip_address = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or request.client.host if request.client else None
+        user_agent = request.headers.get("user-agent", "")[:500]
+    return ActivityLog(
+        user_id=user_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id or str(user_id),
+        details=details,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
 
 
 # Request/Response Schemas
@@ -140,18 +167,35 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db),
     db.add(wallet)
     await db.commit()
 
+    # Generate email verification token
+    from app.core.config import settings as app_settings
+    verify_token = create_access_token(
+        data={"sub": str(user.id), "type": "email_verify"},
+        expires_delta=timedelta(hours=24),
+    )
+    verify_url = f"{app_settings.FRONTEND_URL}/verify-email?token={verify_token}"
+    logger.info("Email verification link for new user %s: %s", user.email, verify_url)
+
     # Generate tokens
     access_token = create_access_token(data={"sub": str(user.id)})
     refresh_token = create_refresh_token(data={"sub": str(user.id)})
 
-    return TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
-    )
+    response = {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+    }
+
+    # In debug mode, include verification token for testing
+    if app_settings.DEBUG:
+        response["verify_token"] = verify_token
+        response["verify_url"] = verify_url
+
+    return response
 
 
 @router.post("/login")
-async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
+async def login(request: LoginRequest, http_request: Request, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
     """Authenticate user and return JWT tokens.
 
     Validates the user's email and password. If two-factor authentication is enabled
@@ -207,7 +251,7 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db), _rate
     user.failed_login_attempts = 0
     user.locked_until = None
 
-    activity = ActivityLog(user_id=user.id, action="login", resource_type="user", resource_id=str(user.id))
+    activity = _make_activity(user.id, "login", http_request)
     db.add(activity)
     await db.commit()
 
@@ -273,7 +317,7 @@ async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends
 
 
 @router.post("/social", response_model=TokenResponse)
-async def social_login(request: SocialLoginRequest, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
+async def social_login(request: SocialLoginRequest, http_request: Request, db: AsyncSession = Depends(get_db), _rate=rate_limit(auth_limiter)):
     """Authenticate or register a user via a social identity provider (Google / Apple).
 
     Accepts an OAuth id_token from Google or Apple. The token payload is decoded to
@@ -289,31 +333,10 @@ async def social_login(request: SocialLoginRequest, db: AsyncSession = Depends(g
             detail="Unsupported provider. Must be 'google' or 'apple'.",
         )
 
-    # ── Decode the id_token to extract claims ──────────────────────────
-    # TODO: In production, verify the token signature against the provider's
-    # public keys (Google: https://www.googleapis.com/oauth2/v3/certs,
-    # Apple: https://appleid.apple.com/auth/keys). For development we decode
-    # the payload without cryptographic verification.
-    try:
-        # JWT is three base64url-encoded segments: header.payload.signature
-        parts = request.id_token.split(".")
-        if len(parts) < 2:
-            raise ValueError("Malformed JWT")
-
-        # Decode the payload (second segment)
-        payload_b64 = parts[1]
-        # Add padding if needed
-        padding = 4 - len(payload_b64) % 4
-        if padding != 4:
-            payload_b64 += "=" * padding
-        payload_bytes = base64.urlsafe_b64decode(payload_b64)
-        claims = json.loads(payload_bytes)
-    except Exception as exc:
-        logger.warning("Failed to decode social id_token: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or malformed id_token.",
-        )
+    # ── Verify the id_token against provider's public keys ──────────────
+    # Uses JWKS verification when provider client IDs are configured.
+    # Falls back to unverified decoding in development (logs a warning).
+    claims = await verify_social_id_token(request.provider, request.id_token)
 
     # Extract email from token claims — Google uses "email", Apple uses "email"
     token_email = claims.get("email")
@@ -354,7 +377,7 @@ async def social_login(request: SocialLoginRequest, db: AsyncSession = Depends(g
         # Create a new user with a random password (they authenticate via social only)
         user = User(
             email=email,
-            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            hashed_password=hash_password(generate_social_auth_password()),
             first_name=first_name,
             last_name=last_name,
             role=UserRole.USER,
@@ -376,12 +399,7 @@ async def social_login(request: SocialLoginRequest, db: AsyncSession = Depends(g
     user.failed_login_attempts = 0
     user.locked_until = None
 
-    activity = ActivityLog(
-        user_id=user.id,
-        action=f"login_social_{request.provider}",
-        resource_type="user",
-        resource_id=str(user.id),
-    )
+    activity = _make_activity(user.id, f"login_social_{request.provider}", http_request)
     db.add(activity)
     await db.commit()
 
@@ -437,6 +455,7 @@ async def get_current_user_info(
 @router.post("/change-password", status_code=status.HTTP_200_OK)
 async def change_password(
     request: ChangePasswordRequest,
+    http_request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -455,12 +474,7 @@ async def change_password(
     current_user.hashed_password = hash_password(request.new_password)
 
     # Log password change
-    activity = ActivityLog(
-        user_id=current_user.id,
-        action="change_password",
-        resource_type="user",
-        resource_id=str(current_user.id),
-    )
+    activity = _make_activity(current_user.id, "change_password", http_request)
     db.add(activity)
     await db.commit()
 
@@ -470,6 +484,7 @@ async def change_password(
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
 async def forgot_password(
     request: ForgotPasswordRequest,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
@@ -495,12 +510,7 @@ async def forgot_password(
     )
 
     # Log password reset request
-    activity = ActivityLog(
-        user_id=user.id,
-        action="forgot_password",
-        resource_type="user",
-        resource_id=str(user.id),
-    )
+    activity = _make_activity(user.id, "forgot_password", http_request)
     db.add(activity)
     await db.commit()
 
@@ -548,6 +558,7 @@ async def forgot_password(
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
 async def reset_password(
     request: ResetPasswordExecute,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
@@ -565,6 +576,8 @@ async def reset_password(
     if payload.get("type") != "reset":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
 
+    # Enforce one-time use via the JWT jti claim
+    token_jti = payload.get("jti")
     user_id = payload.get("sub")
     stmt = select(User).where(User.id == uuid.UUID(user_id))
     result = await db.execute(stmt)
@@ -573,14 +586,26 @@ async def reset_password(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    # Check if this token has already been used (jti stored in activity log details)
+    if token_jti:
+        used_stmt = select(ActivityLog).where(
+            ActivityLog.user_id == user.id,
+            ActivityLog.action == "reset_password",
+            ActivityLog.details == f"jti:{token_jti}",
+        )
+        used_result = await db.execute(used_stmt)
+        if used_result.scalars().first():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="This reset link has already been used. Please request a new one.",
+            )
+
     user.hashed_password = hash_password(request.new_password)
 
-    # Log password reset activity
-    activity = ActivityLog(
-        user_id=user.id,
-        action="reset_password",
-        resource_type="user",
-        resource_id=str(user.id),
+    # Log password reset activity with jti to prevent reuse
+    activity = _make_activity(
+        user.id, "reset_password", http_request,
+        details=f"jti:{token_jti}" if token_jti else None,
     )
     db.add(activity)
     await db.commit()
@@ -683,6 +708,7 @@ async def verify_2fa(
 @router.post("/2fa/validate")
 async def validate_2fa(
     request: TwoFactorValidateRequest,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
@@ -715,7 +741,7 @@ async def validate_2fa(
     user.failed_login_attempts = 0
     user.locked_until = None
 
-    activity = ActivityLog(user_id=user.id, action="login_2fa", resource_type="user", resource_id=str(user.id))
+    activity = _make_activity(user.id, "login_2fa", http_request)
     db.add(activity)
     await db.commit()
 
@@ -787,6 +813,7 @@ async def regenerate_backup_codes(
 @router.post("/2fa/recover")
 async def recover_with_backup_code(
     request: TwoFactorRecoverRequest,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
     _rate=rate_limit(sensitive_limiter),
 ):
@@ -824,10 +851,106 @@ async def recover_with_backup_code(
     user.failed_login_attempts = 0
     user.locked_until = None
 
-    activity = ActivityLog(user_id=user.id, action="login_backup_code", resource_type="user", resource_id=str(user.id))
+    activity = _make_activity(user.id, "login_backup_code", http_request)
     db.add(activity)
     await db.commit()
 
     access_token = create_access_token(data={"sub": str(user.id)})
     refresh_token = create_refresh_token(data={"sub": str(user.id)})
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
+
+
+# ── Email Verification ───────────────────────────────────────────────────
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
+@router.post("/verify-email")
+async def verify_email(request: VerifyEmailRequest, http_request: Request, db: AsyncSession = Depends(get_db)):
+    """Verify user email address using a verification token.
+
+    The token is a short-lived JWT containing the user ID and type=email_verify.
+    On success the user's is_verified flag is set to True.
+    """
+    try:
+        payload = decode_token(request.token)
+    except HTTPException:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification token.",
+        )
+
+    if payload.get("type") != "email_verify":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid token type.",
+        )
+
+    user_id = payload.get("sub")
+    stmt = select(User).where(User.id == user_id)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+
+    if user.is_verified:
+        return {"message": "Email already verified."}
+
+    user.is_verified = True
+
+    activity = _make_activity(user.id, "email_verified", http_request)
+    db.add(activity)
+    await db.commit()
+
+    return {"message": "Email verified successfully."}
+
+
+@router.post("/resend-verification")
+async def resend_verification(
+    request: ResendVerificationRequest,
+    db: AsyncSession = Depends(get_db),
+    _rate=rate_limit(auth_limiter),
+):
+    """Resend email verification link.
+
+    Always returns a success message regardless of whether the email exists,
+    to prevent user enumeration.
+    """
+    generic_response = {"message": "If an account exists with this email, a verification link has been sent."}
+
+    stmt = select(User).where(User.email == request.email)
+    result = await db.execute(stmt)
+    user = result.scalars().first()
+
+    if not user or user.is_verified:
+        return generic_response
+
+    # Generate verification token (24-hour expiry)
+    verify_token = create_access_token(
+        data={"sub": str(user.id), "type": "email_verify"},
+        expires_delta=timedelta(hours=24),
+    )
+
+    # Build verification URL
+    from app.core.config import settings as app_settings
+    verify_url = f"{app_settings.FRONTEND_URL}/verify-email?token={verify_token}"
+
+    logger.info("Email verification link generated for user %s: %s", user.email, verify_url)
+
+    # In debug mode, return the token for testing
+    response = dict(generic_response)
+    if app_settings.DEBUG:
+        response["verify_token"] = verify_token
+        response["verify_url"] = verify_url
+
+    return response

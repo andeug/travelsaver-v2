@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
-import { AuthService, User, AuthResponse, LoginRequest, RegisterRequest } from '../services/auth';
+import { AuthService, User, AuthResponse, LoginRequest, RegisterRequest, TwoFactorRequiredError } from '../services/auth';
 import { StorageService } from '../services/storage';
 import { ApiClient } from '../services/api';
 
@@ -8,6 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   isSignedIn: boolean;
   login: (credentials: LoginRequest & { rememberMe?: boolean }) => Promise<void>;
+  verify2FA: (tempToken: string, code: string) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
@@ -130,6 +131,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const verify2FA = async (tempToken: string, code: string) => {
+    try {
+      setIsLoading(true);
+      const response = await AuthService.validate2FA(tempToken, code);
+
+      if (response) {
+        setUser(response.user ?? null);
+        setIsSignedIn(true);
+      }
+    } catch (error) {
+      console.error('2FA verification error:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const register = async (data: RegisterRequest) => {
     try {
       setIsLoading(true);
@@ -195,6 +213,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isLoading,
     isSignedIn,
     login,
+    verify2FA,
     register,
     logout,
     updateUser,

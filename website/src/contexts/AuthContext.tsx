@@ -11,11 +11,23 @@ export interface User {
   avatar?: string
 }
 
+export class TwoFactorRequiredError extends Error {
+  tempToken: string
+  method: string
+  constructor(tempToken: string, method: string) {
+    super('Two-factor authentication required')
+    this.name = 'TwoFactorRequiredError'
+    this.tempToken = tempToken
+    this.method = method
+  }
+}
+
 interface AuthContextType {
   user: User | null
   isAuthenticated: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
+  verify2FA: (tempToken: string, code: string) => Promise<void>
   signup: (email: string, password: string, firstName: string, lastName: string) => Promise<void>
   socialLogin: (provider: string, idToken: string, name?: string, email?: string) => Promise<void>
   logout: () => void
@@ -67,12 +79,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true)
     try {
       const response = await authApi.login(email, password)
+      const data = response.data
+
+      // Check if 2FA is required
+      if (data.requires_2fa) {
+        throw new TwoFactorRequiredError(data.temp_token, data.method || 'totp')
+      }
+
+      const { access_token, refresh_token } = data
+      localStorage.setItem('authToken', access_token)
+      localStorage.setItem('refresh_token', refresh_token)
+      await fetchMe(access_token)
+    } catch (error: any) {
+      if (error instanceof TwoFactorRequiredError) {
+        throw error // Re-throw 2FA errors as-is
+      }
+      throw new Error(error.response?.data?.detail || 'Login failed')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const verify2FA = async (tempToken: string, code: string) => {
+    setIsLoading(true)
+    try {
+      const response = await authApi.validate2FA(tempToken, code)
       const { access_token, refresh_token } = response.data
       localStorage.setItem('authToken', access_token)
       localStorage.setItem('refresh_token', refresh_token)
       await fetchMe(access_token)
     } catch (error: any) {
-      throw new Error(error.response?.data?.detail || 'Login failed')
+      throw new Error(error.response?.data?.detail || 'Invalid verification code')
     } finally {
       setIsLoading(false)
     }
@@ -122,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         login,
+        verify2FA,
         signup,
         socialLogin,
         logout,

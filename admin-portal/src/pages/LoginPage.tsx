@@ -171,9 +171,7 @@ export default function LoginPage() {
 
           <div className="mt-6 pt-6 border-t border-gray-200 dark:border-secondary-700">
             <p className="text-center text-secondary-600 dark:text-secondary-400 text-sm">
-              Demo: admin@travelsaver.com / Admin@123456
-              <br />
-              2FA Secret: <code className="bg-gray-100 dark:bg-secondary-700 px-2 py-1 rounded text-xs font-mono">JBSWY3DPEHPK3PXP</code>
+              Staff accounts only. Contact your administrator for access.
             </p>
           </div>
         </div>

@@ -23,6 +23,23 @@ export interface AuthResponse {
   user?: User;
 }
 
+export interface TwoFactorResponse {
+  requires_2fa: boolean;
+  temp_token: string;
+  method: string;
+}
+
+export class TwoFactorRequiredError extends Error {
+  tempToken: string;
+  method: string;
+  constructor(tempToken: string, method: string) {
+    super('Two-factor authentication required');
+    this.name = 'TwoFactorRequiredError';
+    this.tempToken = tempToken;
+    this.method = method;
+  }
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -54,7 +71,12 @@ export class AuthService {
         throw new Error(errMsg || 'Login failed');
       }
 
-      const data = response.data;
+      const data = response.data as any;
+
+      // Check if 2FA is required
+      if (data.requires_2fa) {
+        throw new TwoFactorRequiredError(data.temp_token, data.method || 'totp');
+      }
 
       // Store tokens first so /auth/me request is authenticated
       await StorageService.setSecure('auth_token', data.access_token);
@@ -97,6 +119,65 @@ export class AuthService {
       return { ...data, user };
     } catch (error) {
       console.error('Login error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Complete 2FA login with TOTP code
+   */
+  static async validate2FA(tempToken: string, code: string): Promise<AuthResponse | null> {
+    try {
+      const response = await ApiClient.post<AuthResponse>('/auth/2fa/validate', {
+        temp_token: tempToken,
+        code,
+      });
+
+      if (!response.success || !response.data) {
+        const errMsg = typeof response.error === 'string' ? response.error : JSON.stringify(response.error);
+        throw new Error(errMsg || '2FA verification failed');
+      }
+
+      const data = response.data;
+      await StorageService.setSecure('auth_token', data.access_token);
+      await StorageService.setSecure('refresh_token', data.refresh_token);
+
+      // Fetch user profile
+      let user: User = {
+        id: '',
+        email: '',
+        name: '',
+        tier: 'bronze',
+        totalSavings: 0,
+        tripsCount: 0,
+        points: 0,
+      };
+
+      try {
+        const meResponse = await ApiClient.get<any>('/auth/me');
+        if (meResponse.success && meResponse.data) {
+          const me = meResponse.data;
+          user = {
+            id: me.id || '',
+            email: me.email || '',
+            name: me.full_name
+              || (me.first_name || me.last_name
+                  ? `${me.first_name || ''} ${me.last_name || ''}`.trim()
+                  : ''),
+            tier: me.tier || 'bronze',
+            totalSavings: me.total_savings || 0,
+            tripsCount: me.trips_count || 0,
+            points: me.points_balance || me.points || 0,
+          };
+        }
+      } catch (e) {
+        console.warn('Failed to fetch user profile after 2FA, using defaults');
+      }
+
+      await StorageService.setSecure('user_data', JSON.stringify(user));
+      return { ...data, user };
+    } catch (error) {
+      console.error('2FA validation error:', error);
       throw error;
     }
   }
