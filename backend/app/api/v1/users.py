@@ -135,6 +135,98 @@ async def get_my_profile(current_user: User = Depends(get_current_user)):
     return d
 
 
+@router.get("/me/dashboard")
+async def get_my_dashboard(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Unified dashboard — returns everything the logged-in user needs in one call.
+
+    Returns profile, wallet, savings, recent bookings, tickets, notifications,
+    and activity in a single response for consistent data across all platforms.
+    """
+    from app.models.savings import Wallet, WalletTransaction, SavingsGoal
+    from app.models.booking import Booking
+    from app.models.support import Ticket
+    from app.models.notification import Notification
+    from app.models.reward import UserReward
+
+    user_d = to_dict(current_user)
+    profile = to_dict(current_user.profile) if current_user.profile else {}
+
+    # Wallet
+    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
+    wallet = (await db.execute(wallet_stmt)).scalars().first()
+    wallet_d = to_dict(wallet) if wallet else {"balance": 0, "currency": "KES", "total_deposited": 0, "total_spent": 0}
+
+    # Recent transactions (last 10)
+    recent_txns = []
+    if wallet:
+        txn_stmt = select(WalletTransaction).where(
+            WalletTransaction.wallet_id == wallet.id
+        ).order_by(desc(WalletTransaction.created_at)).limit(10)
+        txns = (await db.execute(txn_stmt)).scalars().all()
+        recent_txns = [to_dict(t) for t in txns]
+
+    # Savings goals
+    savings_stmt = select(SavingsGoal).where(SavingsGoal.user_id == current_user.id).order_by(desc(SavingsGoal.created_at)).limit(10)
+    savings = (await db.execute(savings_stmt)).scalars().all()
+
+    # Bookings (recent 10)
+    bookings_stmt = select(Booking).where(Booking.user_id == current_user.id).order_by(desc(Booking.created_at)).limit(10)
+    bookings = (await db.execute(bookings_stmt)).scalars().all()
+    total_bookings = (await db.execute(select(func.count(Booking.id)).where(Booking.user_id == current_user.id))).scalar() or 0
+
+    # Support tickets
+    tickets_stmt = select(Ticket).where(Ticket.user_id == current_user.id).order_by(desc(Ticket.created_at)).limit(10)
+    tickets = (await db.execute(tickets_stmt)).scalars().all()
+    open_tickets = (await db.execute(select(func.count(Ticket.id)).where(Ticket.user_id == current_user.id, Ticket.status.in_(["open", "in_progress"])))).scalar() or 0
+
+    # Unread notifications
+    unread_notifs = (await db.execute(select(func.count(Notification.id)).where(Notification.user_id == current_user.id, Notification.is_read == False))).scalar() or 0
+
+    # Recent activity (last 10)
+    activity_stmt = select(ActivityLog).where(ActivityLog.user_id == current_user.id).order_by(desc(ActivityLog.created_at)).limit(10)
+    activities = (await db.execute(activity_stmt)).scalars().all()
+
+    # Rewards
+    rewards_stmt = select(UserReward).where(UserReward.user_id == current_user.id, UserReward.is_used == False).limit(5)
+    rewards = (await db.execute(rewards_stmt)).scalars().all()
+
+    return {
+        "user": {
+            **user_d,
+            "profile": profile,
+            "full_name": f"{current_user.first_name} {current_user.last_name}".strip(),
+        },
+        "wallet": wallet_d,
+        "recent_transactions": recent_txns,
+        "savings": {
+            "goals": [to_dict(s) for s in savings],
+            "total_saved": sum(s.current_amount or 0 for s in savings),
+            "active_goals": sum(1 for s in savings if s.status == "active"),
+        },
+        "bookings": {
+            "recent": [to_dict(b) for b in bookings],
+            "total_count": total_bookings,
+        },
+        "support": {
+            "recent_tickets": [to_dict(t) for t in tickets],
+            "open_count": open_tickets,
+        },
+        "notifications": {
+            "unread_count": unread_notifs,
+        },
+        "activity": [to_dict(a) for a in activities],
+        "rewards": {
+            "items": [to_dict(r) for r in rewards],
+            "points_balance": profile.get("points_balance", 0),
+            "tier": profile.get("tier", "bronze"),
+            "cashback_earned": profile.get("cashback_earned", 0),
+        },
+    }
+
+
 @router.put("/me")
 async def update_my_profile(
     update: UserProfileUpdate,

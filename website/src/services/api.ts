@@ -47,6 +47,7 @@ export const authApi = {
   login: (email: string, password: string) => api.post('/auth/login', { email, password }),
   register: (data: { email: string; password: string; first_name: string; last_name: string }) => api.post('/auth/register', data),
   me: () => api.get('/auth/me'),
+  dashboard: () => api.get('/users/me/dashboard'),
   updateProfile: (data: { first_name?: string; last_name?: string; email?: string; phone?: string }) => api.put('/users/me', data),
   changePassword: (data: { old_password: string; new_password: string }) => api.post('/auth/change-password', data),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),

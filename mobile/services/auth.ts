@@ -397,4 +397,15 @@ export class AuthService {
       throw error;
     }
   }
+
+  /**
+   * Get unified dashboard data (wallet, savings, bookings, tickets, etc.)
+   */
+  static async getDashboard(): Promise<any> {
+    const response = await ApiClient.get<any>('/users/me/dashboard');
+    if (!response.success || !response.data) {
+      throw new Error(response.error || 'Failed to fetch dashboard');
+    }
+    return response.data;
+  }
 }

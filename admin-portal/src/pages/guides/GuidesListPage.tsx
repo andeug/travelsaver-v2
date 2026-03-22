@@ -17,9 +17,24 @@ import { guidesApi } from '../../services/api'
 type SortField = 'name' | 'rating' | 'review_count' | 'experience_years' | 'hourly_rate'
 type SortDir = 'asc' | 'desc'
 
+const SPECIALIZATION_OPTIONS = [
+  'Safari', 'Wildlife', 'Cultural', 'Adventure', 'Food & Culinary',
+  'Photography', 'Hiking & Trekking', 'Beach & Marine', 'Historical',
+  'Bird Watching', 'Mountain Climbing', 'City Tours', 'Eco-Tourism',
+  'Camping', 'Water Sports', 'Luxury Travel', 'Budget Travel',
+  'Family Tours', 'Honeymoon', 'Business Travel',
+]
+
+const LANGUAGE_OPTIONS = [
+  'English', 'Swahili', 'French', 'Spanish', 'Portuguese', 'Arabic',
+  'German', 'Italian', 'Mandarin', 'Japanese', 'Kikuyu', 'Luo',
+  'Kamba', 'Maa', 'Kalenjin', 'Amharic', 'Zulu', 'Xhosa',
+  'Afrikaans', 'Yoruba', 'Hausa', 'Igbo',
+]
+
 const EMPTY_GUIDE = {
   first_name: '', last_name: '', email: '', phone: '',
-  bio: '', specializations: '', languages: '', country: 'Kenya', city: '',
+  bio: '', specializations: [] as string[], languages: [] as string[], country: 'Kenya', city: '',
   experience_years: 0, hourly_rate: 0, daily_rate: 0,
 }
 
@@ -54,7 +69,11 @@ export default function GuidesListPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => guidesApi.create(data),
+    mutationFn: (data: any) => guidesApi.create({
+      ...data,
+      specializations: Array.isArray(data.specializations) ? data.specializations.join(', ') : data.specializations,
+      languages: Array.isArray(data.languages) ? data.languages.join(', ') : data.languages,
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guides'] })
       setShowAddModal(false)
@@ -439,12 +458,54 @@ export default function GuidesListPage() {
                 <textarea className="input-field min-h-[80px]" value={newGuide.bio} onChange={(e) => setNewGuide({ ...newGuide, bio: e.target.value })} />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Specializations (comma-separated)</label>
-                <input className="input-field" value={newGuide.specializations} onChange={(e) => setNewGuide({ ...newGuide, specializations: e.target.value })} placeholder="safari, cultural, adventure" />
+                <label className="block text-sm font-medium mb-2 dark:text-gray-300">Specializations *</label>
+                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-gray-200 dark:border-secondary-600 rounded-lg">
+                  {SPECIALIZATION_OPTIONS.map((spec) => (
+                    <label key={spec} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
+                      newGuide.specializations.includes(spec)
+                        ? 'bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 ring-1 ring-primary-500'
+                        : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-secondary-600'
+                    }`}>
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={newGuide.specializations.includes(spec)}
+                        onChange={(e) => {
+                          const updated = e.target.checked
+                            ? [...newGuide.specializations, spec]
+                            : newGuide.specializations.filter((s: string) => s !== spec)
+                          setNewGuide({ ...newGuide, specializations: updated })
+                        }}
+                      />
+                      {spec}
+                    </label>
+                  ))}
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Languages (comma-separated)</label>
-                <input className="input-field" value={newGuide.languages} onChange={(e) => setNewGuide({ ...newGuide, languages: e.target.value })} placeholder="English, Swahili" />
+                <label className="block text-sm font-medium mb-2 dark:text-gray-300">Languages *</label>
+                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-gray-200 dark:border-secondary-600 rounded-lg">
+                  {LANGUAGE_OPTIONS.map((lang) => (
+                    <label key={lang} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
+                      newGuide.languages.includes(lang)
+                        ? 'bg-teal-100 dark:bg-teal-900 text-teal-700 dark:text-teal-300 ring-1 ring-teal-500'
+                        : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-secondary-600'
+                    }`}>
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={newGuide.languages.includes(lang)}
+                        onChange={(e) => {
+                          const updated = e.target.checked
+                            ? [...newGuide.languages, lang]
+                            : newGuide.languages.filter((l: string) => l !== lang)
+                          setNewGuide({ ...newGuide, languages: updated })
+                        }}
+                      />
+                      {lang}
+                    </label>
+                  ))}
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
@@ -467,7 +528,7 @@ export default function GuidesListPage() {
                 <button onClick={() => setShowAddModal(false)} className="btn-secondary flex-1">Cancel</button>
                 <button
                   onClick={() => createMutation.mutate(newGuide)}
-                  disabled={!newGuide.first_name || !newGuide.last_name || !newGuide.email || createMutation.isPending}
+                  disabled={!newGuide.first_name || !newGuide.last_name || !newGuide.email || newGuide.specializations.length === 0 || newGuide.languages.length === 0 || createMutation.isPending}
                   className="btn-primary flex-1 disabled:opacity-50"
                 >
                   {createMutation.isPending ? 'Creating...' : 'Create Guide'}

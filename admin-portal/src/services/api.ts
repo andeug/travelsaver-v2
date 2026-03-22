@@ -46,6 +46,7 @@ api.interceptors.response.use(
 export const authApi = {
   login: (email: string, password: string) => api.post('/auth/login', { email, password }),
   getMe: () => api.get('/auth/me'),
+  userDashboard: (userId: string) => api.get(`/users/${userId}`),
   refresh: (token: string) => api.post('/auth/refresh', { refresh_token: token }),
   verify2FA: (temp_token: string, code: string) => api.post('/auth/2fa/validate', { temp_token, code }),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
