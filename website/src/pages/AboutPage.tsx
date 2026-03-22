@@ -103,7 +103,9 @@ const partners = [
   'Visa', 'Mastercard', 'Stripe', 'World Travel Awards',
 ]
 
-export function AboutPage() {
+import { CMSPageRenderer } from '../components/cms/CMSPageRenderer'
+
+function AboutContent() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <SEOHead
@@ -440,4 +442,8 @@ export function AboutPage() {
       </section>
     </div>
   )
+}
+
+export function AboutPage() {
+  return <CMSPageRenderer slug="about" fallback={<AboutContent />} />
 }

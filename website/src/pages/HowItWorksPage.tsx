@@ -216,7 +216,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
 }
 
-export function HowItWorksPage() {
+import { CMSPageRenderer } from '../components/cms/CMSPageRenderer'
+
+function HowItWorksContent() {
   const [activeJourney, setActiveJourney] = useState('solo')
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const stepsRef = useRef<HTMLDivElement>(null)
@@ -710,4 +712,8 @@ export function HowItWorksPage() {
       </section>
     </div>
   )
+}
+
+export function HowItWorksPage() {
+  return <CMSPageRenderer slug="how-it-works" fallback={<HowItWorksContent />} />
 }
