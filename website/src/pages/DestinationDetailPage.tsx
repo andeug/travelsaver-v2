@@ -205,6 +205,18 @@ export function DestinationDetailPage() {
     )
   }
 
+  // Track recently viewed destinations
+  useEffect(() => {
+    if (!destination?.id) return
+    try {
+      const key = 'recentlyViewed'
+      const stored = JSON.parse(localStorage.getItem(key) || '[]')
+      const filtered = stored.filter((d: any) => d.id !== destination.id).slice(0, 9)
+      const entry = { id: destination.id, name: destination.name, country: destination.country, image: destination.images?.[0]?.url || destination.images?.[0], price_from: destination.price_from }
+      localStorage.setItem(key, JSON.stringify([entry, ...filtered]))
+    } catch { /* ignore */ }
+  }, [destination])
+
   const images: string[] = destination.images?.length > 0
     ? destination.images.map((img: any) => typeof img === 'string' ? img : img?.url).filter(Boolean)
     : []

@@ -48,6 +48,9 @@ export function DestinationsPage() {
   const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCountry, setSelectedCountry] = useState('')
+  const [recentlyViewed] = useState<any[]>(() => {
+    try { return JSON.parse(localStorage.getItem('recentlyViewed') || '[]') } catch { return [] }
+  })
   const [budgetRange, setBudgetRange] = useState([0, 500000])
   const [sortBy, setSortBy] = useState('popular')
   const [showFilters, setShowFilters] = useState(false)
@@ -220,6 +223,24 @@ export function DestinationsPage() {
                 </select>
               </div>
             </div>
+
+            {/* Recently Viewed */}
+            {recentlyViewed.length > 0 && !searchQuery && (
+              <div className="mb-8">
+                <h3 className="text-lg font-bold mb-3 dark:text-white">Recently Viewed</h3>
+                <div className="flex gap-3 overflow-x-auto pb-2">
+                  {recentlyViewed.slice(0, 5).map((d: any) => (
+                    <Link key={d.id} to={`/destinations/${d.id}`} className="flex-shrink-0 w-40 group">
+                      <div className="h-24 rounded-lg overflow-hidden mb-1.5">
+                        <img src={d.image || `https://picsum.photos/id/${(d.id?.charCodeAt(0) || 50) % 200 + 50}/300/200`} alt={d.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
+                      </div>
+                      <p className="text-sm font-semibold truncate dark:text-white">{d.name}</p>
+                      <p className="text-xs text-gray-500">{d.country}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Loading State */}
             {isLoading ? (
