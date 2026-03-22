@@ -27,11 +27,15 @@ interface FormErrors {
 }
 
 export function ContactPage() {
+  // Pre-select subject from URL query params (e.g. /contact?subject=demo)
+  const searchParams = new URLSearchParams(window.location.search)
+  const preSubject = searchParams.get('subject') || ''
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    subject: '' as SubjectOption | '',
-    message: '',
+    subject: (preSubject || '') as SubjectOption | '',
+    message: preSubject === 'demo' ? 'I would like to request a demo of TravelSaver for my organization.' : '',
   })
   const [errors, setErrors] = useState<FormErrors>({})
   const [submitting, setSubmitting] = useState(false)

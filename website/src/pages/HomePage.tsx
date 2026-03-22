@@ -342,9 +342,9 @@ export function HomePage() {
                 Start Saving Free
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <Link to="/ai-planner" className="btn-secondary text-lg px-8 py-4 flex items-center justify-center gap-2 group border-2 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all">
-                <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                Try AI Planner
+              <Link to="/contact?subject=demo" className="btn-secondary text-lg px-8 py-4 flex items-center justify-center gap-2 group border-2 hover:bg-amber-50 dark:hover:bg-amber-900/20 border-amber-400 text-amber-700 dark:text-amber-400 transition-all">
+                Request Demo
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </motion.div>
 

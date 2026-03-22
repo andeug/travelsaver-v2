@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Mail, MessageSquare, Loader2, Search, CheckCircle, Clock, Archive, Reply, Download } from 'lucide-react'
-import { interactionsApi } from '../../services/api'
+import { Mail, MessageSquare, Loader2, Search, CheckCircle, Clock, Archive, Reply, Download, Send, Bell } from 'lucide-react'
+import { interactionsApi, notificationsApi } from '../../services/api'
 
-type Tab = 'subscribers' | 'contacts'
+type Tab = 'subscribers' | 'contacts' | 'broadcast'
 
 const STATUS_COLORS: Record<string, string> = {
   new: 'bg-red-100 text-red-700',
@@ -15,6 +15,10 @@ const STATUS_COLORS: Record<string, string> = {
 export default function InteractionsPage() {
   const [tab, setTab] = useState<Tab>('contacts')
   const [search, setSearch] = useState('')
+  const [broadcastTitle, setBroadcastTitle] = useState('')
+  const [broadcastMessage, setBroadcastMessage] = useState('')
+  const [broadcastSending, setBroadcastSending] = useState(false)
+  const [broadcastResult, setBroadcastResult] = useState<string | null>(null)
   const queryClient = useQueryClient()
 
   const { data: subsData, isLoading: subsLoading } = useQuery({
@@ -80,6 +84,9 @@ export default function InteractionsPage() {
         </button>
         <button onClick={() => setTab('subscribers')} className={`px-4 py-2 rounded-lg font-medium text-sm ${tab === 'subscribers' ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-500' : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400'}`}>
           <Mail size={16} className="inline mr-2" /> Newsletter ({subscribers.length})
+        </button>
+        <button onClick={() => setTab('broadcast')} className={`px-4 py-2 rounded-lg font-medium text-sm ${tab === 'broadcast' ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-500' : 'bg-gray-100 dark:bg-secondary-700 text-gray-600 dark:text-gray-400'}`}>
+          <Bell size={16} className="inline mr-2" /> Broadcast
         </button>
         </div>
         <button
@@ -169,6 +176,71 @@ export default function InteractionsPage() {
             </table>
           </div>
         )
+      )}
+
+      {/* Broadcast */}
+      {tab === 'broadcast' && (
+        <div className="card max-w-2xl">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
+              <Bell size={24} className="text-primary-700" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Broadcast Notification</h3>
+              <p className="text-sm text-secondary-500">Send a notification to all active users</p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-1 dark:text-gray-300">Title *</label>
+              <input className="input-field" value={broadcastTitle} onChange={(e) => setBroadcastTitle(e.target.value)} placeholder="Notification title" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1 dark:text-gray-300">Message *</label>
+              <textarea className="input-field min-h-[120px]" value={broadcastMessage} onChange={(e) => setBroadcastMessage(e.target.value)} placeholder="Write your message to all users..." />
+            </div>
+            {broadcastResult && (
+              <div className={`p-3 rounded-lg text-sm ${broadcastResult.includes('error') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
+                {broadcastResult}
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setBroadcastTitle(''); setBroadcastMessage(''); setBroadcastResult(null) }}
+                className="btn-secondary"
+              >
+                Clear
+              </button>
+              <button
+                onClick={async () => {
+                  if (!broadcastTitle.trim() || !broadcastMessage.trim()) return
+                  setBroadcastSending(true)
+                  setBroadcastResult(null)
+                  try {
+                    const res = await notificationsApi.broadcast({
+                      title: broadcastTitle,
+                      message: broadcastMessage,
+                      channels: ['in_app'],
+                    })
+                    const data = res.data
+                    setBroadcastResult(`Broadcast sent! ${data?.sent || 0} delivered, ${data?.failed || 0} failed out of ${data?.recipients || 0} users.`)
+                    setBroadcastTitle('')
+                    setBroadcastMessage('')
+                  } catch (err: any) {
+                    setBroadcastResult(`Error: ${err?.response?.data?.detail || err.message || 'Failed to send broadcast'}`)
+                  } finally {
+                    setBroadcastSending(false)
+                  }
+                }}
+                disabled={!broadcastTitle.trim() || !broadcastMessage.trim() || broadcastSending}
+                className="btn-primary flex items-center gap-2 disabled:opacity-50"
+              >
+                {broadcastSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                {broadcastSending ? 'Sending...' : 'Send Broadcast'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
