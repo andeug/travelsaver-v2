@@ -69,6 +69,7 @@ export function SavingsPage() {
     deadline: '',
     auto_save: false,
     auto_save_amount: '',
+    auto_save_frequency: 'monthly',
   })
 
   const { data: goalsData, isLoading, isError: goalsError, refetch: refetchGoals } = useQuery({
@@ -228,14 +229,17 @@ export function SavingsPage() {
 
   const handleAddGoal = (e: React.FormEvent) => {
     e.preventDefault()
+    if (!newGoalForm.name.trim()) return
+    if (!Number(newGoalForm.target_amount) || Number(newGoalForm.target_amount) <= 0) return
     createGoalMutation.mutate({
-      name: newGoalForm.name,
+      name: newGoalForm.name.trim(),
       description: newGoalForm.description,
       target_amount: Number(newGoalForm.target_amount),
-      deadline: newGoalForm.deadline,
+      target_date: newGoalForm.deadline || undefined,
       ...(newGoalForm.auto_save && {
-        auto_save: true,
+        auto_save_enabled: true,
         auto_save_amount: Number(newGoalForm.auto_save_amount) || 0,
+        auto_save_frequency: newGoalForm.auto_save_frequency || 'monthly',
       }),
     })
   }

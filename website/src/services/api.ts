@@ -112,8 +112,12 @@ export const savingsApi = {
   create: (data: any) => api.post('/savings', data),
   get: (id: string) => api.get(`/savings/${id}`),
   update: (id: string, data: any) => api.put(`/savings/${id}`, data),
+  delete: (id: string) => api.delete(`/savings/${id}`),
   deposit: (id: string, data: { amount: number }) => api.post(`/savings/${id}/deposit`, null, { params: { amount: data.amount } }),
   withdraw: (id: string, data: { amount: number }) => api.post(`/savings/${id}/withdrawal`, null, { params: { amount: data.amount } }),
+  transactions: (id: string) => api.get(`/savings/${id}/transactions`),
+  enableAutoSave: (id: string, data: { amount: number; frequency: string }) => api.post(`/savings/${id}/auto-save/enable`, data),
+  disableAutoSave: (id: string) => api.post(`/savings/${id}/auto-save/disable`),
   dashboard: () => api.get('/savings'),
 }
 
