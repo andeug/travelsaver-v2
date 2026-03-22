@@ -188,6 +188,7 @@ export const adminApi = {
   updateSettings: (data: any) => api.put('/admin/settings', data),
   status: () => api.get('/admin/status'),
   health: () => axios.get('/health'),
+  recentActivity: () => api.get('/analytics/events', { params: { limit: 10 } }),
   partners: (params?: any) => api.get('/admin/partners', { params }),
   createPartner: (data: any) => api.post('/admin/partners', data),
   updatePartnerStatus: (id: string, data: any) => api.put(`/admin/partners/${id}/status`, data),

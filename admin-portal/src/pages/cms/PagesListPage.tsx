@@ -225,7 +225,9 @@ export default function PagesListPage() {
 
   const handlePreview = useCallback(() => {
     const slug = form.slug || 'preview'
-    window.open(`/${slug}`, '_blank')
+    const legalSlugs = ['terms', 'privacy', 'cookies']
+    const url = legalSlugs.includes(slug) ? `/legal/${slug}` : `/${slug}`
+    window.open(`http://localhost:3011${url}`, '_blank')
   }, [form.slug])
 
   const handleCancel = useCallback(() => {
@@ -648,7 +650,11 @@ export default function PagesListPage() {
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button
-                          onClick={() => window.open(`/${page.slug}`, '_blank')}
+                          onClick={() => {
+                            const legalSlugs = ['terms', 'privacy', 'cookies']
+                            const url = legalSlugs.includes(page.slug) ? `/legal/${page.slug}` : `/${page.slug}`
+                            window.open(`http://localhost:3011${url}`, '_blank')
+                          }}
                           className="p-2 hover:bg-gray-100 dark:hover:bg-secondary-600 rounded transition-all"
                           title="Preview"
                         >

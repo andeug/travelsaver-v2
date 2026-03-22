@@ -964,6 +964,40 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Recent Activity Feed */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-secondary-900 dark:text-white">Recent Activity</h3>
+          <span className="text-xs text-secondary-500">System-wide events</span>
+        </div>
+        <div className="space-y-3 max-h-64 overflow-y-auto">
+          {(recentBookings || []).slice(0, 5).map((b: any, i: number) => (
+            <div key={i} className="flex items-center gap-3 py-2 border-b border-gray-100 dark:border-secondary-700 last:border-0">
+              <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
+                <Briefcase size={14} className="text-blue-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-secondary-900 dark:text-white truncate">Booking #{(b.booking_reference || b.id || '').slice(0, 10)}</p>
+                <p className="text-xs text-secondary-500">{b.booking_type} — {b.status}</p>
+              </div>
+              <p className="text-xs text-secondary-400">{timeAgo(b.created_at || '')}</p>
+            </div>
+          ))}
+          {(supportTickets || []).slice(0, 3).map((t: any, i: number) => (
+            <div key={`t-${i}`} className="flex items-center gap-3 py-2 border-b border-gray-100 dark:border-secondary-700 last:border-0">
+              <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900 flex items-center justify-center">
+                <AlertCircle size={14} className="text-red-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-secondary-900 dark:text-white truncate">{t.subject}</p>
+                <p className="text-xs text-secondary-500">{t.priority} priority — {t.status}</p>
+              </div>
+              <p className="text-xs text-secondary-400">{timeAgo(t.created_at || '')}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* System Health Indicators */}
       <div className="card">
         <div className="flex items-center justify-between mb-4">
