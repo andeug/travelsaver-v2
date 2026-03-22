@@ -172,18 +172,18 @@ function Calendar({ selectedStart, selectedEnd, onSelectDate, minDate }: Calenda
 
 const calStyles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingHorizontal: 4 },
-  monthLabel: { fontSize: 16, fontWeight: '700', color: theme.text },
+  monthLabel: { fontSize: 16, fontWeight: '700', color: COLORS.gray900 },
   dayNamesRow: { flexDirection: 'row', marginBottom: 8 },
-  dayName: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: theme.textSecondary },
+  dayName: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: COLORS.gray500 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '14.28%', aspectRatio: 1, justifyContent: 'center', alignItems: 'center', marginVertical: 1 },
   cellSelected: { backgroundColor: COLORS.primary, borderRadius: 20 },
   cellStart: { backgroundColor: COLORS.primary, borderTopLeftRadius: 20, borderBottomLeftRadius: 20 },
   cellEnd: { backgroundColor: COLORS.primary, borderTopRightRadius: 20, borderBottomRightRadius: 20 },
   cellInRange: { backgroundColor: `${COLORS.primary}15` },
-  cellText: { fontSize: 14, fontWeight: '500', color: theme.text },
+  cellText: { fontSize: 14, fontWeight: '500', color: COLORS.gray900 },
   cellTextDisabled: { color: COLORS.gray300 },
-  cellTextSelected: { color: theme.card, fontWeight: '700' },
+  cellTextSelected: { color: COLORS.white, fontWeight: '700' },
   cellTextInRange: { color: COLORS.primary },
 });
 

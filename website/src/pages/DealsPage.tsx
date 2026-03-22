@@ -124,15 +124,21 @@ export function DealsPage() {
     ? dealsRaw.items
     : []) as Deal[]
 
-  // Augment with deal data
+  // Augment with deal data — deterministic discounts based on destination ID hash
   const deals: Deal[] = useMemo(() => {
-    return allDestinations.map((dest, index) => ({
-      ...dest,
-      original_price: Math.round(dest.price_from * (1.15 + Math.random() * 0.35)),
-      discount: Math.round(15 + Math.random() * 35),
-      is_flash_sale: index < 3,
-      continent: getContinentFromCountry(dest.country),
-    }))
+    return allDestinations.map((dest, index) => {
+      // Use destination ID hash for consistent discount per destination
+      const hash = (dest.id || '').split('').reduce((a: number, c: string) => a + c.charCodeAt(0), 0)
+      const discountPct = 10 + (hash % 30) // 10-39% discount
+      const originalPrice = Math.round(dest.price_from / (1 - discountPct / 100))
+      return {
+        ...dest,
+        original_price: originalPrice,
+        discount: discountPct,
+        is_flash_sale: dest.is_featured || index < 3,
+        continent: getContinentFromCountry(dest.country),
+      }
+    })
   }, [allDestinations])
 
   const filtered = useMemo(() => {

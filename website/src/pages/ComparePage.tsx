@@ -85,11 +85,15 @@ export function ComparePage() {
       const updated = [...prev]
       updated[activeSlot] = {
         ...destination,
-        safety_score: destination.safety_score ?? Math.floor(Math.random() * 20 + 80),
-        visa_requirement: destination.visa_requirement ?? 'Visa on Arrival',
-        activities: destination.activities ?? ['Sightseeing', 'Photography', 'Local Cuisine', 'Nature Walks'],
-        best_time: destination.best_time ?? 'June - September',
-        weather_summary: destination.weather_summary ?? 'Warm and sunny, 22-30 C',
+        safety_score: destination.safety_score ?? (destination.rating ? Math.round(destination.rating * 20) : null),
+        visa_requirement: destination.visa_required === false ? 'Not Required' : (destination.visa_info || 'Check with embassy'),
+        activities: Array.isArray(destination.activities)
+          ? destination.activities
+          : typeof destination.activities === 'string'
+            ? destination.activities.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : [],
+        best_time: destination.best_season || destination.best_time || null,
+        weather_summary: destination.climate ? `Climate: ${destination.climate}` : null,
       }
       return updated
     })
