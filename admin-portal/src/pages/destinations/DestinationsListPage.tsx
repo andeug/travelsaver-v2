@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { destinationsApi } from '../../services/api'
 
 type SortField = 'name' | 'price_from' | 'rating' | 'review_count'
@@ -137,6 +138,7 @@ export default function DestinationsListPage() {
           </p>
         </div>
         <button className="btn-primary" onClick={() => setShowCreateModal(true)}>Add Destination</button>
+        <button onClick={() => downloadCSV(destinations, 'destinations-export.csv')} className="btn-secondary text-sm">Export</button>
       </div>
 
       {/* Search & Controls */}

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Image,
 } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { cmsApi } from '../../services/api'
 
 // ---------------------------------------------------------------------------

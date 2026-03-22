@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Shield, Loader2, Search, CheckCircle, XCircle, Clock, AlertTriangle } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { insuranceApi } from '../../services/api'
 
 const STATUS_CONFIG: Record<string, { color: string; icon: any }> = {
