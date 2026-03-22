@@ -131,12 +131,12 @@ export default function SendMoneyScreen() {
             <MaterialCommunityIcons
               name="email-outline"
               size={20}
-              color={theme.textSecondary}
+              color={COLORS.gray400}
             />
             <TextInput
               style={[styles.input, { color: theme.text }]}
               placeholder="Recipient email address"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               keyboardType="email-address"
               autoCapitalize="none"
               value={recipientEmail}
@@ -148,7 +148,7 @@ export default function SendMoneyScreen() {
             />
             {recipientEmail.length > 0 && (
               <TouchableOpacity onPress={() => { setRecipientEmail(''); setShowSuggestions(false); }}>
-                <MaterialCommunityIcons name="close-circle" size={18} color={theme.textSecondary} />
+                <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.gray400} />
               </TouchableOpacity>
             )}
           </View>
@@ -184,7 +184,7 @@ export default function SendMoneyScreen() {
             <TextInput
               style={styles.amountInput}
               placeholder="0"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -204,12 +204,12 @@ export default function SendMoneyScreen() {
             <MaterialCommunityIcons
               name="text"
               size={20}
-              color={theme.textSecondary}
+              color={COLORS.gray400}
             />
             <TextInput
               style={[styles.input, { color: theme.text }]}
               placeholder="What's this for?"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               value={description}
               onChangeText={setDescription}
             />
@@ -250,10 +250,10 @@ export default function SendMoneyScreen() {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color={theme.card} />
+            <ActivityIndicator color={COLORS.white} />
           ) : (
             <>
-              <MaterialCommunityIcons name="send" size={20} color={theme.card} />
+              <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
               <Text style={styles.sendButtonText}>Send Money</Text>
             </>
           )}

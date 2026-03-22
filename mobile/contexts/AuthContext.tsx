@@ -50,13 +50,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const bootstrapAsync = async () => {
     try {
       setIsLoading(true);
+      console.log('[Auth] Bootstrap starting...');
 
       // Quick local check — no network needed
       const userData = await AuthService.getCurrentUser();
+      console.log('[Auth] userData:', !!userData);
       const isAuth = await AuthService.isAuthenticated();
+      console.log('[Auth] isAuth:', isAuth);
 
       if (isAuth && userData) {
-        // Show cached user immediately
+        console.log('[Auth] User found, setting signed in');
         setUser(userData);
         setIsSignedIn(true);
         setIsLoading(false);
@@ -64,12 +67,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Validate token in background (non-blocking)
         validateTokenInBackground(userData);
       } else {
+        console.log('[Auth] No user, setting loading false');
         setUser(null);
         setIsSignedIn(false);
         setIsLoading(false);
       }
     } catch (error) {
-      console.error('Bootstrap error:', error);
+      console.error('[Auth] Bootstrap error:', error);
       setUser(null);
       setIsSignedIn(false);
       setIsLoading(false);

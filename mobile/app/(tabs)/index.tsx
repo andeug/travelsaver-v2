@@ -359,7 +359,7 @@ export default function HomeScreen() {
             onPress={() => router.push('/(tabs)/destinations')}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} />
+            <MaterialCommunityIcons name="magnify" size={20} color={COLORS.gray400} />
             <Text style={styles.searchPlaceholder}>Search destinations, guides, deals...</Text>
           </TouchableOpacity>
         </LinearGradient>
@@ -371,7 +371,7 @@ export default function HomeScreen() {
         {/* Quick Stats Row */}
         <View style={[styles.statsRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
           <TouchableOpacity
-            style={[styles.statCard, { backgroundColor: isDark ? theme.background : theme.background }]}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/wallet')}
             accessibilityLabel={`Wallet balance: ${walletCurrency} ${walletBalance.toLocaleString()}`}
             accessibilityRole="button"
@@ -386,7 +386,7 @@ export default function HomeScreen() {
             />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.statCard, { backgroundColor: isDark ? theme.background : theme.background }]}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/(tabs)/savings')}
             accessibilityLabel={`Savings: ${savingsProgress > 0 ? `${Math.round(savingsProgress * 100)} percent` : `${walletCurrency} ${totalSavings.toLocaleString()}`}`}
             accessibilityRole="button"
@@ -409,7 +409,7 @@ export default function HomeScreen() {
             )}
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.statCard, { backgroundColor: isDark ? theme.background : theme.background }]}
+            style={[styles.statCard, { backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
             onPress={() => router.push('/profile/bookings')}
             accessibilityLabel={`Active bookings: ${activeBookings.length}`}
             accessibilityRole="button"
@@ -453,7 +453,7 @@ export default function HomeScreen() {
                   onPress={() => router.push(`/destination/${item.id}`)}
                   activeOpacity={0.8}
                 >
-                  <View style={[styles.destinationImagePlaceholder, { backgroundColor: isDark ? theme.background : theme.border }]}>
+                  <View style={[styles.destinationImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
                     {getDestinationImageUrl(item) ? (
                       <Image
                         source={{ uri: getDestinationImageUrl(item)! }}
@@ -674,7 +674,7 @@ export default function HomeScreen() {
             </View>
           ) : (
             transactions.map((tx: any) => (
-              <TouchableOpacity key={tx.id} style={[styles.transactionRow, { borderBottomColor: theme.border }]} onPress={() => router.push('/wallet/history')} activeOpacity={0.7}>
+              <View key={tx.id} style={[styles.transactionRow, { borderBottomColor: theme.border }]}>
                 <MaterialCommunityIcons
                   name={getTxIcon(tx)}
                   size={24}
@@ -687,7 +687,7 @@ export default function HomeScreen() {
                 <Text style={[styles.txAmount, { color: isTxIncome(tx) ? COLORS.success : COLORS.error }]}>
                   {isTxIncome(tx) ? '+' : '-'}{walletCurrency} {Math.abs(tx.amount || 0).toLocaleString()}
                 </Text>
-              </TouchableOpacity>
+              </View>
             ))
           )}
         </View>

@@ -91,7 +91,7 @@ export default function PayScreen() {
             <TextInput
               style={styles.amountInput}
               placeholder="0"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -106,12 +106,12 @@ export default function PayScreen() {
             <MaterialCommunityIcons
               name="text"
               size={20}
-              color={theme.textSecondary}
+              color={COLORS.gray400}
             />
             <TextInput
               style={styles.input}
               placeholder="What are you paying for?"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               value={description}
               onChangeText={setDescription}
             />
@@ -125,12 +125,12 @@ export default function PayScreen() {
             <MaterialCommunityIcons
               name="pound"
               size={20}
-              color={theme.textSecondary}
+              color={COLORS.gray400}
             />
             <TextInput
               style={styles.input}
               placeholder="Invoice or reference number"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               value={reference}
               onChangeText={setReference}
             />
@@ -174,13 +174,13 @@ export default function PayScreen() {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color={theme.card} />
+            <ActivityIndicator color={COLORS.white} />
           ) : (
             <>
               <MaterialCommunityIcons
                 name="credit-card-check-outline"
                 size={20}
-                color={theme.card}
+                color={COLORS.white}
               />
               <Text style={styles.payButtonText}>Pay Now</Text>
             </>

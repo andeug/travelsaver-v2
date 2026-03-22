@@ -94,7 +94,7 @@ export default function TopUpScreen() {
             <TextInput
               style={styles.amountInput}
               placeholder="0.00"
-              placeholderTextColor={theme.textSecondary}
+              placeholderTextColor={COLORS.gray400}
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -149,7 +149,7 @@ export default function TopUpScreen() {
                 color={
                   selectedMethod === method.id
                     ? COLORS.primary
-                    : theme.textSecondary
+                    : COLORS.gray400
                 }
               />
               <View style={styles.methodInfo}>

@@ -336,7 +336,7 @@ export default function CommunityTabScreen() {
               resizeMode="cover"
             />
           ) : (
-            <View style={[styles.postImagePlaceholder, { backgroundColor: isDark ? theme.background : theme.border }]}>
+            <View style={[styles.postImagePlaceholder, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
               <MaterialCommunityIcons name="image-multiple" size={32} color={theme.textSecondary} />
               <Text style={[styles.postImageCount, { color: theme.textSecondary }]}>
                 {post.images.length} photo{post.images.length !== 1 ? 's' : ''}
@@ -348,7 +348,7 @@ export default function CommunityTabScreen() {
         {post.tags && post.tags.length > 0 ? (
           <View style={styles.tagsRow}>
             {post.tags.slice(0, 3).map((tag) => (
-              <View key={tag} style={[styles.tagChip, { backgroundColor: isDark ? theme.background : theme.border }]}>
+              <View key={tag} style={[styles.tagChip, { backgroundColor: isDark ? theme.background : COLORS.gray100 }]}>
                 <Text style={[styles.tagText, { color: theme.textSecondary }]}>#{tag}</Text>
               </View>
             ))}
@@ -449,7 +449,7 @@ export default function CommunityTabScreen() {
 
       {/* Search Bar */}
       <View style={[styles.searchRow, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-        <View style={[styles.searchBar, { backgroundColor: isDark ? theme.background : theme.border, borderColor: theme.border }]}>
+        <View style={[styles.searchBar, { backgroundColor: isDark ? theme.background : COLORS.gray100, borderColor: theme.border }]}>
           <MaterialCommunityIcons name="magnify" size={20} color={theme.textSecondary} />
           <TextInput
             style={[styles.searchInput, { color: theme.text }]}
@@ -473,7 +473,7 @@ export default function CommunityTabScreen() {
             key={opt.value}
             style={[
               styles.sortButton,
-              { borderColor: theme.border, backgroundColor: isDark ? theme.background : theme.background },
+              { borderColor: theme.border, backgroundColor: isDark ? theme.background : COLORS.gray50 },
               sortBy === opt.value && styles.sortButtonActive,
             ]}
             onPress={() => setSortBy(opt.value)}
@@ -533,7 +533,7 @@ export default function CommunityTabScreen() {
               {trendingTopics.map((topic) => (
                 <TouchableOpacity
                   key={topic}
-                  style={[styles.trendingChip, { backgroundColor: isDark ? theme.surface : theme.border, borderColor: theme.border }]}
+                  style={[styles.trendingChip, { backgroundColor: isDark ? theme.surface : COLORS.gray100, borderColor: theme.border }]}
                   activeOpacity={0.7}
                   onPress={() => setSearchQuery(topic)}
                 >
@@ -596,7 +596,7 @@ export default function CommunityTabScreen() {
             <View style={styles.modalForm}>
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Title</Text>
               <TextInput
-                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : theme.background }]}
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Give your post a title..."
                 placeholderTextColor={theme.textSecondary}
                 value={postTitle}
@@ -606,7 +606,7 @@ export default function CommunityTabScreen() {
 
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>What's on your mind?</Text>
               <TextInput
-                style={[styles.input, styles.textArea, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : theme.background }]}
+                style={[styles.input, styles.textArea, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Share your travel experience, tips, or ask a question..."
                 placeholderTextColor={theme.textSecondary}
                 value={postContent}
@@ -619,7 +619,7 @@ export default function CommunityTabScreen() {
 
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Image URL (optional)</Text>
               <TextInput
-                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : theme.background }]}
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="https://example.com/image.jpg"
                 placeholderTextColor={theme.textSecondary}
                 value={postImageUrl}
@@ -631,7 +631,7 @@ export default function CommunityTabScreen() {
 
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Destination Tag (optional)</Text>
               <TextInput
-                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : theme.background }]}
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="e.g. Mombasa, Nairobi, Zanzibar..."
                 placeholderTextColor={theme.textSecondary}
                 value={postDestinationTag}
@@ -719,7 +719,7 @@ export default function CommunityTabScreen() {
 
             <View style={[styles.commentInputRow, { borderTopColor: theme.border }]}>
               <TextInput
-                style={[styles.commentInput, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : theme.background }]}
+                style={[styles.commentInput, { borderColor: theme.border, color: theme.text, backgroundColor: isDark ? theme.background : COLORS.gray50 }]}
                 placeholder="Write a comment..."
                 placeholderTextColor={theme.textSecondary}
                 value={newComment}
