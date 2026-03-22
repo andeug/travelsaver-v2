@@ -1,14 +1,26 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Search, AlertCircle, Loader2 } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Search, AlertCircle, Loader2, Plus } from 'lucide-react'
 import { supportApi } from '../../services/api'
 
 export default function TicketsListPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [showCreate, setShowCreate] = useState(false)
+  const [newTicket, setNewTicket] = useState({ subject: '', description: '', priority: 'medium', category: 'general' })
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => supportApi.createTicket(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tickets'] })
+      setShowCreate(false)
+      setNewTicket({ subject: '', description: '', priority: 'medium', category: 'general' })
+    },
+  })
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['tickets', priorityFilter, statusFilter, searchTerm],
@@ -106,11 +118,16 @@ export default function TicketsListPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">Support Tickets</h1>
-        <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">
-          Manage customer support requests and issues
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-secondary-900 dark:text-white">Support Tickets</h1>
+          <p className="text-secondary-600 dark:text-gray-400 text-sm mt-1">
+            Manage customer support requests and issues
+          </p>
+        </div>
+        <button onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2">
+          <Plus size={18} /> Create Ticket
+        </button>
       </div>
 
       {/* Filters */}
@@ -273,6 +290,50 @@ export default function TicketsListPage() {
           </table>
         </div>
       </div>
+
+      {/* Create Ticket Modal */}
+      {showCreate && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-bold dark:text-white mb-4">Create Ticket on Behalf of Customer</h2>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Subject *</label>
+                <input className="input-field" value={newTicket.subject} onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })} placeholder="Brief issue description" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Category</label>
+                  <select className="input-field" value={newTicket.category} onChange={(e) => setNewTicket({ ...newTicket, category: e.target.value })}>
+                    {['general','booking','payment','wallet','account','technical'].map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase()+c.slice(1)}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 dark:text-gray-300">Priority</label>
+                  <select className="input-field" value={newTicket.priority} onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })}>
+                    {['low','medium','high','urgent'].map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase()+p.slice(1)}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Description *</label>
+                <textarea className="input-field min-h-[100px]" value={newTicket.description} onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })} placeholder="Describe the issue in detail..." />
+              </div>
+              {createMutation.isError && <p className="text-red-500 text-sm">Failed to create ticket.</p>}
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setShowCreate(false)} className="btn-secondary flex-1">Cancel</button>
+                <button
+                  onClick={() => createMutation.mutate(newTicket)}
+                  disabled={!newTicket.subject.trim() || !newTicket.description.trim() || createMutation.isPending}
+                  className="btn-primary flex-1 disabled:opacity-50"
+                >
+                  {createMutation.isPending ? 'Creating...' : 'Create Ticket'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

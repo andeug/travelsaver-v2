@@ -14,7 +14,7 @@ import {
   Eye,
   Flag,
 } from 'lucide-react'
-import { communityApi, communicationsApi } from '../../services/api'
+import { communityApi, communicationsApi, supportApi } from '../../services/api'
 
 interface WarningEntry {
   userId: string
@@ -31,6 +31,15 @@ export default function ModerationPage() {
   const [showWarningFor, setShowWarningFor] = useState<string | null>(null)
   const [warningsHistory, setWarningsHistory] = useState<WarningEntry[]>([])
   const [showWarningsPanel, setShowWarningsPanel] = useState(false)
+  const [previewPost, setPreviewPost] = useState<any>(null)
+  const [contactAuthorPost, setContactAuthorPost] = useState<any>(null)
+  const [contactMessage, setContactMessage] = useState('')
+  const [sendingContact, setSendingContact] = useState(false)
+  const [showCreateTicket, setShowCreateTicket] = useState(false)
+  const [ticketUserId, setTicketUserId] = useState('')
+  const [ticketSubject, setTicketSubject] = useState('')
+  const [ticketDesc, setTicketDesc] = useState('')
+  const [creatingTicket, setCreatingTicket] = useState(false)
   const queryClient = useQueryClient()
 
   const { data, isLoading, error } = useQuery({
@@ -508,13 +517,22 @@ export default function ModerationPage() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
-                      featureMutation.mutate(String(post.id))
+                      if (post.status === 'featured' || post.is_featured) {
+                        // Unfeature: approve brings it back to normal
+                        approveMutation.mutate(String(post.id))
+                      } else {
+                        featureMutation.mutate(String(post.id))
+                      }
                     }}
-                    disabled={featureMutation.isPending}
-                    className="btn-secondary flex items-center justify-center gap-2 text-sm"
+                    disabled={featureMutation.isPending || approveMutation.isPending}
+                    className={`flex items-center justify-center gap-2 text-sm ${
+                      post.status === 'featured' || post.is_featured
+                        ? 'btn-ghost border border-amber-400 text-amber-600'
+                        : 'btn-secondary'
+                    }`}
                   >
-                    <Star size={16} />
-                    {featureMutation.isPending ? 'Featuring...' : 'Feature'}
+                    <Star size={16} className={post.status === 'featured' || post.is_featured ? 'fill-amber-400' : ''} />
+                    {post.status === 'featured' || post.is_featured ? 'Unfeature' : 'Feature'}
                   </button>
                   <button
                     onClick={(e) => {
@@ -530,7 +548,7 @@ export default function ModerationPage() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
-                      window.open(`/community/${post.id}`, '_blank')
+                      setPreviewPost(post)
                     }}
                     className="btn-ghost border border-blue-300 dark:border-blue-600 text-blue-600 flex items-center justify-center gap-2 text-sm"
                   >
@@ -541,21 +559,10 @@ export default function ModerationPage() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <button
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.stopPropagation()
-                      const msg = prompt('Enter message to send to the post author:')
-                      if (msg?.trim()) {
-                        try {
-                          await communicationsApi.adminSend({
-                            user_id: post.author_id || post.user_id,
-                            message: msg,
-                            type: 'moderation',
-                          })
-                          alert('Message sent to author.')
-                        } catch {
-                          alert('Failed to send message.')
-                        }
-                      }
+                      setContactAuthorPost(post)
+                      setContactMessage('')
                     }}
                     className="btn-ghost border border-yellow-300 dark:border-yellow-600 text-yellow-600 flex items-center justify-center gap-2 text-sm"
                   >
@@ -605,6 +612,116 @@ export default function ModerationPage() {
                 ? 'No posts match your search criteria.'
                 : 'No posts match the current filter.'}
           </p>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewPost && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setPreviewPost(null)}>
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h2 className="text-xl font-bold dark:text-white">{previewPost.title || 'Untitled Post'}</h2>
+                <p className="text-sm text-secondary-500 mt-1">By {previewPost.author_name || previewPost.author_id} &middot; {previewPost.created_at ? new Date(previewPost.created_at).toLocaleDateString() : ''}</p>
+              </div>
+              <button onClick={() => setPreviewPost(null)} className="text-secondary-400 hover:text-secondary-600 text-xl">&times;</button>
+            </div>
+            {previewPost.image_url && <img src={previewPost.image_url} alt="" className="w-full h-48 object-cover rounded-lg mb-4" />}
+            <div className="prose dark:prose-invert max-w-none">
+              <p className="text-secondary-700 dark:text-gray-300 whitespace-pre-wrap">{previewPost.content}</p>
+            </div>
+            <div className="flex gap-2 mt-4 pt-4 border-t border-gray-200 dark:border-secondary-700">
+              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${previewPost.status === 'featured' ? 'bg-amber-100 text-amber-700' : previewPost.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{previewPost.status}</span>
+              <span className="text-sm text-secondary-500">Likes: {previewPost.like_count || 0}</span>
+              <span className="text-sm text-secondary-500">Comments: {previewPost.comment_count || 0}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contact Author Modal */}
+      {contactAuthorPost && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setContactAuthorPost(null)}>
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold dark:text-white mb-2">Contact Author</h2>
+            <p className="text-sm text-secondary-500 mb-4">Send a message to the author of "{contactAuthorPost.title || 'this post'}"</p>
+            <textarea
+              className="input-field w-full min-h-[100px] mb-3"
+              placeholder="Type your message to the author..."
+              value={contactMessage}
+              onChange={(e) => setContactMessage(e.target.value)}
+            />
+            <div className="flex gap-3">
+              <button onClick={() => setContactAuthorPost(null)} className="btn-secondary flex-1">Cancel</button>
+              <button
+                disabled={!contactMessage.trim() || sendingContact}
+                className="btn-primary flex-1 disabled:opacity-50"
+                onClick={async () => {
+                  setSendingContact(true)
+                  try {
+                    await communicationsApi.adminSend({
+                      user_id: contactAuthorPost.author_id || contactAuthorPost.user_id,
+                      message: contactMessage,
+                      type: 'moderation',
+                    })
+                    setContactAuthorPost(null)
+                    setContactMessage('')
+                  } catch { /* ignore */ }
+                  setSendingContact(false)
+                }}
+              >
+                {sendingContact ? 'Sending...' : 'Send Message'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Support Ticket for Customer */}
+      {showCreateTicket && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowCreateTicket(false)}>
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold dark:text-white mb-4">Create Ticket for Customer</h2>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Customer User ID or Email</label>
+                <input className="input-field" value={ticketUserId} onChange={(e) => setTicketUserId(e.target.value)} placeholder="user@example.com or UUID" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Subject</label>
+                <input className="input-field" value={ticketSubject} onChange={(e) => setTicketSubject(e.target.value)} placeholder="Issue summary" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 dark:text-gray-300">Description</label>
+                <textarea className="input-field min-h-[80px]" value={ticketDesc} onChange={(e) => setTicketDesc(e.target.value)} placeholder="Describe the customer's issue..." />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setShowCreateTicket(false)} className="btn-secondary flex-1">Cancel</button>
+                <button
+                  disabled={!ticketSubject.trim() || !ticketDesc.trim() || creatingTicket}
+                  className="btn-primary flex-1 disabled:opacity-50"
+                  onClick={async () => {
+                    setCreatingTicket(true)
+                    try {
+                      await supportApi.createTicket({
+                        subject: ticketSubject,
+                        description: ticketDesc,
+                        priority: 'medium',
+                        category: 'general',
+                      })
+                      setShowCreateTicket(false)
+                      setTicketUserId('')
+                      setTicketSubject('')
+                      setTicketDesc('')
+                    } catch { /* ignore */ }
+                    setCreatingTicket(false)
+                  }}
+                >
+                  {creatingTicket ? 'Creating...' : 'Create Ticket'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
