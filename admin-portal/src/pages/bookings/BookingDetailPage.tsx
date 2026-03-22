@@ -856,9 +856,13 @@ export default function BookingDetailPage() {
                 }}
               />
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (noteText.trim()) {
+                    try {
+                      await bookingsApi.addNote(id!, noteText.trim())
+                    } catch { /* non-fatal */ }
                     setNoteText('')
+                    queryClient.invalidateQueries({ queryKey: ['booking', id] })
                   }
                 }}
                 disabled={!noteText.trim()}
