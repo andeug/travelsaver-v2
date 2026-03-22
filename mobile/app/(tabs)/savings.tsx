@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { SHADOWS } from '../../constants/colors';
+import { COLORS, SHADOWS } from '../../constants/colors';
 import { ApiClient } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useWalletStore } from '../../stores/walletStore';
