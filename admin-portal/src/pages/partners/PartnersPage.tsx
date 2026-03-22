@@ -327,11 +327,11 @@ function PartnerDetail({
                 </div>
                 <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
                   <Calendar size={14} />
-                  <span>Start: {partner.contract_start}</span>
+                  <span>Start: {partner.contract_start ? new Date(partner.contract_start).toLocaleDateString() : 'N/A'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
                   <Calendar size={14} />
-                  <span>End: {partner.contract_end}</span>
+                  <span>End: {partner.contract_end ? new Date(partner.contract_end).toLocaleDateString() : 'Ongoing'}</span>
                 </div>
               </div>
             </div>
@@ -346,11 +346,11 @@ function PartnerDetail({
                 </div>
                 <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
                   <Clock size={14} />
-                  <span>Response time: {partner.response_time}</span>
+                  <span>Response time: {partner.response_time || 'N/A'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
                   <XCircle size={14} className="text-red-400" />
-                  <span>Cancellation rate: {partner.cancellation_rate}%</span>
+                  <span>Cancellation rate: {partner.cancellation_rate != null ? `${partner.cancellation_rate}%` : 'N/A'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-gray-400">
                   <DollarSign size={14} className="text-green-500" />
