@@ -23,6 +23,31 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/guides", tags=["guides"])
 
 
+def _normalize_guide(guide) -> dict:
+    """Convert guide model to frontend-friendly dict with proper array fields."""
+    d = to_dict(guide)
+    # Compose name from first_name + last_name
+    d["name"] = f"{d.get('first_name', '')} {d.get('last_name', '')}".strip()
+    # Compose location from city + country
+    city = d.get("city", "")
+    country = d.get("country", "")
+    d["location"] = f"{city}, {country}" if city and country else (city or country or "")
+    # Convert languages string to array
+    langs = d.get("languages", "")
+    d["languages"] = [l.strip() for l in langs.split(",") if l.strip()] if isinstance(langs, str) else (langs or [])
+    # Convert specializations string to array and set specialty as first one
+    specs = d.get("specializations", "")
+    if isinstance(specs, str):
+        try:
+            import json
+            spec_list = json.loads(specs)
+        except Exception:
+            spec_list = [s.strip() for s in specs.split(",") if s.strip()]
+    else:
+        spec_list = specs or []
+    d["specializations"] = spec_list
+    d["specialty"] = spec_list[0] if spec_list else ""
+    return d
 
 
 # Request/Response Schemas
@@ -214,7 +239,7 @@ async def list_guides(
         "total": total,
         "skip": skip,
         "limit": limit,
-        "items": [to_dict(g) for g in guides],
+        "items": [_normalize_guide(g) for g in guides],
     }
 
     # Store in cache (5 min)
@@ -242,7 +267,7 @@ async def get_guide(
             detail="Guide not found",
         )
 
-    return to_dict(guide)
+    return _normalize_guide(guide)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -272,7 +297,7 @@ async def create_guide(
     except Exception:
         logger.debug("Redis unavailable, skipping cache invalidation")
 
-    return to_dict(guide)
+    return _normalize_guide(guide)
 
 
 @router.put("/{guide_id}")
@@ -306,7 +331,7 @@ async def update_guide(
     except Exception:
         logger.debug("Redis unavailable, skipping cache invalidation")
 
-    return to_dict(guide)
+    return _normalize_guide(guide)
 
 
 @router.delete("/{guide_id}", status_code=status.HTTP_204_NO_CONTENT)
