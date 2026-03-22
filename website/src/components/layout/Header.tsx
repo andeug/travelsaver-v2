@@ -4,7 +4,7 @@ import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, M
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
-import { searchApi } from '../../services/api'
+import { searchApi, notificationsApi } from '../../services/api'
 
 interface SearchSuggestion {
   id: string
@@ -34,6 +34,14 @@ export function Header() {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
+
+  const { data: notifCountData } = useQuery({
+    queryKey: ['notif-count'],
+    queryFn: () => notificationsApi.stats(),
+    enabled: isAuthenticated,
+    refetchInterval: 30000,
+  })
+  const unreadCount = notifCountData?.data?.unread_count || notifCountData?.data?.unread || 0
 
   const { data: suggestionsData } = useQuery({
     queryKey: ['search-suggestions', searchQuery],
@@ -240,6 +248,11 @@ export function Header() {
             {isAuthenticated && (
               <Link to="/notifications" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 relative">
                 <Bell className="w-5 h-5 text-slate-600 dark:text-gray-300" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full px-1">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </Link>
             )}
 

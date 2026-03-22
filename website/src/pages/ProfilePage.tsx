@@ -62,29 +62,37 @@ export function ProfilePage() {
 
   const queryClient = useQueryClient()
 
-  // API Queries
+  // Unified dashboard query — single request for all profile data
+  const { data: dashData, isLoading: dashLoading } = useQuery({
+    queryKey: ['my-dashboard'],
+    queryFn: () => authApi.dashboard(),
+    enabled: isAuthenticated,
+  })
+  const dash = dashData?.data
+
+  // Fallback individual queries for data the dashboard doesn't include
   const { data: walletData, isLoading: walletLoading, isError: walletError } = useQuery({
     queryKey: ['wallet-balance'],
     queryFn: () => walletApi.balance(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !dash,
   })
 
   const { data: bookingsData, isLoading: bookingsLoading, isError: bookingsError } = useQuery({
     queryKey: ['my-bookings'],
     queryFn: () => bookingsApi.my(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !dash,
   })
 
   const { data: savingsData, isLoading: savingsLoading } = useQuery({
     queryKey: ['my-savings'],
     queryFn: () => savingsApi.list(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !dash,
   })
 
   const { data: rewardsData, isLoading: rewardsLoading, isError: rewardsError } = useQuery({
     queryKey: ['my-rewards'],
     queryFn: () => rewardsApi.myRewards(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !dash,
   })
 
   const { data: transactionsData, isLoading: txLoading } = useQuery({
@@ -159,15 +167,16 @@ export function ProfilePage() {
   })
 
   // Derived data
-  const wallet = walletData?.data
+  // Use dashboard data when available, fallback to individual queries
+  const wallet = dash?.wallet || walletData?.data
   const balance = wallet?.balance ?? wallet?.amount ?? 0
-  const bookings = Array.isArray(bookingsData?.data) ? bookingsData.data : bookingsData?.data?.items || []
+  const bookings = dash?.bookings?.recent || (Array.isArray(bookingsData?.data) ? bookingsData.data : bookingsData?.data?.items || [])
   const recentBookings = bookings.slice(0, 5)
-  const savings = Array.isArray(savingsData?.data) ? savingsData.data : savingsData?.data?.items || []
-  const transactions = Array.isArray(transactionsData?.data) ? transactionsData.data : transactionsData?.data?.items || []
-  const rewards = rewardsData?.data
+  const savings = dash?.savings?.goals || (Array.isArray(savingsData?.data) ? savingsData.data : savingsData?.data?.items || [])
+  const transactions = dash?.recent_transactions || (Array.isArray(transactionsData?.data) ? transactionsData.data : transactionsData?.data?.items || [])
+  const rewards = dash?.rewards || rewardsData?.data
   const currentTier = rewards?.tier || rewards?.current_tier || 'Bronze'
-  const currentPoints = rewards?.points || rewards?.total_points || 0
+  const currentPoints = rewards?.points_balance || rewards?.points || rewards?.total_points || 0
   const tierKey = typeof currentTier === 'string' ? currentTier.toLowerCase() : 'bronze'
 
   const totalSaved = savings.reduce((sum: number, s: any) => sum + (s.current_amount || s.saved || 0), 0)
