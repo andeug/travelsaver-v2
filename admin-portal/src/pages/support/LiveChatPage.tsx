@@ -138,6 +138,7 @@ export default function LiveChatPage() {
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
   const [showInfoPanel, setShowInfoPanel] = useState(true)
   const [showQuickResponses, setShowQuickResponses] = useState(false)
+  const [showChatEmoji, setShowChatEmoji] = useState(false)
   const [showRatingRequest, setShowRatingRequest] = useState(false)
   const [hasNewNotification, setHasNewNotification] = useState(false)
   const [typingIndicator, setTypingIndicator] = useState(false)
@@ -992,6 +993,29 @@ export default function LiveChatPage() {
                     >
                       <Zap size={18} />
                     </button>
+                    <div className="relative flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowChatEmoji(!showChatEmoji)}
+                        className={`p-2.5 rounded-lg transition-all ${showChatEmoji ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-100 dark:hover:bg-secondary-700 text-secondary-500 dark:text-gray-400'}`}
+                        title="Emoji"
+                      >
+                        <span className="text-lg">😀</span>
+                      </button>
+                      {showChatEmoji && (
+                        <div className="absolute bottom-full left-0 mb-2 bg-white dark:bg-secondary-800 border border-gray-200 dark:border-secondary-600 rounded-xl shadow-lg p-3 grid grid-cols-8 gap-1 z-20 w-72">
+                          {['😀','😂','😍','🥰','😎','🤔','👍','👏','❤️','🔥','✅','⭐','🎉','🙏','💯','😊','😢','😡','🤝','📎','📸','✈️','🏖️','🌍','💬','⚠️','✨','🎯','💡','📱'].map((emoji) => (
+                            <button
+                              key={emoji}
+                              onClick={() => { setNewMessage(prev => prev + emoji); setShowChatEmoji(false) }}
+                              className="text-xl hover:bg-gray-100 dark:hover:bg-secondary-700 rounded p-1 transition-colors"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <textarea
                       ref={inputRef}
                       placeholder="Type a message..."

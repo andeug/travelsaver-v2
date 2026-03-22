@@ -73,6 +73,8 @@ export default function ChatScreen() {
   const [agentTyping, setAgentTyping] = useState(false);
   const [useWebSocket, setUseWebSocket] = useState(true);
 
+  const [showChatEmoji, setShowChatEmoji] = useState(false);
+
   // Rating modal
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [sessionRating, setSessionRating] = useState<SessionRating>({ rating: 0, comment: '' });
@@ -1079,6 +1081,17 @@ export default function ChatScreen() {
           }
         />
 
+        {/* Emoji picker for live chat */}
+        {showChatEmoji && !isClosed && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 8, gap: 4, backgroundColor: COLORS.gray50, borderTopWidth: 1, borderTopColor: COLORS.gray200 }}>
+            {['😀','😂','😍','😎','🤔','👍','👏','❤️','🔥','✅','⭐','🎉','🙏','💯','😊','😢','✈️','🏖️','🌍','💬','⚠️','✨','📎','📸'].map((emoji) => (
+              <TouchableOpacity key={emoji} onPress={() => { setInputText(prev => prev + emoji); setShowChatEmoji(false); }} style={{ padding: 6 }}>
+                <Text style={{ fontSize: 22 }}>{emoji}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
         {/* Input Bar — hidden for closed sessions */}
         {!isClosed && (
           <View style={styles.inputBar}>
@@ -1086,14 +1099,20 @@ export default function ChatScreen() {
               style={styles.attachButton}
               onPress={handlePickImage}
             >
-              <MaterialCommunityIcons name="image-plus" size={24} color={COLORS.primary} />
+              <MaterialCommunityIcons name="image-plus" size={22} color={COLORS.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.attachButton}
+              onPress={() => setShowChatEmoji(!showChatEmoji)}
+            >
+              <Text style={{ fontSize: 20 }}>😀</Text>
             </TouchableOpacity>
             <TextInput
               style={styles.chatInput}
               placeholder="Type a message..."
               placeholderTextColor={COLORS.gray400}
               value={inputText}
-              onChangeText={handleTextChange}
+              onChangeText={(text) => { handleTextChange(text); setShowChatEmoji(false); }}
               multiline
               maxLength={500}
             />
