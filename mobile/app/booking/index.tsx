@@ -50,6 +50,7 @@ interface CalendarProps {
 }
 
 function Calendar({ selectedStart, selectedEnd, onSelectDate, minDate }: CalendarProps) {
+  const { theme } = useTheme();
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
