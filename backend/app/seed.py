@@ -432,11 +432,18 @@ async def seed_database(session: AsyncSession):
         await session.flush()
         dests.append(d)
 
-        # Add images with real Unsplash photo IDs
-        for i, photo_id in enumerate(unsplash_ids[:3]):
+        # Add images using picsum.photos (reliable, always-available placeholder images)
+        # Each destination gets a unique seed based on its index for consistent images
+        dest_index = destinations_data.index(
+            (name, country, continent, desc_text, lat, lng, climate, season, safety, price_from,
+             activities, featured, visa_req, visa_info, tz_name, local_curr, language,
+             avg_cost, airport, emergency, health_adv, unsplash_ids)
+        )
+        for i in range(min(3, len(unsplash_ids))):
+            picsum_id = (dest_index * 3 + i) % 1000 + 10  # IDs 10-1009
             img = DestinationImage(
                 destination_id=d.id,
-                url=f"https://images.unsplash.com/photo-{photo_id}?w=800&h=600&fit=crop",
+                url=f"https://picsum.photos/id/{picsum_id}/800/600",
                 alt_text=f"{name} - View {i+1}",
                 is_primary=i == 0,
                 sort_order=i,
