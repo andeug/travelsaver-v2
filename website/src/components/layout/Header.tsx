@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, MapPin } from 'lucide-react'
+import { Menu, X, LogOut, User, Settings, Plane, Sun, Moon, PiggyBank, Search, MapPin, Bell } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
-import { searchApi } from '../../services/api'
+import { searchApi, notificationsApi } from '../../services/api'
 
 interface SearchSuggestion {
   id: string
@@ -235,6 +235,13 @@ export function Header() {
                 </button>
               )}
             </div>
+
+            {/* Notifications Bell */}
+            {isAuthenticated && (
+              <Link to="/notifications" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 relative">
+                <Bell className="w-5 h-5 text-slate-600 dark:text-gray-300" />
+              </Link>
+            )}
 
             {/* Theme Toggle */}
             <button
