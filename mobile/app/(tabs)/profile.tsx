@@ -38,13 +38,19 @@ export default function ProfileScreen() {
   const [profileError, setProfileError] = React.useState<string | null>(null);
   const [profileLoading, setProfileLoading] = React.useState(false);
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+  const [dashData, setDashData] = React.useState<any>(null);
 
   const refreshProfile = useCallback(async () => {
     setProfileError(null);
     setProfileLoading(true);
     try {
-      // refreshUser fetches /auth/me with correct field mapping and updates React state
       await refreshUser();
+      // Fetch dashboard data for stats
+      const { AuthService } = require('../../services/auth');
+      try {
+        const dash = await AuthService.getDashboard();
+        setDashData(dash);
+      } catch { /* non-fatal */ }
     } catch (e: any) {
       console.error('Profile refresh error:', e);
       setProfileError(e.message || 'Failed to refresh profile');
@@ -52,6 +58,11 @@ export default function ProfileScreen() {
       setProfileLoading(false);
     }
   }, [refreshUser]);
+
+  React.useEffect(() => {
+    const { AuthService } = require('../../services/auth');
+    AuthService.getDashboard().then(setDashData).catch(() => {});
+  }, []);
 
   const { refreshControlProps } = useRefreshControl(refreshProfile);
 
@@ -113,6 +124,7 @@ export default function ProfileScreen() {
       title: 'Help',
       items: [
         { icon: 'help-circle-outline' as const, label: 'Support & FAQ', onPress: () => router.push('/support') },
+        { icon: 'chat-processing-outline' as const, label: 'Live Chat', onPress: () => router.push('/chat') },
         { icon: 'cog-outline' as const, label: 'Settings', onPress: () => router.push('/profile/settings') },
       ],
     },
@@ -245,6 +257,39 @@ export default function ProfileScreen() {
             <Text style={[styles.tierHint, { color: theme.textSecondary }]}>
               {Math.max(0, pointsForNextTier - Math.round(currentTierPoints)).toLocaleString()} points to {TIER_LEVELS[nextTierIndex].name}
             </Text>
+          </View>
+        )}
+
+        {/* Quick Stats from Dashboard */}
+        {dashData && (
+          <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 8 }}>
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: theme.card }]}
+              onPress={() => router.push('/(tabs)/wallet')}
+            >
+              <MaterialCommunityIcons name="wallet" size={22} color={COLORS.primary} />
+              <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text, marginTop: 4 }}>
+                KES {(dashData.wallet?.balance || 0).toLocaleString()}
+              </Text>
+              <Text style={{ fontSize: 11, color: theme.textSecondary }}>Wallet</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: theme.card }]}
+              onPress={() => router.push('/(tabs)/savings')}
+            >
+              <MaterialCommunityIcons name="piggy-bank" size={22} color="#F59E0B" />
+              <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text, marginTop: 4 }}>
+                KES {(dashData.savings?.total_saved || 0).toLocaleString()}
+              </Text>
+              <Text style={{ fontSize: 11, color: theme.textSecondary }}>{dashData.savings?.active_goals || 0} Goals</Text>
+            </TouchableOpacity>
+            <View style={[styles.statCard, { backgroundColor: theme.card }]}>
+              <MaterialCommunityIcons name="bell-ring" size={22} color="#EF4444" />
+              <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text, marginTop: 4 }}>
+                {dashData.notifications?.unread_count || 0}
+              </Text>
+              <Text style={{ fontSize: 11, color: theme.textSecondary }}>Unread</Text>
+            </View>
           </View>
         )}
 
@@ -688,5 +733,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: COLORS.white,
+  },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
   },
 });
