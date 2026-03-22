@@ -148,6 +148,15 @@ export const cmsApi = {
   activateTheme: (id: string) => api.post(`/cms/themes/${id}/activate`),
   media: (params?: any) => api.get('/cms/media', { params }),
   deletePage: (id: string) => api.delete(`/cms/pages/${id}`),
+  // Sections
+  createSection: (pageId: string, data: any) => api.post(`/cms/pages/${pageId}/sections`, data),
+  updateSection: (sectionId: string, data: any) => api.put(`/cms/sections/${sectionId}`, data),
+  deleteSection: (sectionId: string) => api.delete(`/cms/sections/${sectionId}`),
+  // Themes
+  createTheme: (data: any) => api.post('/cms/themes', data),
+  updateTheme: (id: string, data: any) => api.put(`/cms/themes/${id}`, data),
+  getTheme: (id: string) => api.get(`/cms/themes/${id}`),
+  // Media
   uploadMedia: (formData: FormData) => api.post('/cms/media', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   deleteMedia: (id: string) => api.delete(`/cms/media/${id}`),
 }
