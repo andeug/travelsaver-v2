@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /wallet
+Disallow: /profile
+Disallow: /notifications
+Disallow: /my-tickets
+Disallow: /my-trips
+Disallow: /verify-email
+
+Sitemap: https://travelsaver.app/sitemap.xml
