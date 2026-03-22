@@ -31,7 +31,7 @@ export default function TicketDetailPage() {
   })
 
   const sendMessageMutation = useMutation({
-    mutationFn: (data: { message: string }) => supportApi.addMessage(id!, data),
+    mutationFn: (data: { content: string }) => supportApi.addMessage(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket-messages', id] })
       setNewMessage('')
@@ -90,7 +90,7 @@ export default function TicketDetailPage() {
 
   const handleSendMessage = () => {
     if (!newMessage.trim()) return
-    sendMessageMutation.mutate({ message: newMessage })
+    sendMessageMutation.mutate({ content: newMessage })
   }
 
   const handleResolve = () => {

@@ -54,8 +54,16 @@ export default function DestinationEditPage() {
         images: destination.images ?? [],
         latitude: destination.latitude ?? '',
         longitude: destination.longitude ?? '',
-        activities: destination.activities ?? [],
-        visa_requirements: destination.visa_requirements ?? [],
+        activities: Array.isArray(destination.activities)
+          ? destination.activities
+          : typeof destination.activities === 'string'
+            ? destination.activities.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : [],
+        visa_requirements: Array.isArray(destination.visa_requirements)
+          ? destination.visa_requirements
+          : typeof destination.visa_requirements === 'string'
+            ? destination.visa_requirements.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : [],
         meta_title: destination.meta_title ?? '',
         meta_description: destination.meta_description ?? '',
       })

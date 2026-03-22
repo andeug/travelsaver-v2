@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Brain, TrendingUp, AlertCircle, Lightbulb, ArrowRight, Loader2 } from 'lucide-react'
+import { Brain, TrendingUp, AlertCircle, Lightbulb, ArrowRight, Loader2, X, CheckCircle, Target, BarChart3 } from 'lucide-react'
 import { analyticsApi } from '../../services/api'
 
 const ICON_MAP: Record<string, any> = {
@@ -12,6 +13,8 @@ const ICON_MAP: Record<string, any> = {
 }
 
 export default function AIInsightsPage() {
+  const [selectedInsight, setSelectedInsight] = useState<any>(null)
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['ai-insights'],
     queryFn: () => analyticsApi.insights(),
@@ -162,7 +165,10 @@ export default function AIInsightsPage() {
                             : '-'}
                         </p>
                       </div>
-                      <button className="btn-primary flex items-center gap-2 text-sm">
+                      <button
+                        onClick={() => setSelectedInsight(insight)}
+                        className="btn-primary flex items-center gap-2 text-sm"
+                      >
                         View Details
                         <ArrowRight size={16} />
                       </button>
@@ -233,6 +239,83 @@ export default function AIInsightsPage() {
           product and business teams before implementation.
         </p>
       </div>
+      {/* Insight Detail Modal */}
+      {selectedInsight && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-secondary-800 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-start mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
+                  <Brain size={24} className="text-primary-700" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold dark:text-white">{selectedInsight.title}</h2>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs font-semibold text-secondary-500 uppercase">{selectedInsight.category || selectedInsight.insight_type}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                      selectedInsight.priority === 'high' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                    }`}>{selectedInsight.priority || 'medium'}</span>
+                  </div>
+                </div>
+              </div>
+              <button onClick={() => setSelectedInsight(null)} className="text-secondary-400 hover:text-secondary-600">
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Description */}
+            <div className="mb-6">
+              <h3 className="text-sm font-semibold text-secondary-500 uppercase mb-2">Analysis</h3>
+              <p className="text-secondary-700 dark:text-gray-300 leading-relaxed">{selectedInsight.description}</p>
+            </div>
+
+            {/* Key Metrics */}
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl text-center">
+                <BarChart3 className="w-6 h-6 text-blue-600 mx-auto mb-2" />
+                <p className="text-xs text-blue-600 font-semibold">Confidence</p>
+                <p className="text-lg font-bold text-blue-700">{selectedInsight.confidence || '85%'}</p>
+              </div>
+              <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl text-center">
+                <Target className="w-6 h-6 text-green-600 mx-auto mb-2" />
+                <p className="text-xs text-green-600 font-semibold">Impact</p>
+                <p className="text-lg font-bold text-green-700">{selectedInsight.impact || 'High'}</p>
+              </div>
+              <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl text-center">
+                <TrendingUp className="w-6 h-6 text-purple-600 mx-auto mb-2" />
+                <p className="text-xs text-purple-600 font-semibold">Type</p>
+                <p className="text-lg font-bold text-purple-700 capitalize">{selectedInsight.insight_type || 'trend'}</p>
+              </div>
+            </div>
+
+            {/* Recommendations */}
+            <div className="mb-6">
+              <h3 className="text-sm font-semibold text-secondary-500 uppercase mb-3">Recommended Actions</h3>
+              <div className="space-y-2">
+                {(selectedInsight.recommendations || [
+                  'Review the data patterns identified in this insight',
+                  'Discuss findings with relevant team members',
+                  'Create an action plan based on the priority level',
+                  'Monitor metrics after implementing changes',
+                ]).map((rec: string, i: number) => (
+                  <div key={i} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-secondary-700 rounded-lg">
+                    <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-secondary-700 dark:text-gray-300">{rec}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Meta */}
+            <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-secondary-700">
+              <p className="text-xs text-secondary-500">
+                Generated: {selectedInsight.created_at ? new Date(selectedInsight.created_at).toLocaleString() : 'N/A'}
+              </p>
+              <button onClick={() => setSelectedInsight(null)} className="btn-secondary text-sm">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
