@@ -145,7 +145,7 @@ class WalletService:
         wallet.balance += amount
         wallet.total_deposited += amount
 
-        ref = reference or f"TU{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+        ref = reference or f"TU{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{_uuid.uuid4().hex[:6].upper()}"
         txn = WalletTransaction(
             wallet_id=wallet.id,
             type=WalletTransactionType.TOP_UP,
@@ -185,7 +185,7 @@ class WalletService:
         wallet.balance -= amount
         wallet.total_spent += amount
 
-        ref = reference or f"PAY{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+        ref = reference or f"PAY{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{_uuid.uuid4().hex[:6].upper()}"
         txn = WalletTransaction(
             wallet_id=wallet.id,
             type=WalletTransactionType.PAYMENT,
@@ -250,7 +250,7 @@ class WalletService:
         recipient_wallet.balance += amount
         recipient_wallet.total_deposited += amount
 
-        ref = f"TRF{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+        ref = f"TRF{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{_uuid.uuid4().hex[:6].upper()}"
 
         sender_txn = WalletTransaction(
             wallet_id=sender_wallet.id,

@@ -20,6 +20,15 @@ type ModalStep = 'form' | 'processing' | 'success' | 'error'
 type TxFilter = 'all' | 'credit' | 'debit'
 type DateRange = 'all' | '7d' | '30d' | '90d' | 'custom'
 
+// Classify backend transaction types into credit/debit
+const CREDIT_TYPES = ['top_up', 'refund', 'cashback', 'transfer_in', 'savings_withdraw', 'credit']
+const isCredit = (tx: any): boolean => {
+  if (CREDIT_TYPES.includes(tx.type)) return true
+  // Fallback: positive amount indicates credit
+  if (tx.amount > 0 && !['payment', 'transfer_out', 'savings_deposit', 'debit'].includes(tx.type)) return true
+  return false
+}
+
 export function WalletPage() {
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState('overview')
@@ -202,7 +211,7 @@ export function WalletPage() {
     const dailyMap: Record<string, { income: number; expense: number }> = {}
 
     txList.forEach((tx: any) => {
-      if (tx.type === 'credit') {
+      if (isCredit(tx)) {
         totalCredits += tx.amount
       } else {
         totalDebits += tx.amount
@@ -211,7 +220,7 @@ export function WalletPage() {
       const dateObj = new Date(tx.created_at || tx.date)
       const monthKey = dateObj.toLocaleString('default', { month: 'short' })
       if (!monthlyMap[monthKey]) monthlyMap[monthKey] = { income: 0, expense: 0 }
-      if (tx.type === 'credit') {
+      if (isCredit(tx)) {
         monthlyMap[monthKey].income += tx.amount
       } else {
         monthlyMap[monthKey].expense += tx.amount
@@ -219,7 +228,7 @@ export function WalletPage() {
 
       const dayKey = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
       if (!dailyMap[dayKey]) dailyMap[dayKey] = { income: 0, expense: 0 }
-      if (tx.type === 'credit') {
+      if (isCredit(tx)) {
         dailyMap[dayKey].income += tx.amount
       } else {
         dailyMap[dayKey].expense += tx.amount
@@ -265,7 +274,8 @@ export function WalletPage() {
     const dateCutoff = getDateCutoff(dateRange)
 
     return txList.filter((tx: any) => {
-      if (txFilter !== 'all' && tx.type !== txFilter) return false
+      if (txFilter === 'credit' && !isCredit(tx)) return false
+      if (txFilter === 'debit' && isCredit(tx)) return false
       if (txSearch) {
         const search = txSearch.toLowerCase()
         const desc = (tx.description || '').toLowerCase()
@@ -637,9 +647,9 @@ export function WalletPage() {
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                               <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                transaction.type === 'credit' ? 'bg-emerald-100' : 'bg-red-100'
+                                isCredit(transaction) ? 'bg-emerald-100' : 'bg-red-100'
                               }`}>
-                                {transaction.type === 'credit' ? (
+                                {isCredit(transaction) ? (
                                   <ArrowDownLeft className="w-5 h-5 text-emerald-600" />
                                 ) : (
                                   <ArrowUpRight className="w-5 h-5 text-red-600" />
@@ -655,8 +665,8 @@ export function WalletPage() {
                               </div>
                             </div>
                             <div className="text-right flex-shrink-0 ml-3">
-                              <p className={`font-bold text-sm ${transaction.type === 'credit' ? 'text-emerald-600' : 'text-gray-900 dark:text-white'}`}>
-                                {transaction.type === 'credit' ? '+' : '-'}KES {Math.abs(transaction.amount)?.toLocaleString()}
+                              <p className={`font-bold text-sm ${isCredit(transaction) ? 'text-emerald-600' : 'text-gray-900 dark:text-white'}`}>
+                                {isCredit(transaction) ? '+' : '-'}KES {Math.abs(transaction.amount)?.toLocaleString()}
                               </p>
                               <div className="flex items-center gap-1 text-xs justify-end">
                                 {transaction.status === 'completed' ? (
@@ -808,9 +818,9 @@ export function WalletPage() {
                             <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                               <td className="py-3">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                                  tx.type === 'credit' ? 'bg-emerald-100' : 'bg-red-100'
+                                  isCredit(tx) ? 'bg-emerald-100' : 'bg-red-100'
                                 }`}>
-                                  {tx.type === 'credit' ? (
+                                  {isCredit(tx) ? (
                                     <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
                                   ) : (
                                     <ArrowUpRight className="w-4 h-4 text-red-600" />
@@ -840,9 +850,9 @@ export function WalletPage() {
                                 </span>
                               </td>
                               <td className={`py-3 text-right font-bold text-sm ${
-                                tx.type === 'credit' ? 'text-emerald-600' : 'text-gray-900 dark:text-white'
+                                isCredit(tx) ? 'text-emerald-600' : 'text-gray-900 dark:text-white'
                               }`}>
-                                {tx.type === 'credit' ? '+' : '-'}KES {Math.abs(tx.amount)?.toLocaleString()}
+                                {isCredit(tx) ? '+' : '-'}KES {Math.abs(tx.amount)?.toLocaleString()}
                               </td>
                             </tr>
                           ))}

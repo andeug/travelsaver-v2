@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
@@ -41,10 +41,10 @@ def _verify_webhook_signature(body: bytes, signature: str) -> bool:
 # --- Schemas ---
 class MpesaStkPushRequest(BaseModel):
     phone_number: str
-    amount: float
+    amount: float = Field(gt=0, le=500_000)
 
 class CardChargeRequest(BaseModel):
-    amount: float
+    amount: float = Field(gt=0, le=500_000)
     card_token: Optional[str] = None
     card_number: Optional[str] = None
     card_expiry: Optional[str] = None
@@ -53,25 +53,25 @@ class CardChargeRequest(BaseModel):
     save_card: bool = False
 
 class PayPalCreateOrderRequest(BaseModel):
-    amount: float
+    amount: float = Field(gt=0, le=500_000)
 
 class BankInitiateRequest(BaseModel):
-    amount: float
+    amount: float = Field(gt=0, le=5_000_000)
 
 class AdminInitiateRequest(BaseModel):
     user_id: str
-    amount: float
+    amount: float = Field(gt=0)
     gateway: str
     reason: str
 
 class AdminRefundRequest(BaseModel):
     transaction_id: str
-    amount: float
+    amount: float = Field(gt=0)
     reason: str
 
 class AdminAdjustRequest(BaseModel):
     user_id: str
-    amount: float
+    amount: float  # Can be negative for deductions
     reason: str
 
 class SavePaymentMethodRequest(BaseModel):
@@ -135,6 +135,7 @@ async def mpesa_stk_push(
     if result.success:
         await _credit_wallet(db, current_user.id, result.net_amount, result.reference, f"M-Pesa top-up", "mpesa")
     await _record_payment_txn(db, current_user.id, result, "top_up", f"M-Pesa top-up via {request.phone_number}")
+    await db.commit()
     return result.model_dump()
 
 
@@ -193,6 +194,7 @@ async def card_charge(
         )
         db.add(pm)
 
+    await db.commit()
     return result.model_dump()
 
 
@@ -208,6 +210,7 @@ async def card_tokenize(
     )
     db.add(pm)
     await db.flush()
+    await db.commit()
     return {"id": str(pm.id), "label": pm.label, "method_type": pm.method_type}
 
 
@@ -231,6 +234,7 @@ async def card_delete(token_id: str, current_user: User = Depends(get_current_us
     if not pm:
         raise HTTPException(status_code=404, detail="Card not found")
     pm.is_active = False
+    await db.commit()
     return {"message": "Card removed"}
 
 
@@ -249,6 +253,7 @@ async def paypal_create_order(
     if result.success:
         await _credit_wallet(db, current_user.id, result.net_amount, result.reference, "PayPal top-up", "paypal")
     await _record_payment_txn(db, current_user.id, result, "top_up", "PayPal top-up")
+    await db.commit()
     return result.model_dump()
 
 
@@ -287,6 +292,7 @@ async def bank_initiate(
         description="Bank transfer top-up",
     ))
     await _record_payment_txn(db, current_user.id, result, "top_up", "Bank transfer (pending)")
+    await db.commit()
     return result.model_dump()
 
 
@@ -301,9 +307,12 @@ async def bank_confirm(
     txn = result.scalars().first()
     if not txn:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    if txn.status == "completed":
+        raise HTTPException(status_code=409, detail="Transaction already confirmed")
     txn.status = "completed"
     txn.completed_at = datetime.now(timezone.utc)
     await _credit_wallet(db, txn.user_id, txn.net_amount, txn.reference, "Bank transfer confirmed", "bank_transfer")
+    await db.commit()
     return {"message": "Bank transfer confirmed", "reference": reference}
 
 
@@ -328,6 +337,7 @@ async def save_payment_method(
     )
     db.add(pm)
     await db.flush()
+    await db.commit()
     return {"id": str(pm.id), "label": pm.label}
 
 
@@ -339,6 +349,7 @@ async def delete_payment_method(method_id: str, current_user: User = Depends(get
     if not pm:
         raise HTTPException(status_code=404, detail="Method not found")
     pm.is_active = False
+    await db.commit()
     return {"message": "Payment method removed"}
 
 
@@ -349,6 +360,7 @@ async def set_default_method(method_id: str, current_user: User = Depends(get_cu
     result = await db.execute(stmt)
     for pm in result.scalars().all():
         pm.is_default = str(pm.id) == method_id
+    await db.commit()
     return {"message": "Default payment method updated"}
 
 
@@ -370,6 +382,7 @@ async def admin_initiate_payment(
     await _record_payment_txn(db, uuid.UUID(request.user_id), result, "top_up", f"Staff-initiated: {request.reason}", initiated_by=current_user.id)
     log = ActivityLog(user_id=current_user.id, action="admin_initiate_payment", resource_type="payment", details=json.dumps({"user_id": request.user_id, "amount": request.amount, "reason": request.reason}))
     db.add(log)
+    await db.commit()
     return result.model_dump()
 
 
@@ -381,6 +394,7 @@ async def admin_refund(
 ):
     svc = PaymentService(db)
     result = await svc.process_refund(request.transaction_id, request.amount, request.reason, str(current_user.id))
+    await db.commit()
     return result.model_dump()
 
 
@@ -396,7 +410,10 @@ async def admin_adjust(
     wallet = result.scalars().first()
     if not wallet:
         raise HTTPException(status_code=404, detail="Wallet not found")
-    wallet.balance += request.amount
+    new_balance = wallet.balance + request.amount
+    if new_balance < 0:
+        raise HTTPException(status_code=400, detail=f"Adjustment would result in negative balance ({new_balance:,.2f})")
+    wallet.balance = new_balance
     ref = f"TS-ADJ-{uuid.uuid4().hex[:8].upper()}"
     txn = WalletTransaction(
         wallet_id=wallet.id, type=WalletTransactionType.TOP_UP if request.amount > 0 else WalletTransactionType.PAYMENT,
@@ -406,6 +423,7 @@ async def admin_adjust(
     db.add(txn)
     log = ActivityLog(user_id=current_user.id, action="admin_adjust_balance", resource_type="wallet", resource_id=str(wallet.id), details=json.dumps({"amount": request.amount, "reason": request.reason, "target_user": request.user_id}))
     db.add(log)
+    await db.commit()
     return {"message": f"Balance adjusted by KES {request.amount:,.0f}", "new_balance": wallet.balance, "reference": ref}
 
 
