@@ -205,10 +205,9 @@ async def list_guides(
     if available_only:
         stmt = stmt.where(TourismGuide.status == GuideStatus.AVAILABLE)
 
-    # Count total
-    count_result = await db.execute(
-        select(func.count(TourismGuide.id))
-    )
+    # Count total (apply same filters via the built stmt's where clause)
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    count_result = await db.execute(count_stmt)
     total = count_result.scalar()
 
     # Sort

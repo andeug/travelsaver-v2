@@ -451,6 +451,52 @@ async def create_faq(
     return to_dict(faq)
 
 
+@router.put("/faqs/{faq_id}")
+async def update_faq(
+    faq_id: UUID,
+    question: Optional[str] = None,
+    answer: Optional[str] = None,
+    category: Optional[str] = None,
+    is_published: Optional[bool] = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.SUPPORT_AGENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Update FAQ (staff only)."""
+    stmt = select(FAQ).where(FAQ.id == faq_id)
+    result = await db.execute(stmt)
+    faq = result.scalars().first()
+    if not faq:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="FAQ not found")
+    if question is not None:
+        faq.question = question
+    if answer is not None:
+        faq.answer = answer
+    if category is not None:
+        faq.category = category
+    if is_published is not None:
+        faq.is_published = is_published
+    await db.commit()
+    await db.refresh(faq)
+    return to_dict(faq)
+
+
+@router.delete("/faqs/{faq_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_faq(
+    faq_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)),
+):
+    """Delete FAQ (admin only)."""
+    stmt = select(FAQ).where(FAQ.id == faq_id)
+    result = await db.execute(stmt)
+    faq = result.scalars().first()
+    if not faq:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="FAQ not found")
+    await db.delete(faq)
+    await db.commit()
+    return None
+
+
 @router.get("/chat/my-sessions")
 async def list_my_chat_sessions(
     db: AsyncSession = Depends(get_db),

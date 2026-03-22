@@ -62,6 +62,7 @@ async def purchase_insurance(data: InsurancePurchaseRequest, current_user: User 
     )
     db.add(policy)
     await db.flush()
+    await db.commit()
     return {"policy_id": str(policy.id), "premium": premium, "tier": data.tier, "status": "active"}
 
 
