@@ -4,7 +4,9 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+import os
+import aiofiles
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, and_, or_
@@ -371,6 +373,49 @@ async def get_ticket_messages(
     return result_items
 
 
+# Endpoints - File Upload
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "uploads", "support")
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "text/plain"}
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+
+
+@router.post("/upload", status_code=status.HTTP_201_CREATED)
+async def upload_support_file(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a file for support tickets or chat.
+
+    Returns the file URL that can be passed as attachment_url in messages.
+    Supports images (JPEG, PNG, GIF, WebP), PDFs, and text files up to 10MB.
+    """
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File type not allowed. Supported: images, PDF, text.",
+        )
+
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File too large. Maximum size is 10MB.",
+        )
+
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    ext = os.path.splitext(file.filename or "file")[1] or ".bin"
+    safe_name = f"{uuid.uuid4().hex}{ext}"
+    file_path = os.path.join(UPLOAD_DIR, safe_name)
+
+    async with aiofiles.open(file_path, "wb") as f:
+        await f.write(content)
+
+    from app.core.config import settings
+    file_url = f"{settings.BACKEND_URL}/uploads/support/{safe_name}"
+
+    return {"url": file_url, "filename": file.filename, "size": len(content), "content_type": file.content_type}
+
+
 # Endpoints - FAQs
 @router.get("/faqs")
 async def list_faqs(
@@ -725,14 +770,14 @@ async def get_chat_messages(
                 "role": u.role.value if hasattr(u.role, "value") else str(u.role),
             }
 
-    # The ticket's user_id is the customer
-    ticket_user_id = ticket.user_id if ticket else None
+    # The session's user_id is the customer
+    session_user_id = session.user_id
 
     result_items = []
     for m in messages:
         d = to_dict(m)
         info = sender_map.get(m.sender_id, {"name": "Unknown", "role": "user"})
-        is_customer = m.sender_id == ticket_user_id
+        is_customer = m.sender_id == session_user_id
         d["sender_name"] = info["name"]
         d["sender_type"] = "user" if is_customer else "agent"
         d["sender_role"] = info["role"]

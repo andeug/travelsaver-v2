@@ -35,6 +35,10 @@ export function MyTicketsPage() {
   const [replyText, setReplyText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [newTicket, setNewTicket] = useState({ subject: '', description: '', priority: 'medium', category: 'general' })
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null)
+  const [attachName, setAttachName] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [showEmoji, setShowEmoji] = useState(false)
 
   // Fetch tickets
   const { data: ticketsData, isLoading } = useQuery({
@@ -73,8 +77,8 @@ export function MyTicketsPage() {
 
   // Send reply mutation
   const replyMutation = useMutation({
-    mutationFn: (data: { id: string; message: string }) =>
-      supportApi.addMessage(data.id, { content: data.message }),
+    mutationFn: (data: { id: string; message: string; attachment_url?: string }) =>
+      supportApi.addMessage(data.id, { content: data.message, attachment_url: data.attachment_url }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket-messages', selectedTicketId] })
       setReplyText('')
@@ -86,9 +90,31 @@ export function MyTicketsPage() {
     createMutation.mutate(newTicket)
   }
 
+  const handleFileAttach = async () => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*,.pdf,.txt'
+    input.onchange = async (e: any) => {
+      const file = e.target.files?.[0]
+      if (!file) return
+      setUploading(true)
+      try {
+        const res = await supportApi.uploadFile(file)
+        setAttachmentUrl(res.data.url)
+        setAttachName(file.name)
+      } catch { /* ignore */ } finally { setUploading(false) }
+    }
+    input.click()
+  }
+
   const handleSendReply = () => {
-    if (!replyText.trim() || !selectedTicketId) return
-    replyMutation.mutate({ id: selectedTicketId, message: replyText })
+    if (!replyText.trim() && !attachmentUrl) return
+    if (!selectedTicketId) return
+    const payload: any = { id: selectedTicketId, message: replyText.trim() || '(attachment)' }
+    if (attachmentUrl) payload.attachment_url = attachmentUrl
+    replyMutation.mutate(payload)
+    setAttachmentUrl(null)
+    setAttachName('')
   }
 
   const formatDate = (d: string) => {
@@ -148,6 +174,13 @@ export function MyTicketsPage() {
                           <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender_name || msg.author || 'Support Agent'}</p>
                         )}
                         <p className="text-sm">{msg.content || msg.message || msg.body}</p>
+                        {msg.attachment_url && (
+                          <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
+                            {msg.attachment_url.match(/\.(png|jpg|jpeg|gif|webp)/)
+                              ? <img src={msg.attachment_url} alt="attachment" className="max-w-48 max-h-32 rounded" />
+                              : <span className="text-xs underline">📎 View attachment</span>}
+                          </a>
+                        )}
                         <p className={`text-xs mt-1 ${isUser ? 'text-teal-200' : 'text-gray-400'}`}>
                           {formatDate(msg.created_at || msg.time)}
                         </p>
@@ -160,21 +193,42 @@ export function MyTicketsPage() {
 
             {/* Reply box */}
             {selectedTicket.status !== 'closed' && (
-              <div className="mt-4 flex gap-2">
-                <input
-                  className="input-field flex-1"
-                  placeholder="Type your reply..."
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSendReply()}
-                />
-                <button
-                  onClick={handleSendReply}
-                  disabled={!replyText.trim() || replyMutation.isPending}
-                  className="btn-primary px-4 disabled:opacity-50"
-                >
-                  {replyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                </button>
+              <div className="mt-4 space-y-2">
+                {attachmentUrl && (
+                  <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm">
+                    <span className="text-blue-600">📎 {attachName}</span>
+                    <button onClick={() => { setAttachmentUrl(null); setAttachName('') }} className="text-blue-400 hover:text-blue-600">&times;</button>
+                  </div>
+                )}
+                {showEmoji && (
+                  <div className="flex flex-wrap gap-1 p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    {['😀','😂','😍','😎','🤔','👍','👏','❤️','🔥','✅','⭐','🎉','🙏','💯','😊','😢','✈️','🏖️','🌍','💬','⚠️','✨','📎','📸','🎯','💡'].map((e) => (
+                      <button key={e} onClick={() => { setReplyText(prev => prev + e); setShowEmoji(false) }} className="text-xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1">{e}</button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2 items-end">
+                  <button onClick={handleFileAttach} disabled={uploading} className="p-2 text-gray-500 hover:text-teal-600 transition-colors" title="Attach file">
+                    {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <span className="text-lg">📎</span>}
+                  </button>
+                  <button onClick={() => setShowEmoji(!showEmoji)} className="p-2 text-gray-500 hover:text-teal-600 transition-colors" title="Emoji">
+                    <span className="text-lg">😀</span>
+                  </button>
+                  <input
+                    className="input-field flex-1"
+                    placeholder="Type your reply..."
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSendReply()}
+                  />
+                  <button
+                    onClick={handleSendReply}
+                    disabled={(!replyText.trim() && !attachmentUrl) || replyMutation.isPending}
+                    className="btn-primary px-4 disabled:opacity-50"
+                  >
+                    {replyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             )}
             {selectedTicket.status === 'closed' && (

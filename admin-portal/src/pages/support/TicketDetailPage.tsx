@@ -10,6 +10,10 @@ export default function TicketDetailPage() {
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const [newMessage, setNewMessage] = useState('')
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null)
+  const [attachmentName, setAttachmentName] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [showEmoji, setShowEmoji] = useState(false)
 
   const {
     data: ticketData,
@@ -88,9 +92,34 @@ export default function TicketDetailPage() {
     return new Date(dateStr).toLocaleString()
   }
 
+  const handleFileAttach = async () => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*,.pdf,.txt'
+    input.onchange = async (e: any) => {
+      const file = e.target.files?.[0]
+      if (!file) return
+      setUploading(true)
+      try {
+        const res = await supportApi.uploadFile(file)
+        setAttachmentUrl(res.data.url)
+        setAttachmentName(file.name)
+      } catch {
+        alert('Failed to upload file')
+      } finally {
+        setUploading(false)
+      }
+    }
+    input.click()
+  }
+
   const handleSendMessage = () => {
-    if (!newMessage.trim()) return
-    sendMessageMutation.mutate({ content: newMessage })
+    if (!newMessage.trim() && !attachmentUrl) return
+    const payload: any = { content: newMessage || '(attachment)' }
+    if (attachmentUrl) payload.attachment_url = attachmentUrl
+    sendMessageMutation.mutate(payload)
+    setAttachmentUrl(null)
+    setAttachmentName('')
   }
 
   const handleResolve = () => {
@@ -242,6 +271,14 @@ export default function TicketDetailPage() {
                           }`}
                         >
                           <p className="text-sm">{msg.message || msg.content || msg.body}</p>
+                          {msg.attachment_url && (
+                            <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 underline">
+                              <Paperclip size={12} />
+                              {msg.attachment_url.includes('.png') || msg.attachment_url.includes('.jpg') || msg.attachment_url.includes('.jpeg') || msg.attachment_url.includes('.gif')
+                                ? <img src={msg.attachment_url} alt="attachment" className="max-w-48 max-h-32 rounded mt-1" />
+                                : 'View attachment'}
+                            </a>
+                          )}
                         </div>
                         <p className="text-xs text-secondary-500 dark:text-gray-400 mt-1">
                           {formatDateTime(msg.created_at || msg.time)}
@@ -263,11 +300,46 @@ export default function TicketDetailPage() {
                   rows={3}
                   className="input-field dark:bg-gray-700 dark:text-white dark:border-gray-600"
                 />
+                {/* Attachment preview */}
+                {attachmentUrl && (
+                  <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <Paperclip size={14} className="text-blue-600" />
+                    <span className="text-sm text-blue-700 dark:text-blue-300 truncate flex-1">{attachmentName}</span>
+                    <button onClick={() => { setAttachmentUrl(null); setAttachmentName('') }} className="text-blue-400 hover:text-blue-600">&times;</button>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
-                  <button className="flex items-center gap-2 text-secondary-700 dark:text-gray-300 hover:text-secondary-900 dark:hover:text-white transition-colors">
-                    <Paperclip size={18} />
-                    <span className="text-sm font-medium">Attach Files</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleFileAttach}
+                      disabled={uploading}
+                      className="flex items-center gap-2 text-secondary-700 dark:text-gray-300 hover:text-secondary-900 dark:hover:text-white transition-colors"
+                    >
+                      <Paperclip size={18} />
+                      <span className="text-sm font-medium">{uploading ? 'Uploading...' : 'Attach'}</span>
+                    </button>
+                    <div className="relative">
+                      <button
+                        onClick={() => setShowEmoji(!showEmoji)}
+                        className="p-1.5 text-secondary-500 hover:text-secondary-700 dark:text-gray-400 dark:hover:text-white transition-colors text-lg"
+                      >
+                        😀
+                      </button>
+                      {showEmoji && (
+                        <div className="absolute bottom-full left-0 mb-2 bg-white dark:bg-secondary-800 border border-gray-200 dark:border-secondary-600 rounded-xl shadow-lg p-3 grid grid-cols-8 gap-1 z-10 w-72">
+                          {['😀','😂','😍','🥰','😎','🤔','👍','👏','❤️','🔥','✅','⭐','🎉','🙏','💯','😊','😢','😡','🤝','📎','📸','✈️','🏖️','🌍','💬','⚠️','✨','🎯','💡','📱'].map((emoji) => (
+                            <button
+                              key={emoji}
+                              onClick={() => { setNewMessage(prev => prev + emoji); setShowEmoji(false) }}
+                              className="text-xl hover:bg-gray-100 dark:hover:bg-secondary-700 rounded p-1 transition-colors"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                   <button
                     className="btn-primary flex items-center gap-2"
                     onClick={handleSendMessage}

@@ -143,6 +143,10 @@ export const supportApi = {
   getTicket: (id: string) => api.get(`/support/tickets/${id}`),
   getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
   addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
+  uploadFile: (file: File) => {
+    const formData = new FormData(); formData.append('file', file);
+    return api.post('/support/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
   faqs: (params?: any) => api.get('/support/faqs', { params }),
 }
 

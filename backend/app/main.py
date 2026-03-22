@@ -3,7 +3,9 @@ from typing import Any
 import logging
 import time
 
+import os
 from fastapi import FastAPI, HTTPException, Query, WebSocket
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -231,6 +233,11 @@ app = FastAPI(
     ],
     lifespan=lifespan,
 )
+
+# Static file serving for uploads
+_upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+os.makedirs(os.path.join(_upload_dir, "support"), exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=_upload_dir), name="uploads")
 
 # CORS middleware — always use explicit origin list, never wildcard
 # Add local network origins in dev for mobile devices and Expo dev servers

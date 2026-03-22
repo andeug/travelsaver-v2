@@ -126,6 +126,10 @@ export const supportApi = {
   createTicket: (data: any) => api.post('/support/tickets', data),
   assignTicket: (id: string, agentId: string) => api.put(`/support/tickets/${id}`, { assigned_to: agentId, status: 'in_progress' }),
   addMessage: (id: string, data: any) => api.post(`/support/tickets/${id}/messages`, data),
+  uploadFile: (file: File) => {
+    const formData = new FormData(); formData.append('file', file);
+    return api.post('/support/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
   getMessages: (id: string) => api.get(`/support/tickets/${id}/messages`),
   faqs: (params?: any) => api.get('/support/faqs', { params }),
   createFaq: (data: any) => api.post('/support/faqs', data),

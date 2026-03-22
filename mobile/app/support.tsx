@@ -95,6 +95,9 @@ export default function SupportScreen() {
   const [ticketMessages, setTicketMessages] = useState<any[]>([]);
   const [replyText, setReplyText] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [attachUrl, setAttachUrl] = useState<string | null>(null);
+  const [attachUploading, setAttachUploading] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -146,12 +149,45 @@ export default function SupportScreen() {
     }
   };
 
+  const handlePickFile = async () => {
+    try {
+      const ImagePicker = require('expo-image-picker');
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      setAttachUploading(true);
+      const asset = result.assets[0];
+      const formData = new FormData();
+      formData.append('file', {
+        uri: asset.uri,
+        type: asset.mimeType || 'image/jpeg',
+        name: asset.fileName || 'photo.jpg',
+      } as any);
+      const res = await ApiClient.upload('/support/upload', formData);
+      if (res.success && res.data?.url) {
+        setAttachUrl(res.data.url);
+      } else {
+        Alert.alert('Upload Failed', 'Could not upload file.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to pick/upload file');
+    } finally {
+      setAttachUploading(false);
+    }
+  };
+
   const handleSendReply = async () => {
-    if (!replyText.trim() || !selectedTicket) return;
+    if (!replyText.trim() && !attachUrl) return;
+    if (!selectedTicket) return;
     setSendingReply(true);
     try {
-      await ApiClient.post(`/support/tickets/${selectedTicket.id}/messages`, { content: replyText.trim() });
+      const payload: any = { content: replyText.trim() || '(attachment)' };
+      if (attachUrl) payload.attachment_url = attachUrl;
+      await ApiClient.post(`/support/tickets/${selectedTicket.id}/messages`, payload);
       setReplyText('');
+      setAttachUrl(null);
       openTicketDetail(selectedTicket); // refresh messages
     } catch (e: any) {
       Alert.alert('Error', e.message || 'Failed to send reply');
@@ -303,37 +339,69 @@ export default function SupportScreen() {
 
           {/* Reply Input — Always visible at bottom */}
           {selectedTicket.status !== 'closed' ? (
-            <View style={{
-              flexDirection: 'row', padding: 12, gap: 8,
-              backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border,
-            }}>
-              <TextInput
-                style={{
-                  flex: 1, backgroundColor: theme.surface, borderRadius: 20,
-                  paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: theme.text,
-                  borderWidth: 1, borderColor: theme.border, maxHeight: 100,
-                }}
-                placeholder="Type your reply..."
-                placeholderTextColor={theme.textSecondary}
-                value={replyText}
-                onChangeText={setReplyText}
-                multiline
-              />
-              <TouchableOpacity
-                style={{
-                  width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary,
-                  alignItems: 'center', justifyContent: 'center',
-                  opacity: !replyText.trim() || sendingReply ? 0.5 : 1,
-                }}
-                onPress={handleSendReply}
-                disabled={!replyText.trim() || sendingReply}
-              >
-                {sendingReply ? (
-                  <ActivityIndicator color={COLORS.white} size="small" />
-                ) : (
-                  <MaterialCommunityIcons name="send" size={20} color={COLORS.white} />
-                )}
-              </TouchableOpacity>
+            <View style={{ backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border }}>
+              {/* Attachment preview */}
+              {attachUrl && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', padding: 8, paddingHorizontal: 16, gap: 8, backgroundColor: `${COLORS.primary}10` }}>
+                  <MaterialCommunityIcons name="paperclip" size={14} color={COLORS.primary} />
+                  <Text style={{ fontSize: 12, color: COLORS.primary, flex: 1 }} numberOfLines={1}>File attached</Text>
+                  <TouchableOpacity onPress={() => setAttachUrl(null)}>
+                    <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.gray400} />
+                  </TouchableOpacity>
+                </View>
+              )}
+              {/* Emoji picker */}
+              {showEmojiPicker && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 8, gap: 4, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+                  {['😀','😂','😍','😎','🤔','👍','👏','❤️','🔥','✅','⭐','🎉','🙏','💯','😊','😢','✈️','🏖️','🌍','💬','⚠️','✨','📎','📸'].map((emoji) => (
+                    <TouchableOpacity key={emoji} onPress={() => { setReplyText(prev => prev + emoji); setShowEmojiPicker(false); }}
+                      style={{ padding: 6 }}>
+                      <Text style={{ fontSize: 22 }}>{emoji}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <View style={{ flexDirection: 'row', padding: 10, gap: 6, alignItems: 'flex-end' }}>
+                <TouchableOpacity onPress={handlePickFile} disabled={attachUploading}
+                  style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border }}>
+                  {attachUploading ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <MaterialCommunityIcons name="paperclip" size={18} color={COLORS.gray500} />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setShowEmojiPicker(!showEmojiPicker)}
+                  style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border }}>
+                  <Text style={{ fontSize: 18 }}>😀</Text>
+                </TouchableOpacity>
+                <TextInput
+                  style={{
+                    flex: 1, backgroundColor: theme.surface, borderRadius: 20,
+                    paddingHorizontal: 16, paddingVertical: 8, fontSize: 14, color: theme.text,
+                    borderWidth: 1, borderColor: theme.border, maxHeight: 100,
+                  }}
+                  placeholder="Type your reply..."
+                  placeholderTextColor={theme.textSecondary}
+                  value={replyText}
+                  onChangeText={setReplyText}
+                  multiline
+                />
+                <TouchableOpacity
+                  style={{
+                    width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.primary,
+                    alignItems: 'center', justifyContent: 'center',
+                    opacity: (!replyText.trim() && !attachUrl) || sendingReply ? 0.5 : 1,
+                  }}
+                  onPress={handleSendReply}
+                  disabled={(!replyText.trim() && !attachUrl) || sendingReply}
+                >
+                  {sendingReply ? (
+                    <ActivityIndicator color={COLORS.white} size="small" />
+                  ) : (
+                    <MaterialCommunityIcons name="send" size={18} color={COLORS.white} />
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <View style={{ padding: 16, backgroundColor: theme.card, borderTopWidth: 1, borderTopColor: theme.border, alignItems: 'center' }}>
