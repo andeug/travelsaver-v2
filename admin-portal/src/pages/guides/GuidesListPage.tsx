@@ -12,6 +12,7 @@ import {
   XCircle,
   Calendar,
 } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { guidesApi } from '../../services/api'
 
 type SortField = 'name' | 'rating' | 'review_count' | 'experience_years' | 'hourly_rate'
@@ -156,6 +157,7 @@ export default function GuidesListPage() {
         <button onClick={() => setShowAddModal(true)} className="btn-primary flex items-center gap-2">
           <Users className="w-4 h-4" /> Add Guide
         </button>
+        <button onClick={() => downloadCSV(sortedGuides, 'guides-export.csv')} className="btn-secondary flex items-center gap-2 text-sm">Export CSV</button>
       </div>
 
       {/* Search & Filters */}

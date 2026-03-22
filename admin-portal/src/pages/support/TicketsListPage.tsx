@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search, AlertCircle, Loader2, Plus } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { supportApi } from '../../services/api'
 
 export default function TicketsListPage() {
@@ -128,6 +129,7 @@ export default function TicketsListPage() {
         <button onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2">
           <Plus size={18} /> Create Ticket
         </button>
+        <button onClick={() => downloadCSV(filteredTickets, 'tickets-export.csv', [{key:'id',label:'ID'},{key:'subject',label:'Subject'},{key:'status',label:'Status'},{key:'priority',label:'Priority'},{key:'created_at',label:'Created'}])} className="btn-secondary flex items-center gap-2 text-sm">Export CSV</button>
       </div>
 
       {/* Filters */}

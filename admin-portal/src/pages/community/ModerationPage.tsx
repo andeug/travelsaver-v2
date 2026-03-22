@@ -14,6 +14,7 @@ import {
   Eye,
   Flag,
 } from 'lucide-react'
+import { downloadCSV } from '../../utils/csv'
 import { communityApi, communicationsApi, supportApi } from '../../services/api'
 
 interface WarningEntry {

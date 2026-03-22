@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
+import { referralsApi } from '../services/api'
 import {
   Copy, Share2, Check, Gift, UserPlus, DollarSign,
   ChevronDown, ChevronUp, Trophy, Users, TrendingUp,
@@ -84,30 +85,30 @@ export function ReferralPage() {
   const [copied, setCopied] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
-  // Mock referral data - in production this would come from an API
-  const { data: referralData } = useQuery({
-    queryKey: ['referral-stats'],
-    queryFn: async () => ({
-      referral_code: user?.id ? `TRAVEL${user.id.slice(0, 6).toUpperCase()}` : 'TRAVEL123',
-      total_referrals: 12,
-      pending_referrals: 3,
-      successful_referrals: 9,
-      total_earned: 4500,
-      leaderboard: [
-        { rank: 1, name: 'Alice M.', referrals: 47, earned: 23500 },
-        { rank: 2, name: 'Brian K.', referrals: 38, earned: 19000 },
-        { rank: 3, name: 'Carol W.', referrals: 31, earned: 15500 },
-        { rank: 4, name: 'David O.', referrals: 28, earned: 14000 },
-        { rank: 5, name: 'Eva N.', referrals: 24, earned: 12000 },
-        { rank: 6, name: 'Frank J.', referrals: 21, earned: 10500 },
-        { rank: 7, name: 'Grace A.', referrals: 18, earned: 9000 },
-        { rank: 8, name: 'Henry L.', referrals: 15, earned: 7500 },
-        { rank: 9, name: 'Irene S.', referrals: 12, earned: 6000 },
-        { rank: 10, name: 'James T.', referrals: 10, earned: 5000 },
-      ],
-    }),
-    staleTime: 1000 * 60 * 5,
+  // Fetch real referral data from API
+  const { data: codeData, isLoading: codeLoading } = useQuery({
+    queryKey: ['referral-code'],
+    queryFn: () => referralsApi.getCode(),
+    enabled: isAuthenticated,
   })
+  const { data: statsData, isLoading: statsLoading } = useQuery({
+    queryKey: ['referral-stats'],
+    queryFn: () => referralsApi.stats(),
+    enabled: isAuthenticated,
+  })
+  const { data: leaderboardData } = useQuery({
+    queryKey: ['referral-leaderboard'],
+    queryFn: () => referralsApi.leaderboard(10),
+  })
+
+  const referralData = {
+    referral_code: codeData?.data?.code || codeData?.data?.referral_code || (user?.id ? `TRAVEL${user.id.slice(0, 6).toUpperCase()}` : 'TRAVEL123'),
+    total_referrals: statsData?.data?.total_referrals || 0,
+    pending_referrals: statsData?.data?.pending || 0,
+    successful_referrals: statsData?.data?.successful || 0,
+    total_earned: statsData?.data?.total_earned || 0,
+    leaderboard: leaderboardData?.data?.items || leaderboardData?.data || [],
+  }
 
   const referralCode = referralData?.referral_code ?? 'TRAVEL123'
   const referralLink = `${window.location.origin}/signup?ref=${referralCode}`
