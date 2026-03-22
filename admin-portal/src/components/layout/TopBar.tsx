@@ -247,17 +247,20 @@ export default function TopBar({ onMenuClick, searchFocusTrigger }: TopBarProps)
                           {timeAgo(n.created_at)}
                         </p>
                       </div>
-                      {!n.is_read && (
+                      {!n.is_read ? (
                         <button
                           onClick={(e) => {
                             e.stopPropagation()
                             markReadMutation.mutate(n.id)
                           }}
-                          className="p-1 hover:bg-gray-200 dark:hover:bg-secondary-600 rounded opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                          disabled={markReadMutation.isPending}
+                          className="px-2 py-1 bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 rounded text-xs font-medium hover:bg-primary-200 dark:hover:bg-primary-900/50 transition-colors flex-shrink-0"
                           title="Mark as read"
                         >
-                          <Check size={14} className="text-primary-700" />
+                          Mark read
                         </button>
+                      ) : (
+                        <Check size={14} className="text-green-500 flex-shrink-0" />
                       )}
                     </div>
                   ))
