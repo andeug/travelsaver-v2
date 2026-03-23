@@ -357,7 +357,7 @@ export default function HomeScreen() {
           style={styles.gradientHeader}
         >
           <View style={styles.headerTop}>
-            <View style={styles.headerLeft}>
+            <TouchableOpacity style={styles.headerLeft} onPress={() => router.push('/profile')} activeOpacity={0.7}>
               <View style={styles.avatarCircle}>
                 <Text style={styles.avatarText}>
                   {(user?.name || 'T').charAt(0).toUpperCase()}
@@ -371,7 +371,7 @@ export default function HomeScreen() {
                   {getFirstName(user?.name)}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
             <View style={styles.headerActions}>
               <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.iconButton}>
                 <View style={styles.headerIconBg}>
