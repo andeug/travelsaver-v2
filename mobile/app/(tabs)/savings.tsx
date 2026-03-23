@@ -48,6 +48,15 @@ export default function SavingsScreen() {
   const [creating, setCreating] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
+  // Deposit/Withdraw modal state
+  const [txModalVisible, setTxModalVisible] = useState(false);
+  const [txType, setTxType] = useState<'deposit' | 'withdraw'>('deposit');
+  const [txGoalId, setTxGoalId] = useState('');
+  const [txGoalName, setTxGoalName] = useState('');
+  const [txGoalBalance, setTxGoalBalance] = useState(0);
+  const [txAmount, setTxAmount] = useState('');
+  const [txProcessing, setTxProcessing] = useState(false);
+
   const fetchGoals = useCallback(async () => {
     setFetchError(null);
     try {
@@ -100,60 +109,54 @@ export default function SavingsScreen() {
     }
   };
 
-  const handleDeposit = async (goalId: string, goalName: string) => {
-    Alert.prompt ? Alert.prompt('Deposit', `Enter amount to deposit to "${goalName}" (KES)`, async (amount) => {
-      if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
-      try {
-        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: Number(amount) } });
-        if (res.success) {
-          Alert.alert('Success', `KES ${Number(amount).toLocaleString()} deposited to ${goalName}!`);
-          fetchGoals();
-          refreshWallet();
-        } else {
-          Alert.alert('Error', res.error || 'Deposit failed');
-        }
-      } catch (e: any) {
-        Alert.alert('Error', e.message || 'Deposit failed');
-      }
-    }, 'plain-text', '', 'numeric-pad') : Alert.alert('Deposit', 'Enter an amount to deposit', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Deposit KES 500', onPress: async () => {
-        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: 500 } });
-        if (res.success) { Alert.alert('Success', 'KES 500 deposited!'); fetchGoals(); refreshWallet(); }
-      }},
-      { text: 'Deposit KES 1,000', onPress: async () => {
-        const res = await ApiClient.post<any>(`/savings/${goalId}/deposit`, null, { params: { amount: 1000 } });
-        if (res.success) { Alert.alert('Success', 'KES 1,000 deposited!'); fetchGoals(); refreshWallet(); }
-      }},
-    ]);
+  const openDeposit = (goalId: string, goalName: string) => {
+    setTxType('deposit');
+    setTxGoalId(goalId);
+    setTxGoalName(goalName);
+    setTxGoalBalance(0);
+    setTxAmount('');
+    setTxModalVisible(true);
   };
 
-  const handleWithdraw = async (goalId: string, goalName: string, currentAmount: number) => {
-    Alert.prompt ? Alert.prompt('Withdraw', `Enter amount to withdraw from "${goalName}" (Balance: KES ${currentAmount.toLocaleString()})`, async (amount) => {
-      if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
-      if (Number(amount) > currentAmount) {
-        Alert.alert('Error', 'Amount exceeds available balance');
-        return;
+  const openWithdraw = (goalId: string, goalName: string, currentAmount: number) => {
+    setTxType('withdraw');
+    setTxGoalId(goalId);
+    setTxGoalName(goalName);
+    setTxGoalBalance(currentAmount);
+    setTxAmount('');
+    setTxModalVisible(true);
+  };
+
+  const handleTxSubmit = async () => {
+    const amt = Number(txAmount);
+    if (!txAmount || isNaN(amt) || amt <= 0) {
+      Alert.alert('Error', 'Please enter a valid amount');
+      return;
+    }
+    if (txType === 'withdraw' && amt > txGoalBalance) {
+      Alert.alert('Error', 'Amount exceeds available balance');
+      return;
+    }
+
+    setTxProcessing(true);
+    try {
+      const endpoint = txType === 'deposit'
+        ? `/savings/${txGoalId}/deposit`
+        : `/savings/${txGoalId}/withdrawal`;
+      const res = await ApiClient.post<any>(endpoint, null, { params: { amount: amt } });
+      if (res.success) {
+        Alert.alert('Success', `KES ${amt.toLocaleString()} ${txType === 'deposit' ? 'deposited to' : 'withdrawn from'} ${txGoalName}!`);
+        setTxModalVisible(false);
+        fetchGoals();
+        refreshWallet();
+      } else {
+        Alert.alert('Error', res.error || `${txType === 'deposit' ? 'Deposit' : 'Withdrawal'} failed`);
       }
-      try {
-        const res = await ApiClient.post<any>(`/savings/${goalId}/withdrawal`, null, { params: { amount: Number(amount) } });
-        if (res.success) {
-          Alert.alert('Success', `KES ${Number(amount).toLocaleString()} withdrawn from ${goalName}!`);
-          fetchGoals();
-          refreshWallet();
-        } else {
-          Alert.alert('Error', res.error || 'Withdrawal failed');
-        }
-      } catch (e: any) {
-        Alert.alert('Error', e.message || 'Withdrawal failed');
-      }
-    }, 'plain-text', '', 'numeric-pad') : Alert.alert('Withdraw', `Withdraw from ${goalName}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Withdraw All', style: 'destructive', onPress: async () => {
-        const res = await ApiClient.post<any>(`/savings/${goalId}/withdrawal`, null, { params: { amount: currentAmount } });
-        if (res.success) { Alert.alert('Success', `KES ${currentAmount.toLocaleString()} withdrawn!`); fetchGoals(); refreshWallet(); }
-      }},
-    ]);
+    } catch (e: any) {
+      Alert.alert('Error', e.message || `${txType === 'deposit' ? 'Deposit' : 'Withdrawal'} failed`);
+    } finally {
+      setTxProcessing(false);
+    }
   };
 
   if (loading) {
@@ -303,7 +306,7 @@ export default function SavingsScreen() {
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                   <TouchableOpacity
                     style={{ flex: 1, backgroundColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}
-                    onPress={() => handleDeposit(goal.id, goal.name)}
+                    onPress={() => openDeposit(goal.id, goal.name)}
                   >
                     <MaterialCommunityIcons name="plus-circle" size={16} color={COLORS.white} />
                     <Text style={{ color: COLORS.white, fontSize: 13, fontWeight: '600' }}>Deposit</Text>
@@ -311,7 +314,7 @@ export default function SavingsScreen() {
                   {(goal.current_amount || 0) > 0 && (
                     <TouchableOpacity
                       style={{ flex: 1, backgroundColor: theme.surface, borderRadius: 10, paddingVertical: 10, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: theme.border }}
-                      onPress={() => handleWithdraw(goal.id, goal.name, goal.current_amount || 0)}
+                      onPress={() => openWithdraw(goal.id, goal.name, goal.current_amount || 0)}
                     >
                       <MaterialCommunityIcons name="arrow-down-circle" size={16} color={theme.text} />
                       <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }}>Withdraw</Text>
@@ -328,6 +331,85 @@ export default function SavingsScreen() {
         <MaterialCommunityIcons name="plus" size={28} color="#FFFFFF" />
       </TouchableOpacity>
 
+      {/* Deposit / Withdraw Modal */}
+      <Modal visible={txModalVisible} animationType="slide" transparent onRequestClose={() => setTxModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <View style={styles.modalHandle} />
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setTxModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={24} color={theme.textSecondary} />
+              </TouchableOpacity>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
+                {txType === 'deposit' ? 'Deposit' : 'Withdraw'}
+              </Text>
+              <View style={{ width: 24 }} />
+            </View>
+
+            <View style={styles.modalForm}>
+              <Text style={[{ fontSize: 14, color: theme.textSecondary, marginBottom: 16, textAlign: 'center' }]}>
+                {txType === 'deposit'
+                  ? `Add funds to "${txGoalName}"`
+                  : `Withdraw from "${txGoalName}" (Balance: KES ${txGoalBalance.toLocaleString()})`}
+              </Text>
+
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Amount (KES)</Text>
+              <TextInput
+                style={[styles.input, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
+                placeholder="e.g. 1000"
+                placeholderTextColor={theme.textSecondary}
+                keyboardType="decimal-pad"
+                value={txAmount}
+                onChangeText={setTxAmount}
+                autoFocus
+              />
+
+              {/* Quick amount buttons */}
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
+                {[500, 1000, 2500, 5000].map((amt) => (
+                  <TouchableOpacity
+                    key={amt}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: txAmount === String(amt) ? theme.primary : theme.border,
+                      backgroundColor: txAmount === String(amt) ? theme.primary + '15' : 'transparent',
+                      alignItems: 'center',
+                    }}
+                    onPress={() => setTxAmount(String(amt))}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: txAmount === String(amt) ? theme.primary : theme.textSecondary }}>
+                      {amt >= 1000 ? `${amt / 1000}K` : amt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  { backgroundColor: txType === 'deposit' ? theme.primary : '#EF4444' },
+                  txProcessing && { opacity: 0.6 },
+                ]}
+                onPress={handleTxSubmit}
+                disabled={txProcessing}
+              >
+                {txProcessing ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitButtonText}>
+                    {txType === 'deposit' ? 'Deposit' : 'Withdraw'} {txAmount ? `KES ${Number(txAmount).toLocaleString()}` : ''}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Create Goal Modal */}
       <Modal visible={showAddGoal} animationType="slide" transparent onRequestClose={() => setShowAddGoal(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>

@@ -59,6 +59,7 @@ interface RequestConfig {
   method?: string;
   headers?: Record<string, string>;
   body?: any;
+  params?: Record<string, string | number | boolean>;
   timeout?: number;
 }
 
@@ -183,7 +184,15 @@ export class ApiClient {
     attempt = 1
   ): Promise<ApiResponse<T>> {
     try {
-      const url = `${this.baseURL}${endpoint}`;
+      let url = `${this.baseURL}${endpoint}`;
+      // Append query parameters if provided
+      if (config.params && Object.keys(config.params).length > 0) {
+        const qs = Object.entries(config.params)
+          .filter(([, v]) => v !== undefined && v !== null)
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+          .join('&');
+        url += (url.includes('?') ? '&' : '?') + qs;
+      }
       if (__DEV__) {
         console.log(`[API] ${config.method || 'GET'} ${url}`);
       }
